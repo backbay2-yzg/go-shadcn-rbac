@@ -1,0 +1,106 @@
+import type { ReactNode } from 'react'
+import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+
+interface FormDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: ReactNode
+  description?: ReactNode
+  /** 表单 id，提交按钮通过 form 属性触发表单提交 */
+  formId: string
+  submitting?: boolean
+  submitText?: string
+  className?: string
+  children: ReactNode
+}
+
+/** 表单弹窗：内容区放 <form id={formId}>，底部自带取消 / 提交按钮 */
+export function FormDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  formId,
+  submitting,
+  submitText = '保存',
+  className,
+  children,
+}: FormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn('sm:max-w-lg', className)}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        <div className='-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1'>{children}</div>
+        <DialogFooter>
+          <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+            取消
+          </Button>
+          <Button type='submit' form={formId} disabled={submitting}>
+            {submitting && <Loader2 className='animate-spin' />}
+            {submitText}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** 二次确认按钮（删除、强退等危险操作） */
+export function ConfirmButton({
+  title = '确认操作',
+  description,
+  onConfirm,
+  children,
+  destructive = true,
+}: {
+  title?: ReactNode
+  description: ReactNode
+  onConfirm: () => void | Promise<unknown>
+  children: ReactNode
+  destructive?: boolean
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+      <AlertDialogContent className='sm:max-w-sm'>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction
+            className={cn(destructive && buttonVariants({ variant: 'destructive' }))}
+            onClick={() => void onConfirm()}
+          >
+            确定
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
