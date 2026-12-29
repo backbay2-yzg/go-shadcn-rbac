@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  go-test:
+    name: Go (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [postgres, mysql]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rbac
+          POSTGRES_PASSWORD: rbac_password
+          POSTGRES_DB: rbac_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U rbac -d rbac_test"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rbac_password
+          MYSQL_DATABASE: rbac_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -prbac_password"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: backends/go/go.sum
+      - name: Vet & Test (Contract + Migration Parity + Integration)
+        working-directory: backends/go
+        env:
+          RBAC_TEST_DRIVER: ${{ matrix.db }}
+          RBAC_TEST_DSN: >-
+            ${{ matrix.db == 'postgres'
+              && 'host=127.0.0.1 port=5432 user=rbac password=rbac_password dbname=rbac_test sslmode=disable TimeZone=UTC'
+              || 'root:rbac_password@tcp(127.0.0.1:3306)/rbac_test?charset=utf8mb4&parseTime=true&loc=UTC' }}
+        run: |
+          go vet ./...
+          go test -v -count=1 ./...
+
+  web-build:
+    name: Web (Contract Types + Build + Lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install, Generate API Types, Build & Lint
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm gen:api
+          pnpm build
+          pnpm lint

@@ -1,0 +1,31 @@
+.PHONY: gen-api test-go test-go-pg build-go build-web dev-go dev-web up up-mysql down
+
+gen-api:
+	cd web && pnpm gen:api
+
+test-go:
+	cd backends/go && go test ./...
+
+test-go-pg:
+	cd backends/go && RBAC_TEST_EMBEDDED_PG=1 go test -v ./...
+
+build-go:
+	cd backends/go && go build -o bin/server ./cmd/server
+
+build-web:
+	cd web && pnpm build
+
+dev-go:
+	cd backends/go && go run ./cmd/server serve
+
+dev-web:
+	cd web && pnpm dev
+
+up:
+	docker compose -f deploy/docker-compose.yml up -d --build
+
+up-mysql:
+	docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.mysql.yml up -d --build
+
+down:
+	docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.mysql.yml down

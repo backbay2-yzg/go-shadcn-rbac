@@ -1,0 +1,67 @@
+# 默认启动（PostgreSQL + Redis + Go 后端 + 前端 Nginx）
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# 切换 MySQL 启动：
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.mysql.yml up -d --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rbac
+      POSTGRES_PASSWORD: rbac_password
+      POSTGRES_DB: rbac
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rbac -d rbac"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.go
+    environment:
+      APP_ENV: prod
+      APP_SERVER_ADDR: ":8080"
+      APP_DATABASE_DRIVER: postgres
+      APP_DATABASE_DSN: "host=postgres port=5432 user=rbac password=rbac_password dbname=rbac sslmode=disable TimeZone=UTC"
+      APP_DATABASE_AUTO_MIGRATE: "true"
+      APP_REDIS_ADDR: "redis:6379"
+      APP_JWT_SECRET: "${JWT_SECRET:-replace-this-secret-with-at-least-32-chars-in-prod!}"
+      APP_TENANT_ENABLED: "${TENANT_ENABLED:-false}"
+      APP_TENANT_BASE_DOMAIN: "${TENANT_BASE_DOMAIN:-}"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pg_data:
