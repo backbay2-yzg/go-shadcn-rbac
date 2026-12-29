@@ -1,0 +1,51 @@
+# 默认配置（开发环境）。可通过 -c 指定其他文件，或用 APP_* 环境变量覆盖。
+# 本地个性化配置建议复制为 config.local.yaml（已在 .gitignore 中）后使用 -c config.local.yaml。
+
+app:
+  name: RBAC Admin
+  version: 1.0.0
+  env: dev                      # dev | prod
+
+server:
+  addr: ":8080"
+  corsOrigins: ["*"]            # 生产环境请改为前端域名
+
+tenant:
+  enabled: false                # 多租户开关；关闭时所有数据属于默认租户
+  defaultTenantId: 1            # 默认租户 / 平台租户
+  baseDomain: ""                # 子域名识别的根域名，如 app.example.com（acme.app.example.com -> 租户 acme）
+  resolvers: [subdomain, code]  # 登录前识别顺序
+
+database:
+  driver: postgres              # postgres | mysql
+  # PostgreSQL
+  dsn: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=rbac sslmode=disable TimeZone=UTC"
+  # MySQL 示例（切换时把 driver 改为 mysql）
+  # dsn: "root:password@tcp(127.0.0.1:3306)/rbac?charset=utf8mb4&parseTime=true&loc=UTC"
+  migrationsDir: ../../db/migrations
+  autoMigrate: true             # 启动时自动执行迁移
+  logLevel: warn                # silent | error | warn | info（info 会打印 SQL）
+  maxOpenConns: 50
+  maxIdleConns: 10
+
+redis:
+  addr: ""                      # 为空时使用进程内缓存，例如 127.0.0.1:6379
+  password: ""
+  db: 0
+
+jwt:
+  secret: "change-me-in-production-at-least-32-chars!!"
+  issuer: rbac-base
+  accessTtl: 15m
+  refreshTtl: 168h
+
+security:
+  loginMaxFailures: 5
+  loginLockTime: 15m
+
+log:
+  level: info
+  format: text                  # text | json
+
+snowflake:
+  node: 1                       # 多实例部署时每个实例不同（0-1023）
