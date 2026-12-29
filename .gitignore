@@ -1,0 +1,24 @@
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Go
+backends/go/bin/
+backends/go/tmp/
+backends/go/config.local.yaml
+*.exe
+*.test
+coverage.out
+
+# Node
+node_modules/
+web/dist/
+web/.tanstack/
+*.local
+.env.local
+
+# Logs
+*.log
