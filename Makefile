@@ -1,4 +1,7 @@
-.PHONY: gen-api test-go test-go-pg build-go build-web dev-go dev-web up up-mysql down
+.PHONY: preflight gen-api test-go test-go-pg build-go build-web dev-go dev-web up up-mysql down
+
+preflight:
+	node .agents/skills/rbac-verify/scripts/preflight.mjs
 
 gen-api:
 	cd web && pnpm gen:api

@@ -1,83 +1,79 @@
-# AGENTS.md — AI 协作规则
+# AGENTS.md — RBAC 基座全局协作宪法
 
-本仓库是一个 **RBAC 管理系统基座**：前后端分离、契约优先、后端可替换（当前参考实现为 Go）。
-任何 AI / 开发者在修改代码前必须阅读本文件。
+本仓库是一个 **RBAC 管理系统基座**：前后端分离、契约优先、双数据库等价、多租户可开关、后端可替换（当前参考实现为 Go）。
+修改任何代码前必须遵守本文件及对应子目录的专项规则。
 
-## 1. 仓库结构
+## 1. 仓库结构与分层规则导航
 
 ```text
-contracts/openapi.yaml        唯一接口契约（所有后端与前端以此为准）
-db/migrations/postgres/       PostgreSQL 迁移（含种子数据）
-db/migrations/mysql/          MySQL 迁移（与 postgres 目录一一对应，编号相同）
-backends/go/                  Go 参考实现（gin + GORM）
+contracts/openapi.yaml        唯一接口契约（所有后端与前端的唯一事实来源）
+db/migrations/{postgres,mysql} 双数据库迁移与种子（同编号、同文件名、up/down 成对）
+backends/go/                  Go 参考后端（Gin + GORM）
 web/                          前端（React 19 + Vite + TanStack Router + shadcn/ui）
-docs/                         设计决策与说明
+docs/decisions.md             架构决策记录（ADR）
+docs/specs/                   现行活规格库（基线：core-rbac.md）
+docs/changes/                 M/L 级迭代计划、设计、任务清单与归档（archive/）
+.agents/skills/               按需加载的 6 个项目专属 Skills 与预检脚本
+.agents/hooks.json            温和漂移提醒 Hooks（SessionStart / PreInvocation）
 ```
 
-## 2. 不可违反的约定
+> **目录级规则按需必读（重要）**：AI 工具从当前工作目录（CWD）向上查找规则；当 CWD 为仓库根目录时，子目录 `AGENTS.md` **不会预加载**到初始上下文。在修改以下目录前，若对应规则尚未在上下文中，**必须先主动读取**：
+> - 修改 `db/` 或迁移/权限种子前 → 先读 [db/AGENTS.md](db/AGENTS.md)
+> - 修改 `backends/go/` 前 → 先读 [backends/go/AGENTS.md](backends/go/AGENTS.md)
+> - 修改 `web/` 前 → 先读 [web/AGENTS.md](web/AGENTS.md)
 
-1. **先改契约，再写代码。** 新增/修改接口必须先修改 `contracts/openapi.yaml`，
-   每个需要鉴权的接口必须声明 `x-permission`（权限码）；只要求登录的接口声明 `x-permission: ""`；
-   公开接口声明 `security: []`。
-2. **统一响应体**：`{ code, message, data, requestId, errors? }`；`code=0` 为成功；
-   错误码为 5 位 `HHHNN`，前 3 位等于 HTTP 状态码。新增错误码登记在契约 `x-error-codes` 中。
-3. **ID 一律以字符串输出**（雪花 ID，避免 JS 精度丢失）。时间一律 UTC、ISO 8601。
-4. **JSON 字段名 camelCase**；分页参数 `page`、`pageSize`；分页响应 `{ items, total, page, pageSize }`。
-5. **多租户**：
-   - 租户表都带 `tenant_id`；全局表（`sys_tenant`、`sys_tenant_package*`、`sys_permission`、`sys_dict_*`）不带。
-   - 多租户关闭时，所有数据属于默认租户 `1`，代码路径不变。
-   - 登录后租户只来自 JWT，禁止信任前端传入的租户标识。
-6. **权限**：有效权限 = 用户启用角色的权限并集 ∩ 租户套餐权限；平台租户的 `super_admin` 角色拥有全部权限。
-   菜单（`type=menu`）的 `code` 即该页面的列表权限；按钮（`type=button`）的 `code` 同时用于按钮显示与接口鉴权。
-7. **数据库**：PostgreSQL 为主、MySQL 可切换。
-   - 禁止在业务代码中写方言相关的原生 SQL；模糊查询用 `query.Like`。
-   - 软删除列 `deleted_at BIGINT NOT NULL DEFAULT 0`（毫秒），唯一索引包含 `deleted_at`。
-   - 状态字段 `status SMALLINT`：1 启用 / 2 停用。
-   - **新增迁移必须同时提供 postgres 和 mysql 两个版本，编号一致。**
+## 2. 不可违反的 7 条架构铁律
 
-## 3. Go 后端约定（backends/go）
+1. **先改契约，再写代码**：新增或修改接口必须先改 `contracts/openapi.yaml`。非公开接口必须声明 `x-permission`（仅需登录写 `x-permission: ""`）；公开接口声明 `security: []`；受功能开关控制的接口声明 `x-feature`（关闭时返回 `40400`）；无需记录操作日志的写接口声明 `x-audit: false`。
+2. **统一响应体与错误码**：固定 `{ code, message, data, requestId, errors? }`；`code = 0` 为成功；错误码为 5 位 `HHHNN`（前 3 位等于 HTTP 状态码），新增错误码必须登记在契约 `x-error-codes`。
+3. **ID 与时间**：雪花 ID 一律以 `string` 输出（防 JS 精度丢失）；时间一律 UTC、ISO 8601。
+4. **字段与分页**：JSON 字段统一 `camelCase`；分页参数 `page`、`pageSize`；分页响应 `{ items, total, page, pageSize }`。
+5. **多租户硬隔离**：
+   - 租户表带 `tenant_id`；全局表（`sys_tenant`、`sys_tenant_package*`、`sys_permission`、`sys_dict_*`）不带。
+   - `tenant.enabled = false` 时所有数据归属默认租户 `1`，业务代码零分支切换。
+   - 登录后租户 ID 只取自 JWT，严禁信任前端传入的任何租户标识。
+6. **功能权限与数据范围**：
+   - 有效功能权限 = 用户启用角色权限并集 ∩ 当前租户可见权限（启用 + `feature` 开启 + 非平台排除 `platform_only` + 租户套餐授权）；平台租户 `super_admin` 拥有全部权限（`["*"]`），租户 `tenant_admin` 拥有该租户可见全部权限。
+   - 菜单（`type=menu`）的 `code` 即列表权限，按钮（`type=button`）的 `code` 同时用于前端 `<Can perm="...">` 与后端接口鉴权。
+   - 数据权限支持 5 级（`all` / `dept_and_child` / `dept` / `self` / `custom`），多角色取并集；Go 端在列表与单条加载中显式使用 `Scopes(perm.DataScope(ctx, "tbl.dept_id", "tbl.created_by"))`。
+7. **双数据库等价**：PostgreSQL 15+ 为主、MySQL 8.0+ 可切换。禁止在业务代码写方言原生 SQL（模糊查询用 `query.Like`）；软删除列 `deleted_at BIGINT NOT NULL DEFAULT 0`（毫秒），软删表唯一索引必含 `deleted_at`；`status SMALLINT`（`1` 启用 / `2` 停用）；每次迁移必须成对提供 `postgres` 与 `mysql` 的 `.up.sql` 和 `.down.sql`。
 
-```text
-cmd/server/            入口（serve / migrate）
-internal/config/       配置（config.yaml + 环境变量覆盖）
-internal/pkg/          与业务无关的工具：resp 响应体、errs 错误码、ctxkit 上下文、query 查询辅助、idgen 雪花 ID ...
-internal/infra/        数据库、缓存
-internal/model/        GORM 模型（与迁移 SQL 一一对应）
-internal/middleware/   请求 ID、日志、恢复、认证、权限、审计
-internal/service/      跨模块服务（权限计算、会话）
-internal/module/<x>/   业务模块：handler.go（HTTP）+ service.go（业务）+ dto.go（请求/响应结构）
-internal/router/       路由表：每条路由声明 Method、Path、OperationID、Perm，必须与契约一致
-```
+## 3. 迭代分级（S / M / L）与 Skills 路由
 
-- **租户过滤是自动的**：GORM 回调会对含 `TenantID` 字段的模型自动追加 `tenant_id = 当前租户` 并在创建时自动填充。
-  需要跨租户操作（仅平台功能）时使用 `ctxkit.WithTenant(ctx, id)` 或 `ctxkit.SkipTenant(ctx)`，并写明原因。
-- **数据权限是显式的**：需要按部门过滤的列表查询使用 `Scopes(scope.Data(ctx, ...))`。
-- 所有数据库访问必须 `db.WithContext(ctx)`（使用 `infra/db.From(ctx)`）。
-- Handler 只负责解析参数与返回响应；业务规则写在 service；错误返回 `errs.*`。
-- 路由表与契约的一致性由 `internal/router/contract_test.go` 校验，**新增接口后必须让该测试通过**。
+| 级别 | 适用场景 | 文档留痕（`docs/`） | 最低验收要求 |
+| :--- | :--- | :--- | :--- |
+| **S 级** | 单端小修、文案/样式、单点 Bug（无表结构与契约变更） | 不建变更目录 | `preflight.mjs --strict` + 改动端快速校验（`go vet && go test` 或 `pnpm build && pnpm lint`） |
+| **M 级** | 既有模块加字段、增改少量接口、单表增量迁移、业务规则调整 | `docs/changes/YYYY-MM-DD-<slug>/plan.md`；完成后移入 `docs/changes/archive/` | `preflight.mjs --strict` + 双端契约/构建/lint；含 SQL 迁移或认证/权限变更时追加内嵌 PG 集成测试 |
+| **L 级** | 新增全栈业务模块、跨模块重构、基座演进、接入新语言后端（走 `rbac-derive-project`） | `docs/changes/YYYY-MM-DD-<slug>/{proposal,design,tasks}.md`；完成后更新 `docs/specs/<domain>.md` 并归档 | `preflight.mjs --strict` + Go `vet`/单测/内嵌 PG 集成测试 + Web `gen:api`/`build`/`lint`/相关 `vitest` |
 
-## 4. 新增一个业务模块的步骤
+> 默认 `go test ./...` 会**跳过** `test/integration/`（未设置 `RBAC_TEST_EMBEDDED_PG=1` 或 `RBAC_TEST_DRIVER/RBAC_TEST_DSN` 时仅打印 skip）；要求集成测试时必须按 `rbac-verify` 显式开启，不得以默认 `go test` 结果代替。
 
-1. 在 `contracts/openapi.yaml` 中新增路径、模型与 `x-permission`。
-2. 在 `db/migrations/{postgres,mysql}/` 新增迁移：建表 + 插入菜单与按钮权限（`sys_permission`）。
-3. Go：`internal/model/` 加模型，`internal/module/<x>/` 实现，`internal/router/` 注册路由。
-4. 前端：`pnpm gen:api` 生成接口代码，在 `web/src/routes/_authenticated/<x>/` 新增页面，按钮用 `<Can perm="...">`。
-5. 运行：`go test ./...`（含契约一致性测试）与 `pnpm build`。
+### 专属 Skills 触发路由（`.agents/skills/`）
 
-## 5. 常用命令
+- `rbac-iterate`：多步需求/缺陷迭代总控、S/M/L 分级判定、创建或恢复 `docs/changes/` 任务进度。
+- `rbac-new-module`：从零新增完整全栈业务模块（契约 → 双库迁移与权限种子 → Go 模块 → 前端页面 → 全量验收）。
+- `rbac-contract-migration`：演进 `contracts/openapi.yaml`、编写 PG/MySQL 成对迁移及 `sys_permission` 种子。
+- `rbac-frontend-page`：开发 `web/` 列表/弹窗页面、Pro 组件组装、路由守卫、`<Can>` 与 `src/api/` 对接。
+- `rbac-verify`：运行 `preflight.mjs` 静态预检与 S/M/L 分层验收套件。
+- `rbac-derive-project`：从本基座克隆派生新业务仓库，或在 `backends/<lang>/` 接入其他语言后端。
+
+### Superpowers 协同与落盘路径覆盖规则
+
+- 若当前环境可用 Skills 中安装了 `superpowers` 插件，在 L 级需求探索、复杂计划拆解或疑难问题排查时，可结合其 brainstorming / systematic-debugging / verification 工程纪律；若未安装则由本仓库 `.agents/skills/` 独立完整闭环。
+- **路径强制覆盖**：所有迭代提案、实施计划与领域规格文档**一律落盘到 `docs/changes/YYYY-MM-DD-<slug>/` 与 `docs/specs/`**，严禁写入 `docs/superpowers/`。
+
+## 4. 常用命令与提交规范
 
 ```bash
-# 后端
-cd backends/go
-go run ./cmd/server migrate up      # 执行迁移
-go run ./cmd/server serve           # 启动服务（默认 :8080）
-go test ./...                       # 测试（含契约一致性、集成测试）
+# 静态预检（跨平台 Node 22+，不依赖 make；收尾验收加 --strict）
+node .agents/skills/rbac-verify/scripts/preflight.mjs --strict
 
-# 前端
-cd web
-pnpm install && pnpm dev            # 开发
-pnpm gen:api                        # 从契约生成接口代码
-pnpm build
+# Go 后端（详见 backends/go/AGENTS.md）
+cd backends/go && go vet ./... && go test -count=1 ./...
+
+# 前端（详见 web/AGENTS.md）
+cd web && pnpm gen:api && pnpm build && pnpm lint
 ```
 
-默认账号：租户编码留空（平台租户），`admin / admin123`。
+- **默认登录账号**：租户编码留空（平台租户 `1`），`admin / admin123`。
+- **Git 提交规范**：遵循 Conventional Commits（如 `feat(go): ...`、`feat(web): ...`、`fix(db): ...`、`docs(specs): ...`）。

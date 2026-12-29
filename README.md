@@ -18,7 +18,12 @@
 
 ```text
 .
-├─ AGENTS.md                  # AI 协作规范与新增模块步骤
+├─ AGENTS.md                  # AI 协作总宪法（架构铁律 + S/M/L 迭代分级 + Skills 路由）
+├─ CLAUDE.md                  # Claude Code 等工具的桥接入口（引用 AGENTS.md）
+├─ .agents/
+│  ├─ skills/                 # 6 个项目专属 Skills（rbac-iterate / new-module / contract-migration / frontend-page / verify / derive-project）
+│  ├─ hooks.json              # Antigravity 温和漂移提醒 Hooks
+│  └─ scripts/                # Hook 脚本
 ├─ contracts/
 │  └─ openapi.yaml            # 唯一接口契约（OpenAPI 3.1）
 ├─ db/migrations/
@@ -28,7 +33,10 @@
 │  └─ go/                     # Go 参考实现（gin + GORM）
 ├─ web/                       # React + shadcn/ui 前端 SPA
 ├─ deploy/                    # Dockerfile、Nginx、Docker Compose（PG / MySQL）
-└─ docs/decisions.md          # 关键架构决策记录
+└─ docs/
+   ├─ decisions.md            # 关键架构决策记录
+   ├─ specs/                  # 现行活规格库（基线 core-rbac.md）
+   └─ changes/                # M/L 级迭代计划与归档（archive/）
 ```
 
 ## 快速启动
@@ -118,10 +126,10 @@ pnpm build     # 生成路由树 + TypeScript 校验 + Vite 打包
 
 ## 用 AI 派生新项目 / 新增模块
 
-AI 在修改本仓库时会自动遵循根目录的 [AGENTS.md](AGENTS.md)，标准步骤为：
+AI 在修改本仓库时会自动遵循根目录的 [AGENTS.md](AGENTS.md)（修改 `backends/go/`、`web/`、`db/` 前还需读取对应目录下的 `AGENTS.md`），并按需加载 `.agents/skills/` 中的专属 Skills：需求按 S / M / L 分级（`rbac-iterate`），M/L 级在 `docs/changes/` 留痕，收尾统一走 `rbac-verify` 验收（`node .agents/skills/rbac-verify/scripts/preflight.mjs --strict`）。派生新项目或接入其他语言后端见 `rbac-derive-project`。新增模块的标准步骤为：
 
 1. 更新 `contracts/openapi.yaml`（路径、模型、`x-permission`）。
 2. 在 `db/migrations/postgres/` 与 `db/migrations/mysql/` 成对新增迁移脚本（建表 + 写入菜单与按钮权限）。
 3. 后端在 `internal/model/`、`internal/module/<x>/`、`internal/router/` 中实现并注册路由。
-4. 前端执行 `pnpm gen:api`，在 `web/src/features/<x>/` 与 `web/src/routes/_authenticated/<x>/` 新增页面。
-5. 运行 `go test ./...` 与 `pnpm build` 验收。
+4. 前端执行 `pnpm gen:api`，更新 `web/src/api/{types,index}.ts`（必要时在 `web/src/lib/icons.ts` 注册新图标），在 `web/src/features/<x>/` 与 `web/src/routes/_authenticated/<x>/` 新增页面。
+5. 运行 `node .agents/skills/rbac-verify/scripts/preflight.mjs --strict`、Go `go vet ./... && go test -count=1 ./...`（含 `RBAC_TEST_EMBEDDED_PG=1` 集成测试）与前端 `pnpm build && pnpm lint` 验收。
