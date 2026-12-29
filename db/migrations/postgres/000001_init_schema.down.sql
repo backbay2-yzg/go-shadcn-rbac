@@ -1,0 +1,15 @@
+DROP TABLE IF EXISTS sys_operation_log;
+DROP TABLE IF EXISTS sys_login_log;
+DROP TABLE IF EXISTS sys_user_session;
+DROP TABLE IF EXISTS sys_role_dept;
+DROP TABLE IF EXISTS sys_role_permission;
+DROP TABLE IF EXISTS sys_user_role;
+DROP TABLE IF EXISTS sys_role;
+DROP TABLE IF EXISTS sys_user;
+DROP TABLE IF EXISTS sys_dept;
+DROP TABLE IF EXISTS sys_dict_data;
+DROP TABLE IF EXISTS sys_dict_type;
+DROP TABLE IF EXISTS sys_permission;
+DROP TABLE IF EXISTS sys_tenant;
+DROP TABLE IF EXISTS sys_tenant_package_permission;
+DROP TABLE IF EXISTS sys_tenant_package;

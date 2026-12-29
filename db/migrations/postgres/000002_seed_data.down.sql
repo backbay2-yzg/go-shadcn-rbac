@@ -1,0 +1,11 @@
+DELETE FROM sys_dict_data WHERE id BETWEEN 1 AND 12;
+DELETE FROM sys_dict_type WHERE id BETWEEN 1 AND 4;
+DELETE FROM sys_user_role WHERE user_id = 1;
+DELETE FROM sys_user WHERE id = 1;
+DELETE FROM sys_role_permission WHERE role_id IN (1, 2);
+DELETE FROM sys_role WHERE id IN (1, 2);
+DELETE FROM sys_dept WHERE id IN (100, 101, 102);
+DELETE FROM sys_tenant WHERE id = 1;
+DELETE FROM sys_tenant_package_permission WHERE package_id = 1;
+DELETE FROM sys_tenant_package WHERE id = 1;
+DELETE FROM sys_permission WHERE id BETWEEN 1000 AND 3999;
