@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
 import { tenantApi } from '@/api'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { TenantPackage } from '@/api/types'
-import { useListQuery } from '@/hooks/use-list-query'
 import { formatDateTime } from '@/lib/format'
+import { useListQuery } from '@/hooks/use-list-query'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,9 +21,12 @@ import { PackageFormDialog } from './package-form-dialog'
 const QUERY_KEY = 'tenant-packages'
 
 export function TenantPackagesPage() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const [keyword, setKeyword] = useState('')
-  const [editing, setEditing] = useState<TenantPackage | null | undefined>(undefined)
+  const [editing, setEditing] = useState<TenantPackage | null | undefined>(
+    undefined
+  )
 
   const list = useListQuery<{ keyword?: string }, TenantPackage>(
     QUERY_KEY,
@@ -39,39 +43,61 @@ export function TenantPackagesPage() {
   const deleteMut = useMutation({
     mutationFn: tenantApi.deleteTenantPackage,
     onSuccess: () => {
-      toast.success('已删除')
+      toast.success(t('common.deleted'))
       refresh()
     },
   })
 
   const columns: Column<TenantPackage>[] = [
-    { key: 'name', title: '套餐名称', render: (p) => <span className='font-medium'>{p.name}</span> },
+    {
+      key: 'name',
+      title: t('tenant.packages.name'),
+      render: (p) => <span className='font-medium'>{p.name}</span>,
+    },
     {
       key: 'permissionIds',
-      title: '包含权限',
-      render: (p) => <Badge variant='secondary'>{p.permissionIds.length} 项</Badge>,
+      title: t('tenant.packages.permissions'),
+      render: (p) => (
+        <Badge variant='secondary'>
+          {t('common.itemsCount', { count: p.permissionIds.length })}
+        </Badge>
+      ),
     },
-    { key: 'status', title: '状态', width: 'w-20', render: (p) => <StatusBadge status={p.status} /> },
-    { key: 'remark', title: '备注' },
-    { key: 'createdAt', title: '创建时间', render: (p) => formatDateTime(p.createdAt) },
+    {
+      key: 'maxUsers',
+      title: t('tenant.packages.maxUsers'),
+      render: (p) => (p.maxUsers > 0 ? p.maxUsers : t('tenant.unlimited')),
+    },
+    {
+      key: 'status',
+      title: t('common.status'),
+      width: 'w-20',
+      render: (p) => <StatusBadge status={p.status} />,
+    },
+    { key: 'remark', title: t('common.remark') },
+    {
+      key: 'createdAt',
+      title: t('common.createdAt'),
+      render: (p) => formatDateTime(p.createdAt),
+    },
     {
       key: 'actions',
-      title: '操作',
+      title: t('common.actions'),
       className: 'text-end',
       render: (p) => (
         <div className='flex justify-end gap-1'>
           <Can perm='tenant:package:update'>
             <Button variant='ghost' size='sm' onClick={() => setEditing(p)}>
-              <Pencil /> 编辑
+              <Pencil /> {t('common.edit')}
             </Button>
           </Can>
           <Can perm='tenant:package:delete'>
             <ConfirmButton
-              description={`确定删除套餐「${p.name}」吗？已被租户使用时不可删除。`}
+              description={t('tenant.packages.deleteConfirm', { name: p.name })}
               onConfirm={() => deleteMut.mutateAsync(p.id)}
             >
               <Button variant='ghost' size='sm' className='text-destructive'>
-                <Trash2 /> 删除
+                <Trash2 /> {t('common.delete')}
               </Button>
             </ConfirmButton>
           </Can>
@@ -83,26 +109,26 @@ export function TenantPackagesPage() {
   return (
     <Main className='flex flex-1 flex-col gap-4'>
       <PageHeader
-        title='租户套餐'
-        description='定义租户可用的权限上限；修改套餐收缩权限时，对应租户的角色权限会同步收回'
+        title={t('tenant.packages.title')}
+        description={t('tenant.packages.description')}
         actions={
           <Can perm='tenant:package:create'>
             <Button onClick={() => setEditing(null)}>
-              <Plus /> 新增套餐
+              <Plus /> {t('tenant.packages.create')}
             </Button>
           </Can>
         }
       />
       <FilterBar>
         <Input
-          placeholder='套餐名称'
+          placeholder={t('tenant.packages.searchPlaceholder')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && apply()}
           className='w-60'
         />
         <Button onClick={apply}>
-          <Search /> 查询
+          <Search /> {t('common.search')}
         </Button>
         <Button
           variant='outline'
@@ -111,7 +137,7 @@ export function TenantPackagesPage() {
             list.search({})
           }}
         >
-          重置
+          {t('common.reset')}
         </Button>
       </FilterBar>
       <DataTable

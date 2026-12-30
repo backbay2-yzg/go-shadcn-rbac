@@ -1,17 +1,19 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
 export function MaintenanceError() {
+  const { t } = useTranslation()
   return (
     <div className='h-svh'>
       <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
         <h1 className='text-[7rem] leading-tight font-bold'>503</h1>
-        <span className='font-medium'>系统维护中</span>
+        <span className='font-medium'>{t('errors.e503Title')}</span>
         <p className='text-center text-muted-foreground'>
-          服务暂时不可用，请稍后刷新重试。
+          {t('errors.e503Desc')}
         </p>
         <div className='mt-6 flex gap-4'>
           <Button variant='outline' onClick={() => window.location.reload()}>
-            刷新页面
+            {t('errors.refresh')}
           </Button>
         </div>
       </div>

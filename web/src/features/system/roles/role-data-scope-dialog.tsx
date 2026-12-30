@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { deptApi, roleApi } from '@/api'
+import { translateDict } from '@/i18n'
+import { Loader2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { DataScope, Role } from '@/api/types'
 import { useDict } from '@/hooks/use-dict'
 import { Button } from '@/components/ui/button'
@@ -29,17 +31,32 @@ export function RoleDataScopeDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
   const scopes = useDict('sys_data_scope')
-  const { data: current, isLoading } = useQuery({
+  const {
+    data: current,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['role-data-scope', role.id],
     queryFn: () => roleApi.getRoleDataScope(role.id),
   })
-  const { data: depts = [] } = useQuery({ queryKey: ['dept-options'], queryFn: deptApi.listDeptOptions })
+  const {
+    data: depts = [],
+    isLoading: deptsLoading,
+    isError: deptsError,
+  } = useQuery({
+    queryKey: ['dept-options'],
+    queryFn: deptApi.listDeptOptions,
+  })
   const [draftScope, setDraftScope] = useState<DataScope | null>(null)
   const [draftDeptIds, setDraftDeptIds] = useState<string[] | null>(null)
 
   const scope = draftScope ?? current?.dataScope ?? role.dataScope
   const deptIds = draftDeptIds ?? current?.deptIds ?? []
+  const loading = isLoading || (scope === 'custom' && deptsLoading)
+  const hasError = isError || (scope === 'custom' && deptsError)
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -48,7 +65,8 @@ export function RoleDataScopeDialog({
         deptIds: scope === 'custom' ? deptIds : [],
       }),
     onSuccess: () => {
-      toast.success('数据权限已保存')
+      toast.success(t('roles.dataScopeSaved'))
+      void qc.invalidateQueries({ queryKey: ['role-data-scope', role.id] })
       onSaved()
     },
   })
@@ -57,12 +75,18 @@ export function RoleDataScopeDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
-          <DialogTitle>数据权限：{role.name}</DialogTitle>
-          <DialogDescription>用户拥有多个角色时取并集（范围最大者生效）</DialogDescription>
+          <DialogTitle>
+            {t('roles.dataScopeTitle', { name: role.name })}
+          </DialogTitle>
+          <DialogDescription>{t('roles.dataScopeDesc')}</DialogDescription>
         </DialogHeader>
-        {isLoading ? (
+        {loading ? (
           <div className='flex h-32 items-center justify-center'>
             <Loader2 className='animate-spin text-muted-foreground' />
+          </div>
+        ) : hasError ? (
+          <div className='flex h-32 items-center justify-center text-sm text-destructive'>
+            {t('common.loadFailed')}
           </div>
         ) : (
           <div className='grid gap-4'>
@@ -77,22 +101,29 @@ export function RoleDataScopeDialog({
                   className='flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 font-normal'
                 >
                   <RadioGroupItem value={s.value} />
-                  {s.label}
+                  {translateDict(s.label, s.i18nKey)}
                 </Label>
               ))}
             </RadioGroup>
             {scope === 'custom' && (
-              <CheckboxTree nodes={deptToCheckNodes(depts)} value={deptIds} onChange={setDraftDeptIds} />
+              <CheckboxTree
+                nodes={deptToCheckNodes(depts)}
+                value={deptIds}
+                onChange={setDraftDeptIds}
+              />
             )}
           </div>
         )}
         <DialogFooter>
           <Button variant='outline' onClick={onClose}>
-            取消
+            {t('common.cancel')}
           </Button>
-          <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+          <Button
+            onClick={() => mutation.mutate()}
+            disabled={loading || hasError || mutation.isPending}
+          >
             {mutation.isPending && <Loader2 className='animate-spin' />}
-            保存
+            {t('common.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,15 +1,18 @@
+import { useMemo } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { tenantApi } from '@/api'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { Status, Tenant } from '@/api/types'
-import { formatDate } from '@/lib/format'
+import { endOfDayToUTCISO, toDateInputValue } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Form } from '@/components/ui/form'
 import { FormDialog } from '@/components/pro/dialogs'
 import {
+  NumberField,
   PasswordField,
   SelectField,
   StatusField,
@@ -17,19 +20,19 @@ import {
   TextField,
 } from '@/components/pro/form-fields'
 
-const schema = z.object({
-  code: z.string(),
-  name: z.string().min(1, '请输入租户名称').max(128),
-  packageId: z.string(),
-  contactName: z.string().max(64),
-  contactPhone: z.string().max(32),
-  status: z.number(),
-  expireDate: z.string(),
-  remark: z.string().max(255),
-  adminUsername: z.string(),
-  adminPassword: z.string(),
-})
-type FormValues = z.infer<typeof schema>
+interface FormValues {
+  code: string
+  name: string
+  packageId: string
+  contactName: string
+  contactPhone: string
+  status: number
+  maxUsers: number
+  expireDate: string
+  remark: string
+  adminUsername: string
+  adminPassword: string
+}
 
 export function TenantFormDialog({
   tenant,
@@ -40,6 +43,7 @@ export function TenantFormDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const { t } = useTranslation()
   const isEdit = !!tenant
   const isPlatform = !!tenant?.isPlatform
   const { data: packages = [] } = useQuery({
@@ -48,36 +52,68 @@ export function TenantFormDialog({
     enabled: !isPlatform,
   })
 
+  const schema = useMemo(
+    () =>
+      z
+        .object({
+          code: z.string(),
+          name: z.string().min(1, t('validation.requiredTenantName')).max(128),
+          packageId: z.string(),
+          contactName: z.string().max(64),
+          contactPhone: z.string().max(32),
+          status: z.number(),
+          maxUsers: z.number().int().min(0),
+          expireDate: z.string(),
+          remark: z.string().max(255),
+          adminUsername: z.string(),
+          adminPassword: z.string(),
+        })
+        .superRefine((v, ctx) => {
+          if (!isPlatform && !v.packageId) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['packageId'],
+              message: t('validation.selectPackage'),
+            })
+          }
+          if (isEdit) return
+          if (!/^[a-z][a-z0-9-]{1,31}$/.test(v.code)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['code'],
+              message: t('validation.slugPattern'),
+            })
+          }
+          if (v.adminUsername.trim().length < 2) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['adminUsername'],
+              message: t('validation.minAdminUsername'),
+            })
+          }
+          if (v.adminPassword.length < 6) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['adminPassword'],
+              message: t('validation.minAdminPassword'),
+            })
+          }
+        }),
+    [isEdit, isPlatform, t]
+  )
+
   const form = useForm<FormValues>({
-    resolver: zodResolver(
-      schema.superRefine((v, ctx) => {
-        if (!isPlatform && !v.packageId) {
-          ctx.addIssue({ code: 'custom', path: ['packageId'], message: '请选择租户套餐' })
-        }
-        if (isEdit) return
-        if (!/^[a-z][a-z0-9-]{1,31}$/.test(v.code)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['code'],
-            message: '2-32 位，以小写字母开头，仅含小写字母、数字、中划线',
-          })
-        }
-        if (v.adminUsername.trim().length < 2) {
-          ctx.addIssue({ code: 'custom', path: ['adminUsername'], message: '管理员账号至少 2 位' })
-        }
-        if (v.adminPassword.length < 6) {
-          ctx.addIssue({ code: 'custom', path: ['adminPassword'], message: '管理员密码至少 6 位' })
-        }
-      })
-    ),
+    resolver: zodResolver(schema),
     defaultValues: {
       code: tenant?.code ?? '',
       name: tenant?.name ?? '',
-      packageId: tenant?.packageId && tenant.packageId !== '0' ? tenant.packageId : '',
+      packageId:
+        tenant?.packageId && tenant.packageId !== '0' ? tenant.packageId : '',
       contactName: tenant?.contactName ?? '',
       contactPhone: tenant?.contactPhone ?? '',
       status: tenant?.status ?? 1,
-      expireDate: tenant?.expireAt ? formatDate(tenant.expireAt) : '',
+      maxUsers: tenant?.maxUsers ?? 0,
+      expireDate: toDateInputValue(tenant?.expireAt),
       remark: tenant?.remark ?? '',
       adminUsername: 'admin',
       adminPassword: '',
@@ -87,13 +123,14 @@ export function TenantFormDialog({
   const mutation = useMutation({
     meta: { silent: true },
     mutationFn: (v: FormValues) => {
-      const expireAt = v.expireDate ? `${v.expireDate}T23:59:59Z` : null
+      const expireAt = v.expireDate ? endOfDayToUTCISO(v.expireDate) : null
       const base = {
         name: v.name.trim(),
         packageId: isPlatform ? '0' : v.packageId,
         contactName: v.contactName,
         contactPhone: v.contactPhone,
         status: v.status as Status,
+        maxUsers: isPlatform ? 0 : v.maxUsers,
         expireAt: isPlatform ? null : expireAt,
         remark: v.remark,
       }
@@ -107,7 +144,7 @@ export function TenantFormDialog({
           })
     },
     onSuccess: () => {
-      toast.success(isEdit ? '已保存' : '已创建，已自动初始化租户管理员与根部门')
+      toast.success(isEdit ? t('common.saved') : t('tenant.tenants.createdTip'))
       onSaved()
     },
     onError: (e) => handleServerError(e, form),
@@ -117,7 +154,7 @@ export function TenantFormDialog({
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={isEdit ? '编辑租户' : '新增租户'}
+      title={isEdit ? t('tenant.tenants.edit') : t('tenant.tenants.create')}
       formId='tenant-form'
       submitting={mutation.isPending}
       className='sm:max-w-2xl'
@@ -131,22 +168,22 @@ export function TenantFormDialog({
           <TextField
             control={form.control}
             name='name'
-            label='租户名称'
+            label={t('tenant.tenants.name')}
             required
           />
           <TextField
             control={form.control}
             name='code'
-            label='租户编码'
+            label={t('tenant.tenants.code')}
             required
             disabled={isEdit}
-            placeholder='同时作为子域名，如 acme'
+            placeholder={t('tenant.tenants.codePlaceholder')}
           />
           {!isPlatform && (
             <SelectField
               control={form.control}
               name='packageId'
-              label='所属套餐'
+              label={t('tenant.tenants.packageLabel')}
               required
               options={packages.map((p) => ({ label: p.label, value: p.id }))}
             />
@@ -154,22 +191,54 @@ export function TenantFormDialog({
           {!isPlatform && <StatusField control={form.control} name='status' />}
           {!isEdit && (
             <>
-              <TextField control={form.control} name='adminUsername' label='初始管理员账号' required />
-              <PasswordField control={form.control} name='adminPassword' label='初始管理员密码' required />
+              <TextField
+                control={form.control}
+                name='adminUsername'
+                label={t('tenant.tenants.adminUsername')}
+                required
+              />
+              <PasswordField
+                control={form.control}
+                name='adminPassword'
+                label={t('tenant.tenants.adminPassword')}
+                required
+              />
             </>
           )}
-          <TextField control={form.control} name='contactName' label='联系人' />
-          <TextField control={form.control} name='contactPhone' label='联系电话' />
+          <TextField
+            control={form.control}
+            name='contactName'
+            label={t('tenant.tenants.contactName')}
+          />
+          <TextField
+            control={form.control}
+            name='contactPhone'
+            label={t('tenant.tenants.contactPhone')}
+            placeholder={t('profile.phonePlaceholder')}
+          />
           {!isPlatform && (
-            <TextField
-              control={form.control}
-              name='expireDate'
-              label='过期日期'
-              type='date'
-              description='留空表示永久有效'
-            />
+            <>
+              <NumberField
+                control={form.control}
+                name='maxUsers'
+                label={t('tenant.tenants.maxUsers')}
+                description={t('tenant.tenants.maxUsersDesc')}
+              />
+              <TextField
+                control={form.control}
+                name='expireDate'
+                label={t('tenant.tenants.expireDate')}
+                type='date'
+                description={t('tenant.tenants.expireDateDesc')}
+              />
+            </>
           )}
-          <TextareaField control={form.control} name='remark' label='备注' className='sm:col-span-2' />
+          <TextareaField
+            control={form.control}
+            name='remark'
+            label={t('common.remark')}
+            className='sm:col-span-2'
+          />
         </form>
       </Form>
     </FormDialog>

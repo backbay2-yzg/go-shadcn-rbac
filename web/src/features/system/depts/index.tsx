@@ -1,35 +1,38 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
 import { deptApi } from '@/api'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { Dept, Status } from '@/api/types'
 import { formatDateTime } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Can } from '@/components/auth/can'
 import { Main } from '@/components/layout/main'
 import { StatusBadge } from '@/components/pro/badges'
 import { DataTable, type Column } from '@/components/pro/data-table'
 import { ConfirmButton } from '@/components/pro/dialogs'
-import { FilterBar, PageHeader } from '@/components/pro/page-header'
+import {
+  FilterBar,
+  PageHeader,
+  StatusFilterSelect,
+} from '@/components/pro/page-header'
 import { DeptFormDialog, type DeptFormTarget } from './dept-form-dialog'
 
 const QUERY_KEY = 'depts'
 
 export function DeptsPage() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const [keyword, setKeyword] = useState('')
   const [status, setStatus] = useState('all')
-  const [applied, setApplied] = useState<{ keyword?: string; status?: Status }>({})
+  const [applied, setApplied] = useState<{ keyword?: string; status?: Status }>(
+    {}
+  )
   const [target, setTarget] = useState<DeptFormTarget>()
+
+  const hasFilter = Boolean(applied.keyword || applied.status !== undefined)
 
   const { data: tree = [], isFetching } = useQuery({
     queryKey: [QUERY_KEY, applied],
@@ -38,6 +41,7 @@ export function DeptsPage() {
   const { data: fullTree = [] } = useQuery({
     queryKey: [QUERY_KEY, 'all'],
     queryFn: () => deptApi.listDepts(),
+    enabled: Boolean(target) && hasFilter,
   })
 
   const refresh = () => {
@@ -54,42 +58,63 @@ export function DeptsPage() {
   const deleteMut = useMutation({
     mutationFn: deptApi.deleteDept,
     onSuccess: () => {
-      toast.success('已删除')
+      toast.success(t('common.deleted'))
       refresh()
     },
   })
 
   const columns: Column<Dept>[] = [
-    { key: 'name', title: '部门名称', render: (d) => <span className='font-medium'>{d.name}</span> },
-    { key: 'leader', title: '负责人' },
-    { key: 'phone', title: '联系电话' },
-    { key: 'email', title: '邮箱' },
-    { key: 'sort', title: '排序', width: 'w-16' },
-    { key: 'status', title: '状态', width: 'w-20', render: (d) => <StatusBadge status={d.status} /> },
-    { key: 'createdAt', title: '创建时间', render: (d) => formatDateTime(d.createdAt) },
+    {
+      key: 'name',
+      title: t('depts.name'),
+      render: (d) => <span className='font-medium'>{d.name}</span>,
+    },
+    { key: 'leader', title: t('depts.leader') },
+    { key: 'phone', title: t('depts.phone') },
+    { key: 'email', title: t('depts.email') },
+    { key: 'sort', title: t('common.sort'), width: 'w-16' },
+    {
+      key: 'status',
+      title: t('common.status'),
+      width: 'w-20',
+      render: (d) => <StatusBadge status={d.status} />,
+    },
+    {
+      key: 'createdAt',
+      title: t('common.createdAt'),
+      render: (d) => formatDateTime(d.createdAt),
+    },
     {
       key: 'actions',
-      title: '操作',
+      title: t('common.actions'),
       className: 'text-end',
       render: (d) => (
         <div className='flex justify-end gap-1'>
           <Can perm='system:dept:create'>
-            <Button variant='ghost' size='sm' onClick={() => setTarget({ mode: 'create', parentId: d.id })}>
-              <Plus /> 下级
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => setTarget({ mode: 'create', parentId: d.id })}
+            >
+              <Plus /> {t('depts.addChild')}
             </Button>
           </Can>
           <Can perm='system:dept:update'>
-            <Button variant='ghost' size='sm' onClick={() => setTarget({ mode: 'edit', item: d })}>
-              <Pencil /> 编辑
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => setTarget({ mode: 'edit', item: d })}
+            >
+              <Pencil /> {t('common.edit')}
             </Button>
           </Can>
           <Can perm='system:dept:delete'>
             <ConfirmButton
-              description={`确定删除部门「${d.name}」吗？存在下级部门或用户时不可删除。`}
+              description={t('depts.deleteConfirm', { name: d.name })}
               onConfirm={() => deleteMut.mutateAsync(d.id)}
             >
               <Button variant='ghost' size='sm' className='text-destructive'>
-                <Trash2 /> 删除
+                <Trash2 /> {t('common.delete')}
               </Button>
             </ConfirmButton>
           </Can>
@@ -101,36 +126,29 @@ export function DeptsPage() {
   return (
     <Main className='flex flex-1 flex-col gap-4'>
       <PageHeader
-        title='部门管理'
-        description='维护组织架构，供用户归属与数据权限使用'
+        title={t('depts.title')}
+        description={t('depts.description')}
         actions={
           <Can perm='system:dept:create'>
-            <Button onClick={() => setTarget({ mode: 'create', parentId: '0' })}>
-              <Plus /> 新增部门
+            <Button
+              onClick={() => setTarget({ mode: 'create', parentId: '0' })}
+            >
+              <Plus /> {t('depts.create')}
             </Button>
           </Can>
         }
       />
       <FilterBar>
         <Input
-          placeholder='部门名称 / 负责人'
+          placeholder={t('depts.searchPlaceholder')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && apply()}
           className='w-60'
         />
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className='w-28'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>全部状态</SelectItem>
-            <SelectItem value='1'>启用</SelectItem>
-            <SelectItem value='2'>停用</SelectItem>
-          </SelectContent>
-        </Select>
+        <StatusFilterSelect value={status} onChange={setStatus} />
         <Button onClick={apply}>
-          <Search /> 查询
+          <Search /> {t('common.search')}
         </Button>
         <Button
           variant='outline'
@@ -140,7 +158,7 @@ export function DeptsPage() {
             setApplied({})
           }}
         >
-          重置
+          {t('common.reset')}
         </Button>
       </FilterBar>
       <DataTable
@@ -154,7 +172,7 @@ export function DeptsPage() {
       {target && (
         <DeptFormDialog
           target={target}
-          tree={fullTree}
+          tree={hasFilter ? fullTree : tree}
           onClose={() => setTarget(undefined)}
           onSaved={() => {
             setTarget(undefined)

@@ -1,22 +1,26 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
 export function ForbiddenError() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { history } = useRouter()
   return (
     <div className='h-svh'>
       <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
         <h1 className='text-[7rem] leading-tight font-bold'>403</h1>
-        <span className='font-medium'>无权访问</span>
+        <span className='font-medium'>{t('errors.e403Title')}</span>
         <p className='text-center text-muted-foreground'>
-          你没有访问该页面的权限，请联系管理员分配角色或权限。
+          {t('errors.e403Desc')}
         </p>
         <div className='mt-6 flex gap-4'>
           <Button variant='outline' onClick={() => history.go(-1)}>
-            返回上一页
+            {t('errors.goBack')}
           </Button>
-          <Button onClick={() => navigate({ to: '/' })}>返回首页</Button>
+          <Button onClick={() => navigate({ to: '/' })}>
+            {t('errors.goHome')}
+          </Button>
         </div>
       </div>
     </div>

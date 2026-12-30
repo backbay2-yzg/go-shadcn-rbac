@@ -1,32 +1,34 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 import { tenantApi } from '@/api'
+import { LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { Status, Tenant } from '@/api/types'
-import { useListQuery } from '@/hooks/use-list-query'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { impersonateSession } from '@/lib/session'
+import { useListQuery } from '@/hooks/use-list-query'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Can } from '@/components/auth/can'
 import { Main } from '@/components/layout/main'
 import { StatusBadge } from '@/components/pro/badges'
 import { DataTable, type Column } from '@/components/pro/data-table'
 import { ConfirmButton } from '@/components/pro/dialogs'
-import { FilterBar, PageHeader } from '@/components/pro/page-header'
+import {
+  FilterBar,
+  PageHeader,
+  StatusFilterSelect,
+} from '@/components/pro/page-header'
 import { TenantFormDialog } from './tenant-form-dialog'
 
 const QUERY_KEY = 'tenants'
 
 export function TenantsPage() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
   const qc = useQueryClient()
   const [keyword, setKeyword] = useState('')
   const [status, setStatus] = useState('all')
@@ -48,48 +50,110 @@ export function TenantsPage() {
   const deleteMut = useMutation({
     mutationFn: tenantApi.deleteTenant,
     onSuccess: () => {
-      toast.success('已删除，该租户下的所有会话已失效')
+      toast.success(t('tenant.tenants.deletedTip'))
       void refresh()
+    },
+  })
+
+  const impersonateMut = useMutation({
+    mutationFn: async (item: Tenant) => {
+      const tokens = await tenantApi.impersonateTenant(item.id)
+      await impersonateSession(tokens, qc)
+      toast.success(t('tenant.tenants.impersonatedTip', { name: item.name }))
+      void navigate({ to: '/', replace: true })
     },
   })
 
   const columns: Column<Tenant>[] = [
     {
       key: 'name',
-      title: '租户名称',
-      render: (t) => (
+      title: t('tenant.tenants.name'),
+      render: (item) => (
         <div className='flex items-center gap-2'>
-          <span className='font-medium'>{t.name}</span>
-          {t.isPlatform && <Badge variant='outline'>平台</Badge>}
+          <span className='font-medium'>{item.name}</span>
+          {item.isPlatform && (
+            <Badge variant='outline'>{t('common.platform')}</Badge>
+          )}
         </div>
       ),
     },
-    { key: 'code', title: '租户编码', render: (t) => <code className='text-xs'>{t.code}</code> },
-    { key: 'packageName', title: '套餐', render: (t) => (t.isPlatform ? '全部权限' : t.packageName || '-') },
-    { key: 'contactName', title: '联系人' },
-    { key: 'contactPhone', title: '联系电话' },
-    { key: 'status', title: '状态', width: 'w-20', render: (t) => <StatusBadge status={t.status} /> },
-    { key: 'expireAt', title: '过期时间', render: (t) => (t.expireAt ? formatDate(t.expireAt) : '永久') },
-    { key: 'createdAt', title: '创建时间', render: (t) => formatDateTime(t.createdAt) },
+    {
+      key: 'code',
+      title: t('tenant.tenants.code'),
+      render: (item) => <code className='text-xs'>{item.code}</code>,
+    },
+    {
+      key: 'packageName',
+      title: t('tenant.tenants.package'),
+      render: (item) =>
+        item.isPlatform
+          ? t('tenant.tenants.allPermissions')
+          : item.packageName || '-',
+    },
+    {
+      key: 'userQuota',
+      title: t('tenant.tenants.userQuota'),
+      render: (item) => (
+        <span className='font-mono text-xs'>
+          {item.userCount} /{' '}
+          {item.effectiveMaxUsers > 0
+            ? item.effectiveMaxUsers
+            : t('tenant.unlimited')}
+        </span>
+      ),
+    },
+    { key: 'contactName', title: t('tenant.tenants.contactName') },
+    { key: 'contactPhone', title: t('tenant.tenants.contactPhone') },
+    {
+      key: 'status',
+      title: t('common.status'),
+      width: 'w-20',
+      render: (item) => <StatusBadge status={item.status} />,
+    },
+    {
+      key: 'expireAt',
+      title: t('tenant.tenants.expireAt'),
+      render: (item) =>
+        item.expireAt ? formatDate(item.expireAt) : t('common.permanent'),
+    },
+    {
+      key: 'createdAt',
+      title: t('common.createdAt'),
+      render: (item) => formatDateTime(item.createdAt),
+    },
     {
       key: 'actions',
-      title: '操作',
+      title: t('common.actions'),
       className: 'text-end',
-      render: (t) => (
+      render: (item) => (
         <div className='flex justify-end gap-1'>
           <Can perm='tenant:tenant:update'>
-            <Button variant='ghost' size='sm' onClick={() => setEditing(t)}>
-              <Pencil /> 编辑
+            <Button variant='ghost' size='sm' onClick={() => setEditing(item)}>
+              <Pencil /> {t('common.edit')}
             </Button>
           </Can>
-          {!t.isPlatform && (
+          {!item.isPlatform && item.status === 1 && (
+            <Can perm='tenant:tenant:update'>
+              <Button
+                variant='ghost'
+                size='sm'
+                disabled={impersonateMut.isPending}
+                onClick={() => impersonateMut.mutate(item)}
+              >
+                <LogIn /> {t('tenant.tenants.impersonate')}
+              </Button>
+            </Can>
+          )}
+          {!item.isPlatform && (
             <Can perm='tenant:tenant:delete'>
               <ConfirmButton
-                description={`确定删除租户「${t.name}」吗？该租户下的在线用户将被强制下线。`}
-                onConfirm={() => deleteMut.mutateAsync(t.id)}
+                description={t('tenant.tenants.deleteConfirm', {
+                  name: item.name,
+                })}
+                onConfirm={() => deleteMut.mutateAsync(item.id)}
               >
                 <Button variant='ghost' size='sm' className='text-destructive'>
-                  <Trash2 /> 删除
+                  <Trash2 /> {t('common.delete')}
                 </Button>
               </ConfirmButton>
             </Can>
@@ -102,36 +166,27 @@ export function TenantsPage() {
   return (
     <Main className='flex flex-1 flex-col gap-4'>
       <PageHeader
-        title='租户列表'
-        description='管理所有租户与套餐归属；租户编码同时作为子域名标识'
+        title={t('tenant.tenants.title')}
+        description={t('tenant.tenants.description')}
         actions={
           <Can perm='tenant:tenant:create'>
             <Button onClick={() => setEditing(null)}>
-              <Plus /> 新增租户
+              <Plus /> {t('tenant.tenants.create')}
             </Button>
           </Can>
         }
       />
       <FilterBar>
         <Input
-          placeholder='名称 / 编码 / 联系人'
+          placeholder={t('tenant.tenants.searchPlaceholder')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && apply()}
           className='w-60'
         />
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className='w-28'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>全部状态</SelectItem>
-            <SelectItem value='1'>启用</SelectItem>
-            <SelectItem value='2'>停用</SelectItem>
-          </SelectContent>
-        </Select>
+        <StatusFilterSelect value={status} onChange={setStatus} />
         <Button onClick={apply}>
-          <Search /> 查询
+          <Search /> {t('common.search')}
         </Button>
         <Button
           variant='outline'
@@ -141,13 +196,13 @@ export function TenantsPage() {
             list.search({})
           }}
         >
-          重置
+          {t('common.reset')}
         </Button>
       </FilterBar>
       <DataTable
         columns={columns}
         data={list.data?.items}
-        rowKey={(t) => t.id}
+        rowKey={(item) => item.id}
         loading={list.isFetching}
         pagination={list.pagination}
       />

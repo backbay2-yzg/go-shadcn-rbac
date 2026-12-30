@@ -1,10 +1,13 @@
+import { useMemo } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { dictApi } from '@/api'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { DictData, DictType, Status } from '@/api/types'
+import { useAuthStore } from '@/stores/auth-store'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Form } from '@/components/ui/form'
 import { FormDialog } from '@/components/pro/dialogs'
@@ -12,21 +15,18 @@ import {
   NumberField,
   SelectField,
   StatusField,
+  SwitchField,
   TextareaField,
   TextField,
 } from '@/components/pro/form-fields'
 
-const typeSchema = z.object({
-  code: z
-    .string()
-    .min(2, '至少 2 个字符')
-    .max(64)
-    .regex(/^[a-z][a-z0-9_]*$/, '以小写字母开头，只能包含小写字母、数字、下划线'),
-  name: z.string().min(1, '请输入名称').max(64),
-  status: z.number(),
-  remark: z.string().max(255),
-})
-type TypeFormValues = z.infer<typeof typeSchema>
+interface TypeFormValues {
+  code: string
+  name: string
+  status: number
+  overridable: boolean
+  remark: string
+}
 
 export function DictTypeFormDialog({
   item,
@@ -37,24 +37,55 @@ export function DictTypeFormDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const { t } = useTranslation()
+  const isPlatform = useAuthStore((s) => !!s.me?.tenant.isPlatform)
   const isEdit = !!item
+  const lockCode = !!(item?.builtin || item?.overridden)
+
+  const typeSchema = useMemo(
+    () =>
+      z.object({
+        code: z
+          .string()
+          .min(2, t('validation.minChars2'))
+          .max(64)
+          .regex(/^[a-z][a-z0-9_]*$/, t('validation.lowerCodePattern')),
+        name: z.string().min(1, t('validation.requiredName')).max(64),
+        status: z.number(),
+        overridable: z.boolean(),
+        remark: z.string().max(255),
+      }),
+    [t]
+  )
+
   const form = useForm<TypeFormValues>({
     resolver: zodResolver(typeSchema),
     defaultValues: {
       code: item?.code ?? '',
       name: item?.name ?? '',
       status: item?.status ?? 1,
+      overridable: item?.overridable ?? false,
       remark: item?.remark ?? '',
     },
   })
   const mutation = useMutation({
     meta: { silent: true },
     mutationFn: (v: TypeFormValues) => {
-      const body = { ...v, status: v.status as Status }
-      return isEdit ? dictApi.updateDictType(item.id, body) : dictApi.createDictType(body)
+      const body = {
+        code: v.code,
+        name: v.name,
+        status: v.status as Status,
+        ...(isPlatform
+          ? { overridable: item?.builtin ? false : v.overridable }
+          : {}),
+        remark: v.remark,
+      }
+      return isEdit
+        ? dictApi.updateDictType(item.id, body)
+        : dictApi.createDictType(body)
     },
     onSuccess: () => {
-      toast.success(isEdit ? '已保存' : '已创建')
+      toast.success(isEdit ? t('common.saved') : t('common.created'))
       onSaved()
     },
     onError: (e) => handleServerError(e, form),
@@ -64,39 +95,59 @@ export function DictTypeFormDialog({
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={isEdit ? '编辑字典类型' : '新增字典类型'}
+      title={isEdit ? t('dicts.editType') : t('dicts.createTypeTitle')}
       formId='dict-type-form'
       submitting={mutation.isPending}
     >
       <Form {...form}>
-        <form id='dict-type-form' onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className='grid gap-4'>
-          <TextField control={form.control} name='name' label='名称' required />
-          <TextField control={form.control} name='code' label='编码' required placeholder='如 sys_order_status' />
+        <form
+          id='dict-type-form'
+          onSubmit={form.handleSubmit((v) => mutation.mutate(v))}
+          className='grid gap-4'
+        >
+          <TextField
+            control={form.control}
+            name='name'
+            label={t('dicts.name')}
+            required
+          />
+          <TextField
+            control={form.control}
+            name='code'
+            label={t('dicts.code')}
+            required
+            disabled={lockCode}
+            placeholder={t('dicts.codePlaceholder')}
+          />
           <StatusField control={form.control} name='status' />
-          <TextareaField control={form.control} name='remark' label='备注' />
+          {isPlatform && !item?.builtin && (
+            <SwitchField
+              control={form.control}
+              name='overridable'
+              label={t('dicts.overridable')}
+              description={t('dicts.overridableDesc')}
+            />
+          )}
+          <TextareaField
+            control={form.control}
+            name='remark'
+            label={t('common.remark')}
+          />
         </form>
       </Form>
     </FormDialog>
   )
 }
 
-const TAG_OPTIONS = [
-  { label: '纯文本', value: '__none__' },
-  { label: '默认 (default)', value: 'default' },
-  { label: '次要 (secondary)', value: 'secondary' },
-  { label: '警示 (destructive)', value: 'destructive' },
-  { label: '描边 (outline)', value: 'outline' },
-]
-
-const dataSchema = z.object({
-  label: z.string().min(1, '请输入标签').max(64),
-  value: z.string().min(1, '请输入键值').max(64),
-  tagType: z.string(),
-  sort: z.number(),
-  status: z.number(),
-  remark: z.string().max(255),
-})
-type DataFormValues = z.infer<typeof dataSchema>
+interface DataFormValues {
+  label: string
+  i18nKey: string
+  value: string
+  tagType: string
+  sort: number
+  status: number
+  remark: string
+}
 
 export function DictDataFormDialog({
   typeCode,
@@ -109,11 +160,39 @@ export function DictDataFormDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const { t } = useTranslation()
   const isEdit = !!item
+
+  const tagOptions = useMemo(
+    () => [
+      { label: t('dicts.tagPlain'), value: '__none__' },
+      { label: t('dicts.tagDefault'), value: 'default' },
+      { label: t('dicts.tagSecondary'), value: 'secondary' },
+      { label: t('dicts.tagDestructive'), value: 'destructive' },
+      { label: t('dicts.tagOutline'), value: 'outline' },
+    ],
+    [t]
+  )
+
+  const dataSchema = useMemo(
+    () =>
+      z.object({
+        label: z.string().min(1, t('validation.requiredLabel')).max(64),
+        i18nKey: z.string().max(128),
+        value: z.string().min(1, t('validation.requiredValue')).max(64),
+        tagType: z.string(),
+        sort: z.number(),
+        status: z.number(),
+        remark: z.string().max(255),
+      }),
+    [t]
+  )
+
   const form = useForm<DataFormValues>({
     resolver: zodResolver(dataSchema),
     defaultValues: {
       label: item?.label ?? '',
+      i18nKey: item?.i18nKey ?? '',
       value: item?.value ?? '',
       tagType: item?.tagType || '__none__',
       sort: item?.sort ?? 0,
@@ -127,16 +206,19 @@ export function DictDataFormDialog({
       const body = {
         typeCode,
         label: v.label,
+        i18nKey: v.i18nKey.trim(),
         value: v.value,
         tagType: v.tagType === '__none__' ? '' : v.tagType,
         sort: v.sort,
         status: v.status as Status,
         remark: v.remark,
       }
-      return isEdit ? dictApi.updateDictData(item.id, body) : dictApi.createDictData(body)
+      return isEdit
+        ? dictApi.updateDictData(item.id, body)
+        : dictApi.createDictData(body)
     },
     onSuccess: () => {
-      toast.success(isEdit ? '已保存' : '已创建')
+      toast.success(isEdit ? t('common.saved') : t('common.created'))
       onSaved()
     },
     onError: (e) => handleServerError(e, form),
@@ -146,18 +228,57 @@ export function DictDataFormDialog({
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={isEdit ? '编辑字典项' : '新增字典项'}
+      title={isEdit ? t('dicts.editData') : t('dicts.createData')}
       formId='dict-data-form'
       submitting={mutation.isPending}
     >
       <Form {...form}>
-        <form id='dict-data-form' onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className='grid grid-cols-2 gap-4'>
-          <TextField control={form.control} name='label' label='标签' required />
-          <TextField control={form.control} name='value' label='键值' required />
-          <SelectField control={form.control} name='tagType' label='标签样式' options={TAG_OPTIONS} />
-          <NumberField control={form.control} name='sort' label='排序' />
-          <StatusField control={form.control} name='status' className='col-span-2' />
-          <TextareaField control={form.control} name='remark' label='备注' className='col-span-2' />
+        <form
+          id='dict-data-form'
+          onSubmit={form.handleSubmit((v) => mutation.mutate(v))}
+          className='grid grid-cols-2 gap-4'
+        >
+          <TextField
+            control={form.control}
+            name='label'
+            label={t('dicts.label')}
+            required
+          />
+          <TextField
+            control={form.control}
+            name='value'
+            label={t('dicts.value')}
+            required
+          />
+          <TextField
+            control={form.control}
+            name='i18nKey'
+            label={t('dicts.i18nKey')}
+            placeholder={t('dicts.i18nKeyPlaceholder')}
+            className='col-span-2'
+          />
+          <SelectField
+            control={form.control}
+            name='tagType'
+            label={t('dicts.tagType')}
+            options={tagOptions}
+          />
+          <NumberField
+            control={form.control}
+            name='sort'
+            label={t('common.sort')}
+          />
+          <StatusField
+            control={form.control}
+            name='status'
+            className='col-span-2'
+          />
+          <TextareaField
+            control={form.control}
+            name='remark'
+            label={t('common.remark')}
+            className='col-span-2'
+          />
         </form>
       </Form>
     </FormDialog>

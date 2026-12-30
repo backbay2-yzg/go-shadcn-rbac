@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Building2, Loader2, LogIn } from 'lucide-react'
-import { toast } from 'sonner'
 import { authApi, publicApi } from '@/api'
-import { useAuthStore } from '@/stores/auth-store'
-import { useTabsStore } from '@/stores/tabs-store'
+import { Building2, Loader2, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { ApiError, ErrorCode } from '@/api/client'
+import type { TokenPair } from '@/api/types'
 import { handleServerError } from '@/lib/handle-server-error'
+import { establishSession, sanitizeRedirect } from '@/lib/session'
 import { tokenStorage } from '@/lib/token'
 import { cn } from '@/lib/utils'
+import { hasFeature, usePublicConfig } from '@/hooks/use-public-config'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -23,17 +26,20 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
+import { useDebouncedValue } from '../../use-debounced-value'
+import { useResolvedTenant } from '../../use-resolved-tenant'
 
-const formSchema = z.object({
-  tenantCode: z.string().optional(),
-  username: z.string().min(1, '请输入账号'),
-  password: z.string().min(1, '请输入密码'),
-})
-
-type FormValues = z.infer<typeof formSchema>
+interface FormValues {
+  tenantCode?: string
+  username: string
+  password: string
+  captchaCode?: string
+}
 
 interface UserAuthFormProps extends React.HTMLAttributes<HTMLFormElement> {
   redirectTo?: string
+  tenantCode?: string
+  onTenantCodeChange?: (tenantCode: string) => void
 }
 
 /**
@@ -41,59 +47,221 @@ interface UserAuthFormProps extends React.HTMLAttributes<HTMLFormElement> {
  * - 按当前域名（子域名）识别租户，识别成功则隐藏租户编码输入框
  * - 否则显示租户编码输入框（留空 = 平台租户），并记住上次输入
  */
-export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormProps) {
+export function UserAuthForm({
+  className,
+  redirectTo,
+  tenantCode,
+  onTenantCodeChange,
+  ...props
+}: UserAuthFormProps) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
   const [isLoading, setIsLoading] = useState(false)
+  const [captchaRequired, setCaptchaRequired] = useState(false)
+  const [mfaToken, setMfaToken] = useState('')
+  const [mfaCode, setMfaCode] = useState('')
   const navigate = useNavigate()
 
-  const { data: cfg } = useQuery({
-    queryKey: ['public-config'],
-    queryFn: publicApi.getPublicConfig,
-    staleTime: Infinity,
-  })
-  const tenantEnabled = !!cfg?.tenantEnabled
-  const { data: resolved } = useQuery({
-    queryKey: ['tenant-resolve', window.location.host],
-    queryFn: () => publicApi.resolveTenant({ host: window.location.host }),
-    enabled: tenantEnabled,
-    staleTime: Infinity,
-  })
-  const bySubdomain = resolved?.matched && resolved.source === 'subdomain'
+  const formSchema = useMemo(
+    () =>
+      z.object({
+        tenantCode: z.string().optional(),
+        username: z.string().min(1, t('validation.requiredUsername')),
+        password: z.string().min(1, t('validation.requiredPassword')),
+        captchaCode: z.string().optional(),
+      }),
+    [t]
+  )
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { tenantCode: tokenStorage.getLastTenant(), username: '', password: '' },
+    defaultValues: {
+      tenantCode: tokenStorage.getLastTenant(),
+      username: '',
+      password: '',
+      captchaCode: '',
+    },
   })
 
+  const watchedTenantCode = useWatch({
+    control: form.control,
+    name: 'tenantCode',
+  })
+  const localDebouncedTenantCode = useDebouncedValue(
+    (watchedTenantCode ?? '').trim()
+  )
+  const effectiveTenantCode =
+    tenantCode !== undefined ? tenantCode : localDebouncedTenantCode
+
+  const { data: publicConfig } = usePublicConfig(effectiveTenantCode)
+  const tenantEnabled = hasFeature(publicConfig, 'tenant')
+  const { bySubdomain, subdomainCode, subdomainName } =
+    useResolvedTenant(tenantEnabled)
+  const showCaptcha =
+    captchaRequired ||
+    publicConfig?.params?.['security.captcha.mode'] === 'always'
+
+  const {
+    data: captcha,
+    isFetching: loadingCaptcha,
+    refetch: refetchCaptcha,
+  } = useQuery({
+    queryKey: ['login-captcha'],
+    queryFn: () => publicApi.getCaptcha(),
+    enabled: showCaptcha,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  })
+
+  async function refreshCaptcha() {
+    form.setValue('captchaCode', '')
+    await refetchCaptcha()
+  }
+
   useEffect(() => {
-    if (bySubdomain && resolved?.tenantCode) form.setValue('tenantCode', resolved.tenantCode)
-  }, [bySubdomain, resolved, form])
+    if (bySubdomain && subdomainCode) {
+      form.setValue('tenantCode', subdomainCode)
+      onTenantCodeChange?.(subdomainCode)
+      return
+    }
+    onTenantCodeChange?.(tenantEnabled ? (watchedTenantCode ?? '').trim() : '')
+  }, [
+    bySubdomain,
+    subdomainCode,
+    tenantEnabled,
+    watchedTenantCode,
+    form,
+    onTenantCodeChange,
+  ])
+
+  async function finishSignIn(tokens: TokenPair) {
+    const me = await establishSession(tokens, qc)
+    toast.success(
+      t('auth.welcomeBack', { name: me?.user.nickname || me?.user.username })
+    )
+    const safeRedirect = sanitizeRedirect(redirectTo) ?? '/'
+    const restricted = Boolean(
+      tokens.mustChangePwd ||
+      tokens.mfaSetupRequired ||
+      me?.user.mustChangePwd ||
+      me?.user.mfaSetupRequired
+    )
+    const target = restricted ? '/profile' : safeRedirect
+    await navigate({ href: target, replace: true })
+  }
 
   async function onSubmit(data: FormValues) {
+    if (showCaptcha && !data.captchaCode?.trim()) {
+      form.setError('captchaCode', { message: t('validation.requiredCaptcha') })
+      return
+    }
     setIsLoading(true)
     try {
-      const tenantCode = tenantEnabled ? (data.tenantCode ?? '').trim() : ''
-      const tokens = await authApi.login({ ...data, tenantCode })
-      tokenStorage.set(tokens.accessToken, tokens.refreshToken)
-      if (tenantEnabled && !bySubdomain) tokenStorage.setLastTenant(tenantCode)
-      useTabsStore.getState().reset()
-      await useAuthStore.getState().load()
-      const me = useAuthStore.getState().me
-      toast.success(`欢迎回来，${me?.user.nickname || me?.user.username}`)
-      navigate({ to: redirectTo || '/', replace: true })
+      const targetTenantCode = tenantEnabled
+        ? (data.tenantCode ?? '').trim()
+        : ''
+      const tokens = await authApi.login({
+        tenantCode: targetTenantCode,
+        username: data.username,
+        password: data.password,
+        captchaId: showCaptcha ? (captcha?.captchaId ?? '') : undefined,
+        captchaCode: showCaptcha ? (data.captchaCode ?? '').trim() : undefined,
+      })
+      if (tenantEnabled && !bySubdomain) {
+        tokenStorage.setLastTenant(targetTenantCode)
+      }
+      if (tokens.mfaRequired && tokens.mfaToken) {
+        setMfaToken(tokens.mfaToken)
+        setMfaCode('')
+        return
+      }
+      await finishSignIn(tokens)
     } catch (e) {
+      if (e instanceof ApiError && e.code === ErrorCode.InvalidCaptcha) {
+        form.setValue('captchaCode', '')
+        if (showCaptcha) {
+          await refreshCaptcha()
+        } else {
+          setCaptchaRequired(true)
+        }
+      } else if (showCaptcha) {
+        await refreshCaptcha()
+      }
       handleServerError(e, form)
     } finally {
       setIsLoading(false)
     }
   }
 
+  async function onSubmitMFA(e: React.FormEvent) {
+    e.preventDefault()
+    if (!mfaCode.trim()) return
+    setIsLoading(true)
+    try {
+      const tokens = await authApi.verifyMFALogin({
+        mfaToken,
+        code: mfaCode.trim(),
+      })
+      await finishSignIn(tokens)
+    } catch (err) {
+      handleServerError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  if (mfaToken) {
+    return (
+      <form
+        onSubmit={(e) => void onSubmitMFA(e)}
+        className={cn('grid gap-3', className)}
+      >
+        <div className='space-y-1'>
+          <div className='flex items-center gap-2 text-sm font-medium'>
+            <ShieldCheck className='size-4 text-primary' />
+            {t('mfa.challengeTitle')}
+          </div>
+          <p className='text-xs text-muted-foreground'>
+            {t('mfa.challengeDesc')}
+          </p>
+        </div>
+        <Input
+          autoFocus
+          className='font-mono'
+          placeholder={t('mfa.codePlaceholder')}
+          value={mfaCode}
+          onChange={(e) => setMfaCode(e.target.value)}
+        />
+        <Button type='submit' disabled={isLoading || mfaCode.trim().length < 6}>
+          {isLoading ? <Loader2 className='animate-spin' /> : <ShieldCheck />}
+          {t('mfa.verifySubmit')}
+        </Button>
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          onClick={() => {
+            setMfaToken('')
+            setMfaCode('')
+          }}
+        >
+          {t('mfa.backToPassword')}
+        </Button>
+      </form>
+    )
+  }
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-3', className)} {...props}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className={cn('grid gap-3', className)}
+        {...props}
+      >
         {tenantEnabled && bySubdomain && (
           <div className='flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm'>
             <Building2 className='size-4 text-muted-foreground' />
-            <span>{resolved?.tenantName}</span>
+            <span>{subdomainName}</span>
           </div>
         )}
         {tenantEnabled && !bySubdomain && (
@@ -102,9 +270,13 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
             name='tenantCode'
             render={({ field }) => (
               <FormItem>
-                <FormLabel>租户编码</FormLabel>
+                <FormLabel>{t('auth.tenantCode')}</FormLabel>
                 <FormControl>
-                  <Input placeholder='留空登录平台租户' autoComplete='organization' {...field} />
+                  <Input
+                    placeholder={t('auth.tenantCodePlaceholder')}
+                    autoComplete='organization'
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -116,9 +288,13 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
           name='username'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>账号</FormLabel>
+              <FormLabel>{t('auth.username')}</FormLabel>
               <FormControl>
-                <Input placeholder='请输入账号' autoComplete='username' {...field} />
+                <Input
+                  placeholder={t('auth.usernamePlaceholder')}
+                  autoComplete='username'
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -129,17 +305,64 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
           name='password'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>密码</FormLabel>
+              <FormLabel>{t('auth.password')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder='请输入密码' autoComplete='current-password' {...field} />
+                <PasswordInput
+                  placeholder={t('auth.passwordPlaceholder')}
+                  autoComplete='current-password'
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
+        {showCaptcha && (
+          <FormField
+            control={form.control}
+            name='captchaCode'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('auth.captcha')}</FormLabel>
+                <div className='flex items-center gap-2'>
+                  <FormControl>
+                    <Input
+                      placeholder={t('auth.captchaPlaceholder')}
+                      autoComplete='off'
+                      {...field}
+                    />
+                  </FormControl>
+                  <button
+                    type='button'
+                    onClick={() => void refreshCaptcha()}
+                    disabled={loadingCaptcha}
+                    title={t('auth.captchaRefresh')}
+                    className='flex h-9 w-[120px] shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/40 transition hover:opacity-90'
+                  >
+                    {captcha?.imageData ? (
+                      <img
+                        src={captcha.imageData}
+                        alt={t('auth.captcha')}
+                        className='h-full w-full object-contain'
+                      />
+                    ) : (
+                      <RefreshCw
+                        className={cn(
+                          'size-4 text-muted-foreground',
+                          loadingCaptcha && 'animate-spin'
+                        )}
+                      />
+                    )}
+                  </button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <Button className='mt-2' disabled={isLoading}>
           {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
-          登录
+          {t('auth.signInButton')}
         </Button>
       </form>
     </Form>

@@ -1,11 +1,32 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Building2, KeyRound, ShieldCheck, UserRound } from 'lucide-react'
+import { monitorApi } from '@/api'
+import { translateMenu } from '@/i18n'
+import { Activity, Building2, ShieldCheck, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import type { MenuItem } from '@/api/types'
 import { useAuthStore } from '@/stores/auth-store'
+import { formatNumber } from '@/lib/format'
 import { getIcon } from '@/lib/icons'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Main } from '@/components/layout/main'
+import { extractEmbedUrl } from '@/components/layout/menu-utils'
 
 function collectMenus(items: MenuItem[], out: MenuItem[] = []) {
   for (const m of items) {
@@ -16,30 +37,70 @@ function collectMenus(items: MenuItem[], out: MenuItem[] = []) {
 }
 
 export function Dashboard() {
+  const { t } = useTranslation()
   const me = useAuthStore((s) => s.me)
   const menus = useAuthStore((s) => s.menus)
+  const { data: statsData } = useQuery({
+    queryKey: ['dashboard-stats', me?.tenant.id ?? '', me?.user.id ?? ''],
+    queryFn: monitorApi.getDashboardStats,
+    enabled: !!me,
+    staleTime: 30_000,
+  })
+
   if (!me) return null
   const quick = collectMenus(menus)
   const hour = new Date().getHours()
-  const greet = hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好'
+  const greet =
+    hour < 12
+      ? t('dashboard.morning')
+      : hour < 18
+        ? t('dashboard.afternoon')
+        : t('dashboard.evening')
 
-  const stats = [
-    { icon: UserRound, label: '当前用户', value: me.user.nickname || me.user.username, sub: me.user.deptName || '未分配部门' },
-    { icon: Building2, label: '所属租户', value: me.tenant.name, sub: me.tenant.isPlatform ? '平台租户' : me.tenant.code },
-    { icon: ShieldCheck, label: '角色', value: me.roles.length, sub: me.roles.join('、') || '无' },
-    { icon: KeyRound, label: '权限', value: me.isSuperAdmin ? '全部' : me.permissions.length, sub: me.isSuperAdmin ? '超级管理员' : '已授权权限码' },
+  const kpis = [
+    {
+      icon: Users,
+      label: t('dashboard.totalUsers'),
+      value: statsData ? formatNumber(statsData.userCount) : '-',
+      sub: me.tenant.name,
+    },
+    {
+      icon: ShieldCheck,
+      label: t('dashboard.totalRoles'),
+      value: statsData
+        ? formatNumber(statsData.roleCount)
+        : formatNumber(me.roles.length),
+      sub: me.roles.join(', ') || t('common.none'),
+    },
+    {
+      icon: Building2,
+      label: t('dashboard.totalDepts'),
+      value: statsData ? formatNumber(statsData.deptCount) : '-',
+      sub: me.user.deptName || t('dashboard.unassignedDept'),
+    },
+    {
+      icon: Activity,
+      label: t('dashboard.onlineSessions'),
+      value: statsData ? formatNumber(statsData.onlineCount) : '-',
+      sub: me.isSuperAdmin
+        ? t('dashboard.superAdmin')
+        : t('dashboard.grantedCodes'),
+    },
   ]
 
   return (
     <Main className='flex flex-1 flex-col gap-4'>
       <div>
         <h2 className='text-2xl font-bold tracking-tight'>
-          {greet}，{me.user.nickname || me.user.username}
+          {t('dashboard.greeting', {
+            greet,
+            name: me.user.nickname || me.user.username,
+          })}
         </h2>
-        <p className='text-muted-foreground'>欢迎使用 RBAC 管理系统</p>
+        <p className='text-muted-foreground'>{t('dashboard.welcome')}</p>
       </div>
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-        {stats.map((s) => (
+        {kpis.map((s) => (
           <Card key={s.label}>
             <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
               <CardTitle className='text-sm font-medium'>{s.label}</CardTitle>
@@ -52,14 +113,60 @@ export function Dashboard() {
           </Card>
         ))}
       </div>
+
+      {statsData && statsData.loginTrend.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('dashboard.loginTrendTitle')}</CardTitle>
+            <CardDescription>{t('dashboard.loginTrendDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className='h-64'>
+            <ResponsiveContainer width='100%' height='100%'>
+              <BarChart data={statsData.loginTrend}>
+                <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
+                <XAxis dataKey='date' tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Bar
+                  dataKey='success'
+                  name={t('monitor.loginLogs.success')}
+                  fill='var(--color-primary)'
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey='failed'
+                  name={t('monitor.loginLogs.failed')}
+                  fill='var(--color-destructive)'
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
-          <CardTitle>快捷入口</CardTitle>
-          <CardDescription>你有权访问的功能</CardDescription>
+          <CardTitle>{t('dashboard.quickAccess')}</CardTitle>
+          <CardDescription>{t('dashboard.quickAccessDesc')}</CardDescription>
         </CardHeader>
         <CardContent className='grid gap-3 sm:grid-cols-3 lg:grid-cols-6'>
           {quick.map((m) => {
             const Icon = getIcon(m.icon)
+            const embedTarget = extractEmbedUrl(m.path)
+            if (embedTarget !== null) {
+              return (
+                <Link
+                  key={m.id}
+                  to='/embed'
+                  search={{ url: embedTarget }}
+                  className='flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors hover:bg-muted'
+                >
+                  {Icon && <Icon className='size-5 text-primary' />}
+                  {translateMenu(m.title, m.i18nKey)}
+                </Link>
+              )
+            }
             return (
               <Link
                 key={m.id}
@@ -67,16 +174,21 @@ export function Dashboard() {
                 className='flex flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors hover:bg-muted'
               >
                 {Icon && <Icon className='size-5 text-primary' />}
-                {m.title}
+                {translateMenu(m.title, m.i18nKey)}
               </Link>
             )
           })}
-          {quick.length === 0 && <p className='text-sm text-muted-foreground'>暂无可访问的菜单，请联系管理员分配权限</p>}
+          {quick.length === 0 && (
+            <p className='text-sm text-muted-foreground'>
+              {t('dashboard.noMenus')}
+            </p>
+          )}
         </CardContent>
       </Card>
       {me.isSuperAdmin && (
         <p className='text-xs text-muted-foreground'>
-          <Badge variant='outline'>提示</Badge> 当前为超级管理员，拥有全部权限。
+          <Badge variant='outline'>{t('common.tip')}</Badge>{' '}
+          {t('dashboard.superAdminTip')}
         </p>
       )}
     </Main>

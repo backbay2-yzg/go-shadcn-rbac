@@ -1,9 +1,11 @@
+import { useMemo } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { deptApi } from '@/api'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import type { Dept, Status } from '@/api/types'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Form } from '@/components/ui/form'
@@ -17,19 +19,17 @@ import {
 import { deptToOptions } from '@/components/pro/tree-utils'
 
 export type DeptFormTarget =
-  | { mode: 'create'; parentId: string }
-  | { mode: 'edit'; item: Dept }
+  { mode: 'create'; parentId: string } | { mode: 'edit'; item: Dept }
 
-const schema = z.object({
-  parentId: z.string(),
-  name: z.string().min(1, '请输入部门名称').max(64),
-  sort: z.number(),
-  leader: z.string().max(64),
-  phone: z.string().max(32),
-  email: z.union([z.literal(''), z.email('邮箱格式不正确')]),
-  status: z.number(),
-})
-type FormValues = z.infer<typeof schema>
+interface FormValues {
+  parentId: string
+  name: string
+  sort: number
+  leader: string
+  phone: string
+  email: string
+  status: number
+}
 
 export function DeptFormDialog({
   target,
@@ -42,8 +42,23 @@ export function DeptFormDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const { t } = useTranslation()
   const isEdit = target.mode === 'edit'
   const item = isEdit ? target.item : undefined
+
+  const schema = useMemo(
+    () =>
+      z.object({
+        parentId: z.string(),
+        name: z.string().min(1, t('validation.requiredDeptName')).max(64),
+        sort: z.number(),
+        leader: z.string().max(64),
+        phone: z.string().max(32),
+        email: z.union([z.literal(''), z.email(t('validation.invalidEmail'))]),
+        status: z.number(),
+      }),
+    [t]
+  )
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -61,11 +76,17 @@ export function DeptFormDialog({
   const mutation = useMutation({
     meta: { silent: true },
     mutationFn: (v: FormValues) => {
-      const body = { ...v, parentId: v.parentId || '0', status: v.status as Status }
-      return isEdit ? deptApi.updateDept(item!.id, body) : deptApi.createDept(body)
+      const body = {
+        ...v,
+        parentId: v.parentId || '0',
+        status: v.status as Status,
+      }
+      return isEdit
+        ? deptApi.updateDept(item!.id, body)
+        : deptApi.createDept(body)
     },
     onSuccess: () => {
-      toast.success(isEdit ? '已保存' : '已创建')
+      toast.success(isEdit ? t('common.saved') : t('common.created'))
       onSaved()
     },
     onError: (e) => handleServerError(e, form),
@@ -75,7 +96,7 @@ export function DeptFormDialog({
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={isEdit ? '编辑部门' : '新增部门'}
+      title={isEdit ? t('depts.edit') : t('depts.create')}
       formId='dept-form'
       submitting={mutation.isPending}
     >
@@ -88,16 +109,38 @@ export function DeptFormDialog({
           <TreeSelectField
             control={form.control}
             name='parentId'
-            label='上级部门'
+            label={t('depts.parent')}
             options={deptToOptions(tree, item?.id)}
-            allowRoot='顶级部门'
+            allowRoot={t('depts.rootOption')}
             className='sm:col-span-2'
           />
-          <TextField control={form.control} name='name' label='部门名称' required />
-          <TextField control={form.control} name='leader' label='负责人' />
-          <TextField control={form.control} name='phone' label='联系电话' />
-          <TextField control={form.control} name='email' label='邮箱' />
-          <NumberField control={form.control} name='sort' label='排序' />
+          <TextField
+            control={form.control}
+            name='name'
+            label={t('depts.name')}
+            required
+          />
+          <TextField
+            control={form.control}
+            name='leader'
+            label={t('depts.leader')}
+          />
+          <TextField
+            control={form.control}
+            name='phone'
+            label={t('depts.phone')}
+            placeholder={t('profile.phonePlaceholder')}
+          />
+          <TextField
+            control={form.control}
+            name='email'
+            label={t('depts.email')}
+          />
+          <NumberField
+            control={form.control}
+            name='sort'
+            label={t('common.sort')}
+          />
           <StatusField control={form.control} name='status' />
         </form>
       </Form>
