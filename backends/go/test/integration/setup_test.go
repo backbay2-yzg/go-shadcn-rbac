@@ -88,6 +88,7 @@ func TestMain(m *testing.M) {
 	}
 
 	code := m.Run()
+	_ = db.Close()
 	if stop != nil {
 		stop()
 	}
@@ -124,15 +125,58 @@ func resetDB(c config.DatabaseConfig) error {
 	return nil
 }
 
+// freshDB 在顶层测试开始时重置数据库到干净的初始种子状态，消除测试间状态污染与顺序依赖。
+func freshDB(t *testing.T) {
+	t.Helper()
+	if err := resetDB(baseCfg.Database); err != nil {
+		t.Fatalf("freshDB: %v", err)
+	}
+}
+
+// pollUntil 轮询直到条件满足或超时，替代脆弱的固定 time.Sleep。
+func pollUntil(t *testing.T, timeout time.Duration, check func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for {
+		if check() {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("condition not met within %s", timeout)
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+}
+
 func newServer(t *testing.T, tenantEnabled bool) *httptest.Server {
+	return newServerWith(t, func(cfg *config.Config) {
+		cfg.Tenant.Enabled = tenantEnabled
+	})
+}
+
+func newServerWith(t *testing.T, mutate func(*config.Config)) *httptest.Server {
+	srv, _ := newServerWithApp(t, mutate)
+	return srv
+}
+
+func newServerWithApp(t *testing.T, mutate func(*config.Config)) (*httptest.Server, *app.App) {
 	t.Helper()
 	cfg := *baseCfg
-	cfg.Tenant.Enabled = tenantEnabled
+	cfg.Features = make(map[string]bool, len(baseCfg.Features))
+	for k, v := range baseCfg.Features {
+		cfg.Features[k] = v
+	}
 	cfg.Tenant.BaseDomain = "app.test"
+	if mutate != nil {
+		mutate(&cfg)
+	}
 	a := app.New(&cfg, cache.NewMemory())
 	srv := httptest.NewServer(router.New(a))
-	t.Cleanup(srv.Close)
-	return srv
+	t.Cleanup(func() {
+		srv.Close()
+		_ = a.Close()
+	})
+	return srv, a
 }
 
 // ---------------- HTTP client ----------------
@@ -146,9 +190,10 @@ type envelope struct {
 }
 
 type client struct {
-	t     *testing.T
-	base  string
-	token string
+	t      *testing.T
+	base   string
+	token  string
+	locale string
 }
 
 func newClient(t *testing.T, srv *httptest.Server) *client {
@@ -164,6 +209,9 @@ func (c *client) do(method, path string, body any) (int, envelope) {
 	}
 	req, _ := http.NewRequest(method, c.base+path, rd)
 	req.Header.Set("Content-Type", "application/json")
+	if c.locale != "" {
+		req.Header.Set("Accept-Language", c.locale)
+	}
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
@@ -211,9 +259,10 @@ func (c *client) fail(method, path string, body any, wantHTTP, wantCode int) env
 }
 
 type tokenPair struct {
-	AccessToken  string `json:"accessToken"`
-	RefreshToken string `json:"refreshToken"`
-	ExpiresIn    int    `json:"expiresIn"`
+	AccessToken   string `json:"accessToken"`
+	RefreshToken  string `json:"refreshToken"`
+	ExpiresIn     int    `json:"expiresIn"`
+	MustChangePwd bool   `json:"mustChangePwd"`
 }
 
 func (c *client) login(tenantCode, username, password string) tokenPair {
@@ -230,8 +279,9 @@ type idResult struct {
 
 type currentUser struct {
 	User struct {
-		ID       string `json:"id"`
-		Username string `json:"username"`
+		ID            string `json:"id"`
+		Username      string `json:"username"`
+		MustChangePwd bool   `json:"mustChangePwd"`
 	} `json:"user"`
 	Tenant struct {
 		ID         string `json:"id"`
