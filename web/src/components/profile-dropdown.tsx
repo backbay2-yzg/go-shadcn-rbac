@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { LogOut, UserCog } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/stores/auth-store'
-import useDialogState from '@/hooks/use-dialog-state'
 import { getDisplayNameInitials } from '@/lib/utils'
+import useDialogState from '@/hooks/use-dialog-state'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +17,7 @@ import {
 import { SignOutDialog } from '@/components/sign-out-dialog'
 
 export function ProfileDropdown() {
+  const { t } = useTranslation()
   const [open, setOpen] = useDialogState()
   const me = useAuthStore((s) => s.me)
   const name = me?.user.nickname || me?.user.username || ''
@@ -44,13 +46,13 @@ export function ProfileDropdown() {
           <DropdownMenuItem asChild>
             <Link to='/profile'>
               <UserCog />
-              个人中心
+              {t('nav.profile')}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant='destructive' onClick={() => setOpen(true)}>
             <LogOut />
-            退出登录
+            {t('nav.signOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

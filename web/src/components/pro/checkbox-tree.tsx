@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { flattenTree, parentMap } from '@/lib/tree'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -26,13 +27,20 @@ interface CheckboxTreeProps {
  * - 取消：节点 + 全部子孙；没有任何已选子孙的祖先也会被移除
  * 输出值包含祖先节点（菜单可见性依赖上级目录）。
  */
-export function CheckboxTree({ nodes, value, onChange, className }: CheckboxTreeProps) {
+export function CheckboxTree({
+  nodes,
+  value,
+  onChange,
+  className,
+}: CheckboxTreeProps) {
+  const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const selected = useMemo(() => new Set(value), [value])
   const parents = useMemo(() => parentMap(nodes), [nodes])
   const allIds = useMemo(() => flattenTree(nodes).map((n) => n.id), [nodes])
 
-  const descOf = (n: CheckNode) => flattenTree(n.children ?? []).map((c) => c.id)
+  const descOf = (n: CheckNode) =>
+    flattenTree(n.children ?? []).map((c) => c.id)
 
   const stateOf = (n: CheckNode): boolean | 'indeterminate' => {
     const desc = descOf(n)
@@ -77,18 +85,31 @@ export function CheckboxTree({ nodes, value, onChange, className }: CheckboxTree
               <button
                 type='button'
                 className='rounded p-0.5 hover:bg-muted'
-                onClick={() => setCollapsed((s) => ({ ...s, [n.id]: !s[n.id] }))}
+                onClick={() =>
+                  setCollapsed((s) => ({ ...s, [n.id]: !s[n.id] }))
+                }
               >
-                <ChevronRight className={cn('size-4 transition-transform', !isCollapsed && 'rotate-90')} />
+                <ChevronRight
+                  className={cn(
+                    'size-4 transition-transform',
+                    !isCollapsed && 'rotate-90'
+                  )}
+                />
               </button>
             ) : (
               <span className='inline-block w-5' />
             )}
-            <Checkbox checked={stateOf(n)} onCheckedChange={() => toggle(n)} id={`ct-${n.id}`} />
+            <Checkbox
+              checked={stateOf(n)}
+              onCheckedChange={() => toggle(n)}
+              id={`ct-${n.id}`}
+            />
             <label htmlFor={`ct-${n.id}`} className='cursor-pointer text-sm'>
               {n.label}
             </label>
-            {n.extra && <span className='text-xs text-muted-foreground'>{n.extra}</span>}
+            {n.extra && (
+              <span className='text-xs text-muted-foreground'>{n.extra}</span>
+            )}
           </div>
           {hasChildren && !isCollapsed && render(n.children!, depth + 1)}
         </div>
@@ -98,29 +119,48 @@ export function CheckboxTree({ nodes, value, onChange, className }: CheckboxTree
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className='flex gap-2'>
-        <Button type='button' size='sm' variant='outline' onClick={() => onChange(allIds)}>
-          全选
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          onClick={() => onChange(allIds)}
+        >
+          {t('common.selectAll')}
         </Button>
-        <Button type='button' size='sm' variant='outline' onClick={() => onChange([])}>
-          清空
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          onClick={() => onChange([])}
+        >
+          {t('common.clear')}
         </Button>
-        <Button type='button' size='sm' variant='outline' onClick={() => setCollapsed({})}>
-          展开全部
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          onClick={() => setCollapsed({})}
+        >
+          {t('common.expandAll')}
         </Button>
         <Button
           type='button'
           size='sm'
           variant='outline'
           onClick={() =>
-            setCollapsed(Object.fromEntries(flattenTree(nodes).map((n) => [n.id, true])))
+            setCollapsed(
+              Object.fromEntries(flattenTree(nodes).map((n) => [n.id, true]))
+            )
           }
         >
-          收起全部
+          {t('common.collapseAll')}
         </Button>
       </div>
       <div className='max-h-[50vh] overflow-auto rounded-md border p-2'>
         {nodes.length === 0 ? (
-          <p className='p-4 text-center text-sm text-muted-foreground'>暂无数据</p>
+          <p className='p-4 text-center text-sm text-muted-foreground'>
+            {t('common.noData')}
+          </p>
         ) : (
           render(nodes, 0)
         )}

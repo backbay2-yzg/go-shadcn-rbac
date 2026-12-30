@@ -1,3 +1,4 @@
+import { setAppLocale } from '@/i18n'
 import { clearCookies } from '@/test-utils/cookies'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, type RenderResult } from 'vitest-browser-react'
@@ -37,8 +38,9 @@ async function openDrawer(screen: RenderResult) {
 }
 
 describe('ConfigDrawer (integration)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
+    await setAppLocale('en-US')
 
     clearCookies()
 

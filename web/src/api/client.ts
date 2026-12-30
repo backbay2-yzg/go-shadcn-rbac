@@ -1,4 +1,11 @@
-import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
+import axios, {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosRequestConfig,
+  type RawAxiosHeaders,
+} from 'axios'
+import { getAppLocale, i18n } from '@/i18n'
+import { triggerBlobDownload } from '@/lib/download'
 import { tokenStorage } from '@/lib/token'
 import type { Envelope, FieldError, TokenPair } from './types'
 
@@ -14,9 +21,13 @@ export const ErrorCode = {
   TokenExpired: 40101,
   SessionInvalid: 40102,
   BadCredentials: 40103,
+  InvalidCaptcha: 40104,
+  MFARequired: 40105,
   Forbidden: 40300,
   TenantDisabled: 40301,
   UserDisabled: 40302,
+  PasswordChangeRequired: 40303,
+  MFASetupRequired: 40304,
   NotFound: 40400,
   Conflict: 40900,
   TooManyRequests: 42900,
@@ -46,28 +57,82 @@ export class ApiError extends Error {
   }
 }
 
+/** 判断错误是否为需要重新登录的会话失效类错误（40100 / 40101 / 40102） */
+export function isSessionExpiredError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === ErrorCode.Unauthorized ||
+      error.code === ErrorCode.TokenExpired ||
+      error.code === ErrorCode.SessionInvalid)
+  )
+}
+
+export interface RequestOptions {
+  /** 为 true 时，收到 401 不触发全局登出与会话失效提示（由调用方自行处理） */
+  skipUnauthorized?: boolean
+}
+
+type RetryConfig = AxiosRequestConfig &
+  RequestOptions & {
+    _retried?: boolean
+    _sentAccessToken?: string
+  }
+
 const http = axios.create({ baseURL: API_BASE_URL, timeout: 20_000 })
 
 http.interceptors.request.use((config) => {
+  const retryConfig = config as RetryConfig
   const token = tokenStorage.getAccess()
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+    retryConfig._sentAccessToken = token
+  } else {
+    retryConfig._sentAccessToken = ''
+  }
+  config.headers['Accept-Language'] = getAppLocale()
   return config
 })
 
-// ---------------- 令牌刷新（并发请求共享同一次刷新） ----------------
+// ---------------- 令牌刷新（并发请求共享同一次刷新，绑定发起时的 refreshToken） ----------------
 
 let refreshing: Promise<string> | null = null
+let refreshingForToken = ''
 
-async function refreshAccessToken(): Promise<string> {
-  const refreshToken = tokenStorage.getRefresh()
+async function refreshAccessToken(refreshToken: string): Promise<string> {
   if (!refreshToken) throw new Error('no refresh token')
   const res = await axios.post<Envelope<TokenPair>>(
     `${API_BASE_URL}/auth/refresh`,
-    { refreshToken }
+    { refreshToken },
+    {
+      timeout: 20_000,
+      headers: { 'Accept-Language': getAppLocale() },
+    }
   )
   if (res.data.code !== 0) throw new Error(res.data.message)
+  // 若刷新在途期间已发生登出、切换账号或租户视角切换，严禁覆盖新会话令牌
+  if (tokenStorage.getRefresh() !== refreshToken) {
+    throw new Error('session changed during refresh')
+  }
   tokenStorage.set(res.data.data.accessToken, res.data.data.refreshToken)
   return res.data.data.accessToken
+}
+
+/** 并发安全的单飞刷新访问令牌（供 axios 拦截器与 SSE 客户端共用） */
+export function refreshAccessTokenSingleFlight(): Promise<string> {
+  const currentRefresh = tokenStorage.getRefresh()
+  if (refreshing && refreshingForToken === currentRefresh) {
+    return refreshing
+  }
+  const tokenAtStart = currentRefresh
+  const promise = refreshAccessToken(tokenAtStart).finally(() => {
+    if (refreshing === promise) {
+      refreshing = null
+      refreshingForToken = ''
+    }
+  })
+  refreshing = promise
+  refreshingForToken = tokenAtStart
+  return promise
 }
 
 let unauthorizedHandler: (() => void) | null = null
@@ -77,32 +142,83 @@ export function onUnauthorized(handler: () => void) {
   unauthorizedHandler = handler
 }
 
-type RetryConfig = AxiosRequestConfig & { _retried?: boolean }
+let accessRestrictionHandler: ((code: number) => void) | null = null
+
+/** 注册运行时强约束回调（如会话中途触发 40303 强制改密或 40304 强制 MFA） */
+export function onAccessRestriction(handler: (code: number) => void) {
+  accessRestrictionHandler = handler
+}
+
+function handleUnauthorized(config?: RetryConfig) {
+  if (config?.skipUnauthorized) return
+  const sentToken = config?._sentAccessToken ?? ''
+  const currentToken = tokenStorage.getAccess()
+  // 并发 401 已被首个响应清理，或旧请求返回时用户已刷新/重新登录换了新令牌：直接忽略，防重复弹窗与误清
+  if (sentToken !== currentToken) return
+  tokenStorage.clear()
+  unauthorizedHandler?.()
+}
+
+async function parseErrorEnvelope(
+  data: unknown
+): Promise<Envelope<unknown> | undefined> {
+  if (!data) return undefined
+  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+    try {
+      const text = await data.text()
+      const parsed = JSON.parse(text) as Envelope<unknown>
+      if (parsed && typeof parsed.code === 'number') return parsed
+    } catch {
+      return undefined
+    }
+    return undefined
+  }
+  if (
+    typeof data === 'object' &&
+    typeof (data as Envelope<unknown>).code === 'number'
+  ) {
+    return data as Envelope<unknown>
+  }
+  return undefined
+}
 
 http.interceptors.response.use(undefined, async (error: AxiosError) => {
-  const body = error.response?.data as Envelope<unknown> | undefined
+  const body = await parseErrorEnvelope(error.response?.data)
+  if (
+    body &&
+    error.response &&
+    typeof Blob !== 'undefined' &&
+    error.response.data instanceof Blob
+  ) {
+    error.response.data = body
+  }
   const config = error.config as RetryConfig | undefined
 
   if (body?.code === ErrorCode.TokenExpired && config && !config._retried) {
     try {
-      refreshing ??= refreshAccessToken().finally(() => {
-        refreshing = null
-      })
-      const token = await refreshing
+      const token = await refreshAccessTokenSingleFlight()
       config._retried = true
-      config.headers = { ...config.headers, Authorization: `Bearer ${token}` }
+      const headers = AxiosHeaders.from(
+        config.headers as AxiosHeaders | RawAxiosHeaders | undefined
+      )
+      headers.set('Authorization', `Bearer ${token}`)
+      config.headers = headers
+      config._sentAccessToken = token
       return http.request(config)
     } catch {
-      tokenStorage.clear()
-      unauthorizedHandler?.()
+      handleUnauthorized(config)
     }
   } else if (
     body?.code === ErrorCode.Unauthorized ||
     body?.code === ErrorCode.SessionInvalid ||
     body?.code === ErrorCode.TokenExpired
   ) {
-    tokenStorage.clear()
-    unauthorizedHandler?.()
+    handleUnauthorized(config)
+  } else if (
+    body?.code === ErrorCode.PasswordChangeRequired ||
+    body?.code === ErrorCode.MFASetupRequired
+  ) {
+    accessRestrictionHandler?.(body.code)
   }
   return Promise.reject(error)
 })
@@ -120,15 +236,20 @@ function toApiError(error: unknown): ApiError {
         body.requestId
       )
     }
-    if (error.code === 'ECONNABORTED')
-      return new ApiError('请求超时', -1, 0)
-    return new ApiError('网络异常，请检查服务是否可用', -1, error.response?.status ?? 0)
+    if (error.code === 'ECONNABORTED') {
+      return new ApiError(i18n.t('common.requestTimeout'), -1, 0)
+    }
+    return new ApiError(
+      i18n.t('common.networkError'),
+      -1,
+      error.response?.status ?? 0
+    )
   }
   return new ApiError(String(error), -1, 0)
 }
 
 /** 发送请求并解包统一响应体，成功返回 data，失败抛出 ApiError */
-export async function request<T>(config: AxiosRequestConfig): Promise<T> {
+export async function request<T>(config: RetryConfig): Promise<T> {
   try {
     const res = await http.request<Envelope<T>>(config)
     if (res.data.code !== 0) {
@@ -157,11 +278,31 @@ function clean(params?: object) {
 }
 
 export const api = {
-  get: <T>(url: string, params?: object) =>
-    request<T>({ method: 'GET', url, params: clean(params) }),
-  post: <T>(url: string, data?: unknown) =>
-    request<T>({ method: 'POST', url, data }),
-  put: <T>(url: string, data?: unknown) =>
-    request<T>({ method: 'PUT', url, data }),
-  delete: <T>(url: string) => request<T>({ method: 'DELETE', url }),
+  get: <T>(url: string, params?: object, options?: RequestOptions) =>
+    request<T>({ method: 'GET', url, params: clean(params), ...options }),
+  post: <T>(url: string, data?: unknown, options?: RequestOptions) =>
+    request<T>({ method: 'POST', url, data, ...options }),
+  upload: <T>(url: string, formData: FormData, options?: RequestOptions) =>
+    request<T>({ method: 'POST', url, data: formData, ...options }),
+  put: <T>(url: string, data?: unknown, options?: RequestOptions) =>
+    request<T>({ method: 'PUT', url, data, ...options }),
+  delete: <T>(url: string, params?: object, options?: RequestOptions) =>
+    request<T>({ method: 'DELETE', url, params: clean(params), ...options }),
+  downloadBlob: async (
+    url: string,
+    params: object | undefined,
+    filename: string
+  ) => {
+    try {
+      const res = await http.request<Blob>({
+        method: 'GET',
+        url,
+        params: clean(params),
+        responseType: 'blob',
+      })
+      triggerBlobDownload(res.data, filename)
+    } catch (e) {
+      throw toApiError(e)
+    }
+  },
 }

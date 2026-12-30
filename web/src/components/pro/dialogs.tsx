@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import {
   AlertDialog,
@@ -43,10 +44,11 @@ export function FormDialog({
   description,
   formId,
   submitting,
-  submitText = '保存',
+  submitText,
   className,
   children,
 }: FormDialogProps) {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn('sm:max-w-lg', className)}>
@@ -54,14 +56,20 @@ export function FormDialog({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className='-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1'>{children}</div>
+        <div className='-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1'>
+          {children}
+        </div>
         <DialogFooter>
-          <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
-            取消
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => onOpenChange(false)}
+          >
+            {t('common.cancel')}
           </Button>
           <Button type='submit' form={formId} disabled={submitting}>
             {submitting && <Loader2 className='animate-spin' />}
-            {submitText}
+            {submitText ?? t('common.save')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -71,7 +79,7 @@ export function FormDialog({
 
 /** 二次确认按钮（删除、强退等危险操作） */
 export function ConfirmButton({
-  title = '确认操作',
+  title,
   description,
   onConfirm,
   children,
@@ -83,21 +91,28 @@ export function ConfirmButton({
   children: ReactNode
   destructive?: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
       <AlertDialogContent className='sm:max-w-sm'>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {title ?? t('common.confirmAction')}
+          </AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction
-            className={cn(destructive && buttonVariants({ variant: 'destructive' }))}
-            onClick={() => void onConfirm()}
+            className={cn(
+              destructive && buttonVariants({ variant: 'destructive' })
+            )}
+            onClick={() => {
+              void Promise.resolve(onConfirm()).catch(() => {})
+            }}
           >
-            确定
+            {t('common.confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

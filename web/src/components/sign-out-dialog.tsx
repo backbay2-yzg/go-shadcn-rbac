@@ -1,7 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { authApi } from '@/api'
-import { useAuthStore } from '@/stores/auth-store'
-import { useTabsStore } from '@/stores/tabs-store'
+import { useTranslation } from 'react-i18next'
+import { clearSessionState } from '@/lib/session'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
 interface SignOutDialogProps {
@@ -10,7 +11,9 @@ interface SignOutDialogProps {
 }
 
 export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
+  const qc = useQueryClient()
 
   const handleSignOut = async () => {
     try {
@@ -18,8 +21,7 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
     } catch {
       // 会话可能已失效，忽略
     }
-    useAuthStore.getState().reset()
-    useTabsStore.getState().reset()
+    clearSessionState(qc)
     navigate({ to: '/sign-in', replace: true })
   }
 
@@ -27,10 +29,10 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title='退出登录'
-      desc='确定要退出当前账号吗？'
-      confirmText='退出'
-      cancelBtnText='取消'
+      title={t('nav.signOutTitle')}
+      desc={t('nav.signOutDesc')}
+      confirmText={t('nav.signOutConfirm')}
+      cancelBtnText={t('common.cancel')}
       destructive
       handleConfirm={() => void handleSignOut()}
       className='sm:max-w-sm'

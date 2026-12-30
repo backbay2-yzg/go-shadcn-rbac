@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { flattenTree } from '@/lib/tree'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -34,11 +35,12 @@ export function TreeSelect({
   options,
   value,
   onChange,
-  placeholder = '请选择',
+  placeholder,
   allowRoot,
   disabled,
   className,
 }: TreeSelectProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
 
@@ -79,16 +81,21 @@ export function TreeSelect({
           disabled={disabled}
           className={cn('w-full justify-between font-normal', className)}
         >
-          <span className={cn('truncate', !selected && 'text-muted-foreground')}>
-            {selected ?? placeholder}
+          <span
+            className={cn('truncate', !selected && 'text-muted-foreground')}
+          >
+            {selected ?? placeholder ?? t('common.pleaseSelect')}
           </span>
           <ChevronsUpDown className='opacity-50' />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-(--radix-popover-trigger-width) p-2' align='start'>
+      <PopoverContent
+        className='w-(--radix-popover-trigger-width) p-2'
+        align='start'
+      >
         <div className='relative mb-2'>
           <Input
-            placeholder='搜索…'
+            placeholder={t('common.searchPlaceholder')}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             className='h-8 pe-7'
@@ -103,7 +110,12 @@ export function TreeSelect({
         <ScrollArea className='max-h-64'>
           <div className='flex flex-col'>
             {allowRoot && !kw && (
-              <OptionRow label={allowRoot} depth={0} active={value === '0'} onClick={() => pick('0')} />
+              <OptionRow
+                label={allowRoot}
+                depth={0}
+                active={value === '0'}
+                onClick={() => pick('0')}
+              />
             )}
             {visible.map(({ node, depth }) => (
               <OptionRow
@@ -116,7 +128,9 @@ export function TreeSelect({
               />
             ))}
             {visible.length === 0 && (
-              <span className='p-2 text-center text-sm text-muted-foreground'>无匹配项</span>
+              <span className='p-2 text-center text-sm text-muted-foreground'>
+                {t('common.noMatch')}
+              </span>
             )}
           </div>
         </ScrollArea>
@@ -149,7 +163,9 @@ function OptionRow({
       )}
       style={{ paddingInlineStart: 8 + depth * 16 }}
     >
-      <Check className={cn('size-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
+      <Check
+        className={cn('size-4 shrink-0', active ? 'opacity-100' : 'opacity-0')}
+      />
       <span className='truncate'>{label}</span>
     </button>
   )

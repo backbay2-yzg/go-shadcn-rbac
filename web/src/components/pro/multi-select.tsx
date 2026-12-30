@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,13 +29,14 @@ export function MultiSelect({
   options,
   value,
   onChange,
-  placeholder = '请选择',
+  placeholder,
 }: {
   options: SelectOption[]
   value: string[]
   onChange: (v: string[]) => void
   placeholder?: string
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const toggle = (v: string) =>
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])
@@ -50,7 +52,11 @@ export function MultiSelect({
           className='h-auto min-h-9 w-full justify-between font-normal'
         >
           <div className='flex flex-wrap gap-1'>
-            {selected.length === 0 && <span className='text-muted-foreground'>{placeholder}</span>}
+            {selected.length === 0 && (
+              <span className='text-muted-foreground'>
+                {placeholder ?? t('common.pleaseSelect')}
+              </span>
+            )}
             {selected.map((o) => (
               <Badge key={o.value} variant='secondary' className='gap-1'>
                 {o.label}
@@ -67,20 +73,29 @@ export function MultiSelect({
           <ChevronsUpDown className='opacity-50' />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-(--radix-popover-trigger-width) p-0' align='start'>
+      <PopoverContent
+        className='w-(--radix-popover-trigger-width) p-0'
+        align='start'
+      >
         <Command>
-          <CommandInput placeholder='搜索…' />
+          <CommandInput placeholder={t('common.searchPlaceholder')} />
           <CommandList>
-            <CommandEmpty>无匹配项</CommandEmpty>
+            <CommandEmpty>{t('common.noMatch')}</CommandEmpty>
             <CommandGroup>
               {options.map((o) => (
                 <CommandItem
                   key={o.value}
-                  value={o.label}
+                  value={o.value}
+                  keywords={[o.label]}
                   disabled={o.disabled}
                   onSelect={() => toggle(o.value)}
                 >
-                  <Check className={cn('size-4', value.includes(o.value) ? 'opacity-100' : 'opacity-0')} />
+                  <Check
+                    className={cn(
+                      'size-4',
+                      value.includes(o.value) ? 'opacity-100' : 'opacity-0'
+                    )}
+                  />
                   {o.label}
                 </CommandItem>
               ))}

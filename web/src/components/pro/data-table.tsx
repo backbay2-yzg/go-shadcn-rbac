@@ -1,7 +1,18 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight, Loader2, Rows3, SlidersHorizontal } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { formatNumber } from '@/lib/format'
 import { cn, getPageNumbers } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Select,
   SelectContent,
@@ -46,12 +57,16 @@ interface DataTableProps<T> {
   getChildren?: (row: T) => T[] | undefined
   /** 树形默认展开层级，默认全部展开 */
   defaultExpandDepth?: number
+  /** 可选多选：传入受控选中行键列表与变更回调即开启复选框列 */
+  selectedKeys?: string[]
+  onSelectedKeysChange?: (keys: string[]) => void
+  /** 隐藏列显隐与密度工具栏（默认展示） */
+  hideToolbar?: boolean
   className?: string
 }
 
 /**
- * 通用数据表格：服务端分页 + 可选树形展开。
- * 刻意不依赖 TanStack Table，保持实现简单、便于 AI 与开发者扩展。
+ * 通用数据表格：服务端分页 + 可选树形展开 + 可选多选 + 列显隐/密度切换。
  */
 export function DataTable<T>({
   columns,
@@ -59,12 +74,24 @@ export function DataTable<T>({
   rowKey,
   loading,
   pagination,
-  emptyText = '暂无数据',
+  emptyText,
   getChildren,
   defaultExpandDepth = Infinity,
+  selectedKeys,
+  onSelectedKeysChange,
+  hideToolbar = false,
   className,
 }: DataTableProps<T>) {
+  const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({})
+  const [density, setDensity] = useState<'normal' | 'compact'>('normal')
+
+  const toggleableCols = columns.filter((c) => c.key !== 'actions')
+  const visibleColumns = columns.filter(
+    (c) => c.key === 'actions' || !hiddenCols[c.key]
+  )
+  const cellPad = density === 'compact' ? 'py-1.5' : ''
 
   const rows: { row: T; depth: number; hasChildren: boolean }[] = []
   const walk = (list: T[], depth: number) => {
@@ -84,14 +111,131 @@ export function DataTable<T>({
       [key]: !(s[key] ?? depth >= defaultExpandDepth),
     }))
 
+  const selectable = !!onSelectedKeysChange
+  const selectedSet = new Set(selectedKeys ?? [])
+  const visibleKeys = rows.map((r) => rowKey(r.row))
+  const allChecked =
+    selectable &&
+    visibleKeys.length > 0 &&
+    visibleKeys.every((k) => selectedSet.has(k))
+  const someChecked =
+    selectable && !allChecked && visibleKeys.some((k) => selectedSet.has(k))
+
+  const toggleAll = (checked: boolean) => {
+    if (!onSelectedKeysChange) return
+    if (checked) {
+      onSelectedKeysChange(
+        Array.from(new Set([...(selectedKeys ?? []), ...visibleKeys]))
+      )
+    } else {
+      const visibleSet = new Set(visibleKeys)
+      onSelectedKeysChange(
+        (selectedKeys ?? []).filter((k) => !visibleSet.has(k))
+      )
+    }
+  }
+
+  const toggleOne = (key: string, checked: boolean) => {
+    if (!onSelectedKeysChange) return
+    if (checked) {
+      onSelectedKeysChange(Array.from(new Set([...(selectedKeys ?? []), key])))
+    } else {
+      onSelectedKeysChange((selectedKeys ?? []).filter((k) => k !== key))
+    }
+  }
+
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
+    <div className={cn('flex flex-col gap-2', className)}>
+      {!hideToolbar && toggleableCols.length > 1 && (
+        <div className='flex items-center justify-end gap-1.5'>
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            className='h-7 gap-1 px-2 text-xs text-muted-foreground'
+            onClick={() =>
+              setDensity((d) => (d === 'normal' ? 'compact' : 'normal'))
+            }
+            title={t('common.density')}
+          >
+            <Rows3 className='size-3.5' />
+            {density === 'compact'
+              ? t('common.densityCompact')
+              : t('common.densityNormal')}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='h-7 gap-1 px-2 text-xs text-muted-foreground'
+              >
+                <SlidersHorizontal className='size-3.5' />
+                {t('common.columns')}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end' className='w-44'>
+              <DropdownMenuLabel className='text-xs'>
+                {t('common.columns')}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {toggleableCols.map((c) => {
+                const visible = !hiddenCols[c.key]
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={c.key}
+                    checked={visible}
+                    onCheckedChange={(checked) => {
+                      // 至少保留一列可见
+                      const visibleCount = toggleableCols.filter(
+                        (x) => !hiddenCols[x.key]
+                      ).length
+                      if (!checked && visibleCount <= 1) return
+                      setHiddenCols((prev) => ({ ...prev, [c.key]: !checked }))
+                    }}
+                  >
+                    {c.title}
+                  </DropdownMenuCheckboxItem>
+                )
+              })}
+              {Object.values(hiddenCols).some(Boolean) && (
+                <>
+                  <DropdownMenuSeparator />
+                  <button
+                    type='button'
+                    className='w-full rounded-sm px-2 py-1 text-start text-xs text-primary hover:bg-accent'
+                    onClick={() => setHiddenCols({})}
+                  >
+                    {t('common.resetColumns')}
+                  </button>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+
       <div className='relative overflow-hidden rounded-md border'>
         <Table>
           <TableHeader>
             <TableRow>
-              {columns.map((c) => (
-                <TableHead key={c.key} className={cn(c.width, c.className)}>
+              {selectable && (
+                <TableHead className={cn('w-10', cellPad)}>
+                  <Checkbox
+                    checked={
+                      allChecked ? true : someChecked ? 'indeterminate' : false
+                    }
+                    onCheckedChange={(v) => toggleAll(v === true)}
+                    aria-label={t('common.selectAll')}
+                  />
+                </TableHead>
+              )}
+              {visibleColumns.map((c) => (
+                <TableHead
+                  key={c.key}
+                  className={cn(c.width, c.className, cellPad)}
+                >
                   {c.title}
                 </TableHead>
               ))}
@@ -101,20 +245,35 @@ export function DataTable<T>({
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length}
+                  colSpan={visibleColumns.length + (selectable ? 1 : 0)}
                   className='h-24 text-center text-muted-foreground'
                 >
-                  {loading ? '加载中…' : emptyText}
+                  {loading
+                    ? t('common.loading')
+                    : (emptyText ?? t('common.noData'))}
                 </TableCell>
               </TableRow>
             ) : (
               rows.map(({ row, depth, hasChildren }, i) => {
                 const key = rowKey(row)
-                const isCollapsed = collapsed[key] ?? depth >= defaultExpandDepth
+                const isCollapsed =
+                  collapsed[key] ?? depth >= defaultExpandDepth
                 return (
                   <TableRow key={key}>
-                    {columns.map((c, ci) => (
-                      <TableCell key={c.key} className={cn(c.width, c.className)}>
+                    {selectable && (
+                      <TableCell className={cn('w-10', cellPad)}>
+                        <Checkbox
+                          checked={selectedSet.has(key)}
+                          onCheckedChange={(v) => toggleOne(key, v === true)}
+                          aria-label={key}
+                        />
+                      </TableCell>
+                    )}
+                    {visibleColumns.map((c, ci) => (
+                      <TableCell
+                        key={c.key}
+                        className={cn(c.width, c.className, cellPad)}
+                      >
                         {ci === 0 && getChildren ? (
                           <div
                             className='flex items-center gap-1'
@@ -125,7 +284,11 @@ export function DataTable<T>({
                                 type='button'
                                 className='rounded p-0.5 hover:bg-muted'
                                 onClick={() => toggle(key, depth)}
-                                aria-label={isCollapsed ? '展开' : '收起'}
+                                aria-label={
+                                  isCollapsed
+                                    ? t('common.expand')
+                                    : t('common.collapse')
+                                }
                               >
                                 <ChevronRight
                                   className={cn(
@@ -173,23 +336,26 @@ export function TablePagination({
   total,
   onChange,
 }: PaginationProps) {
+  const { t } = useTranslation()
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const pages = getPageNumbers(page, totalPages)
   return (
     <div className='flex flex-wrap items-center justify-between gap-2 px-1 text-sm'>
-      <span className='text-muted-foreground'>共 {total} 条</span>
+      <span className='text-muted-foreground'>
+        {t('common.totalItems', { total: formatNumber(total) })}
+      </span>
       <div className='flex items-center gap-2'>
         <Select
           value={String(pageSize)}
           onValueChange={(v) => onChange(1, Number(v))}
         >
-          <SelectTrigger className='h-8 w-24'>
+          <SelectTrigger className='h-8 w-28'>
             <SelectValue />
           </SelectTrigger>
           <SelectContent side='top'>
             {[10, 20, 50, 100].map((s) => (
               <SelectItem key={s} value={String(s)}>
-                {s} 条/页
+                {t('common.perPage', { size: s })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -200,7 +366,7 @@ export function TablePagination({
           disabled={page <= 1}
           onClick={() => onChange(page - 1, pageSize)}
         >
-          上一页
+          {t('common.prevPage')}
         </Button>
         {pages.map((p, i) =>
           p === '...' ? (
@@ -225,7 +391,7 @@ export function TablePagination({
           disabled={page >= totalPages}
           onClick={() => onChange(page + 1, pageSize)}
         >
-          下一页
+          {t('common.nextPage')}
         </Button>
       </div>
     </div>

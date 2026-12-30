@@ -21,6 +21,7 @@ interface TabsState {
   closeLeft: (path: string) => void
   closeRight: (path: string) => void
   closeAll: () => void
+  togglePin: (path: string) => void
   refresh: (path: string) => void
   reset: () => void
 }
@@ -60,17 +61,29 @@ export const useTabsStore = create<TabsState>()(
       closeLeft(path) {
         const tabs = get().tabs
         const idx = tabs.findIndex((t) => t.path === path)
+        if (idx === -1) return
         set({ tabs: tabs.filter((t, i) => t.fixed || i >= idx) })
       },
 
       closeRight(path) {
         const tabs = get().tabs
         const idx = tabs.findIndex((t) => t.path === path)
+        if (idx === -1) return
         set({ tabs: tabs.filter((t, i) => t.fixed || i <= idx) })
       },
 
       closeAll() {
         set({ tabs: get().tabs.filter((t) => t.fixed) })
+      },
+
+      togglePin(path) {
+        if (path === HOME_TAB.path) return
+        const next = get().tabs.map((t) =>
+          t.path === path ? { ...t, fixed: !t.fixed } : t
+        )
+        const pinned = next.filter((t) => t.fixed)
+        const unpinned = next.filter((t) => !t.fixed)
+        set({ tabs: [...pinned, ...unpinned] })
       },
 
       refresh(path) {

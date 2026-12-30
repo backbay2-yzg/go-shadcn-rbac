@@ -7,10 +7,16 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
+import { i18n } from '@/i18n'
 import { toast } from 'sonner'
-import { ApiError, onUnauthorized } from '@/api/client'
+import { ApiError, onAccessRestriction, onUnauthorized } from '@/api/client'
 import { useAuthStore } from '@/stores/auth-store'
-import { useTabsStore } from '@/stores/tabs-store'
+import {
+  buildSignInSearch,
+  clearSessionState,
+  isAuthRoutePath,
+  SESSION_EXPIRED_TOAST_ID,
+} from '@/lib/session'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
@@ -24,7 +30,12 @@ const queryClient = new QueryClient({
     queries: {
       retry: (failureCount, error) => {
         // 业务错误（4xx）不重试
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false
+        if (
+          error instanceof ApiError &&
+          error.status >= 400 &&
+          error.status < 500
+        )
+          return false
         return failureCount < 2
       },
       refetchOnWindowFocus: false,
@@ -42,7 +53,9 @@ const queryClient = new QueryClient({
     onError: (error, _vars, _ctx, mutation) => {
       // 声明了 meta.silent 的 mutation 自行处理错误（如表单回填字段错误）
       if (mutation.meta?.silent) return
-      if (error instanceof ApiError && error.status !== 401) toast.error(error.message)
+      if (error instanceof ApiError && error.status !== 401) {
+        toast.error(error.errors[0]?.message || error.message)
+      }
     },
   }),
 })
@@ -55,19 +68,44 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 })
 
-// 登录失效：清空状态并跳转登录页
+// 登录失效：清空状态并跳转登录页（单一去重出口，已在认证页时不再套娃跳转）
 let redirecting = false
 onUnauthorized(() => {
-  if (redirecting) return
+  clearSessionState(queryClient)
+  if (redirecting || isAuthRoutePath(router.history.location.pathname)) return
   redirecting = true
-  useAuthStore.getState().reset()
-  useTabsStore.getState().reset()
-  queryClient.clear()
-  toast.error('登录已失效，请重新登录')
-  const redirect = router.history.location.href
-  void router.navigate({ to: '/sign-in', search: { redirect } }).finally(() => {
-    redirecting = false
-  })
+  toast.error(i18n.t('auth.sessionExpired'), { id: SESSION_EXPIRED_TOAST_ID })
+  const search = buildSignInSearch(router.history.location.href)
+  void router
+    .navigate({ to: '/sign-in', search, replace: true })
+    .finally(() => {
+      redirecting = false
+    })
+})
+
+// 运行时强约束（会话中途触发 40303 强制改密或 40304 强制 MFA）：同步 authStore 并引导至 /profile
+let restrictionSyncing = false
+onAccessRestriction(() => {
+  if (restrictionSyncing || isAuthRoutePath(router.history.location.pathname)) {
+    return
+  }
+  restrictionSyncing = true
+  void useAuthStore
+    .getState()
+    .load({ skipUnauthorized: true })
+    .catch(() => {
+      // 忽略刷新错误，由路由守卫与后续拦截器兜底
+    })
+    .finally(() => {
+      restrictionSyncing = false
+      const u = useAuthStore.getState().me?.user
+      if (
+        (u?.mustChangePwd || u?.mfaSetupRequired) &&
+        router.history.location.pathname !== '/profile'
+      ) {
+        void router.navigate({ to: '/profile', replace: true })
+      }
+    })
 })
 
 // Register the router instance for type safety

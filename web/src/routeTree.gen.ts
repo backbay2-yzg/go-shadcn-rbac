@@ -10,20 +10,39 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
+import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
 import { Route as errors401RouteImport } from './routes/(errors)/401'
 import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedEmbedRouteImport } from './routes/_authenticated/embed'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as authOauthCallbackRouteImport } from './routes/(auth)/oauth.callback'
+import { Route as AuthenticatedDevtoolsApiDocsRouteImport } from './routes/_authenticated/devtools/api-docs'
+import { Route as AuthenticatedDevtoolsCodegenRouteImport } from './routes/_authenticated/devtools/codegen'
+import { Route as AuthenticatedFilesListRouteImport } from './routes/_authenticated/files/list'
+import { Route as AuthenticatedFilesStorageRouteImport } from './routes/_authenticated/files/storage'
+import { Route as AuthenticatedMessageChannelsRouteImport } from './routes/_authenticated/message/channels'
+import { Route as AuthenticatedMessageInboxRouteImport } from './routes/_authenticated/message/inbox'
+import { Route as AuthenticatedMessageNoticesRouteImport } from './routes/_authenticated/message/notices'
+import { Route as AuthenticatedMessageSendLogsRouteImport } from './routes/_authenticated/message/send-logs'
+import { Route as AuthenticatedMessageTemplatesRouteImport } from './routes/_authenticated/message/templates'
+import { Route as AuthenticatedMonitorApiLogsRouteImport } from './routes/_authenticated/monitor/api-logs'
+import { Route as AuthenticatedMonitorCacheRouteImport } from './routes/_authenticated/monitor/cache'
+import { Route as AuthenticatedMonitorJobsRouteImport } from './routes/_authenticated/monitor/jobs'
 import { Route as AuthenticatedMonitorLoginLogsRouteImport } from './routes/_authenticated/monitor/login-logs'
 import { Route as AuthenticatedMonitorOnlineRouteImport } from './routes/_authenticated/monitor/online'
 import { Route as AuthenticatedMonitorOperationLogsRouteImport } from './routes/_authenticated/monitor/operation-logs'
+import { Route as AuthenticatedMonitorServerRouteImport } from './routes/_authenticated/monitor/server'
+import { Route as AuthenticatedSystemConfigsRouteImport } from './routes/_authenticated/system/configs'
 import { Route as AuthenticatedSystemDeptsRouteImport } from './routes/_authenticated/system/depts'
 import { Route as AuthenticatedSystemDictsRouteImport } from './routes/_authenticated/system/dicts'
 import { Route as AuthenticatedSystemMenusRouteImport } from './routes/_authenticated/system/menus'
+import { Route as AuthenticatedSystemPostsRouteImport } from './routes/_authenticated/system/posts'
 import { Route as AuthenticatedSystemRolesRouteImport } from './routes/_authenticated/system/roles'
 import { Route as AuthenticatedSystemUsersRouteImport } from './routes/_authenticated/system/users'
 import { Route as AuthenticatedTenantPackagesRouteImport } from './routes/_authenticated/tenant/packages'
@@ -33,9 +52,19 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
+  id: '/(auth)/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const authSignInRoute = authSignInRouteImport.update({
   id: '/(auth)/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authSignUpRoute = authSignUpRouteImport.update({
+  id: '/(auth)/sign-up',
+  path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
 const errors401Route = errors401RouteImport.update({
@@ -68,11 +97,92 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEmbedRoute = AuthenticatedEmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const authOauthCallbackRoute = authOauthCallbackRouteImport.update({
+  id: '/(auth)/oauth/callback',
+  path: '/oauth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDevtoolsApiDocsRoute =
+  AuthenticatedDevtoolsApiDocsRouteImport.update({
+    id: '/devtools/api-docs',
+    path: '/devtools/api-docs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDevtoolsCodegenRoute =
+  AuthenticatedDevtoolsCodegenRouteImport.update({
+    id: '/devtools/codegen',
+    path: '/devtools/codegen',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedFilesListRoute = AuthenticatedFilesListRouteImport.update({
+  id: '/files/list',
+  path: '/files/list',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFilesStorageRoute =
+  AuthenticatedFilesStorageRouteImport.update({
+    id: '/files/storage',
+    path: '/files/storage',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMessageChannelsRoute =
+  AuthenticatedMessageChannelsRouteImport.update({
+    id: '/message/channels',
+    path: '/message/channels',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMessageInboxRoute =
+  AuthenticatedMessageInboxRouteImport.update({
+    id: '/message/inbox',
+    path: '/message/inbox',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMessageNoticesRoute =
+  AuthenticatedMessageNoticesRouteImport.update({
+    id: '/message/notices',
+    path: '/message/notices',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMessageSendLogsRoute =
+  AuthenticatedMessageSendLogsRouteImport.update({
+    id: '/message/send-logs',
+    path: '/message/send-logs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMessageTemplatesRoute =
+  AuthenticatedMessageTemplatesRouteImport.update({
+    id: '/message/templates',
+    path: '/message/templates',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMonitorApiLogsRoute =
+  AuthenticatedMonitorApiLogsRouteImport.update({
+    id: '/monitor/api-logs',
+    path: '/monitor/api-logs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMonitorCacheRoute =
+  AuthenticatedMonitorCacheRouteImport.update({
+    id: '/monitor/cache',
+    path: '/monitor/cache',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMonitorJobsRoute =
+  AuthenticatedMonitorJobsRouteImport.update({
+    id: '/monitor/jobs',
+    path: '/monitor/jobs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMonitorLoginLogsRoute =
   AuthenticatedMonitorLoginLogsRouteImport.update({
     id: '/monitor/login-logs',
@@ -91,6 +201,18 @@ const AuthenticatedMonitorOperationLogsRoute =
     path: '/monitor/operation-logs',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMonitorServerRoute =
+  AuthenticatedMonitorServerRouteImport.update({
+    id: '/monitor/server',
+    path: '/monitor/server',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSystemConfigsRoute =
+  AuthenticatedSystemConfigsRouteImport.update({
+    id: '/system/configs',
+    path: '/system/configs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSystemDeptsRoute =
   AuthenticatedSystemDeptsRouteImport.update({
     id: '/system/depts',
@@ -107,6 +229,12 @@ const AuthenticatedSystemMenusRoute =
   AuthenticatedSystemMenusRouteImport.update({
     id: '/system/menus',
     path: '/system/menus',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSystemPostsRoute =
+  AuthenticatedSystemPostsRouteImport.update({
+    id: '/system/posts',
+    path: '/system/posts',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSystemRolesRoute =
@@ -136,39 +264,77 @@ const AuthenticatedTenantTenantsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
+  '/forgot-password': typeof authForgotPasswordRoute
   '/sign-in': typeof authSignInRoute
+  '/sign-up': typeof authSignUpRoute
   '/401': typeof errors401Route
   '/403': typeof errors403Route
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/embed': typeof AuthenticatedEmbedRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/oauth/callback': typeof authOauthCallbackRoute
+  '/devtools/api-docs': typeof AuthenticatedDevtoolsApiDocsRoute
+  '/devtools/codegen': typeof AuthenticatedDevtoolsCodegenRoute
+  '/files/list': typeof AuthenticatedFilesListRoute
+  '/files/storage': typeof AuthenticatedFilesStorageRoute
+  '/message/channels': typeof AuthenticatedMessageChannelsRoute
+  '/message/inbox': typeof AuthenticatedMessageInboxRoute
+  '/message/notices': typeof AuthenticatedMessageNoticesRoute
+  '/message/send-logs': typeof AuthenticatedMessageSendLogsRoute
+  '/message/templates': typeof AuthenticatedMessageTemplatesRoute
+  '/monitor/api-logs': typeof AuthenticatedMonitorApiLogsRoute
+  '/monitor/cache': typeof AuthenticatedMonitorCacheRoute
+  '/monitor/jobs': typeof AuthenticatedMonitorJobsRoute
   '/monitor/login-logs': typeof AuthenticatedMonitorLoginLogsRoute
   '/monitor/online': typeof AuthenticatedMonitorOnlineRoute
   '/monitor/operation-logs': typeof AuthenticatedMonitorOperationLogsRoute
+  '/monitor/server': typeof AuthenticatedMonitorServerRoute
+  '/system/configs': typeof AuthenticatedSystemConfigsRoute
   '/system/depts': typeof AuthenticatedSystemDeptsRoute
   '/system/dicts': typeof AuthenticatedSystemDictsRoute
   '/system/menus': typeof AuthenticatedSystemMenusRoute
+  '/system/posts': typeof AuthenticatedSystemPostsRoute
   '/system/roles': typeof AuthenticatedSystemRolesRoute
   '/system/users': typeof AuthenticatedSystemUsersRoute
   '/tenant/packages': typeof AuthenticatedTenantPackagesRoute
   '/tenant/tenants': typeof AuthenticatedTenantTenantsRoute
 }
 export interface FileRoutesByTo {
+  '/forgot-password': typeof authForgotPasswordRoute
   '/sign-in': typeof authSignInRoute
+  '/sign-up': typeof authSignUpRoute
   '/401': typeof errors401Route
   '/403': typeof errors403Route
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/embed': typeof AuthenticatedEmbedRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/': typeof AuthenticatedIndexRoute
+  '/oauth/callback': typeof authOauthCallbackRoute
+  '/devtools/api-docs': typeof AuthenticatedDevtoolsApiDocsRoute
+  '/devtools/codegen': typeof AuthenticatedDevtoolsCodegenRoute
+  '/files/list': typeof AuthenticatedFilesListRoute
+  '/files/storage': typeof AuthenticatedFilesStorageRoute
+  '/message/channels': typeof AuthenticatedMessageChannelsRoute
+  '/message/inbox': typeof AuthenticatedMessageInboxRoute
+  '/message/notices': typeof AuthenticatedMessageNoticesRoute
+  '/message/send-logs': typeof AuthenticatedMessageSendLogsRoute
+  '/message/templates': typeof AuthenticatedMessageTemplatesRoute
+  '/monitor/api-logs': typeof AuthenticatedMonitorApiLogsRoute
+  '/monitor/cache': typeof AuthenticatedMonitorCacheRoute
+  '/monitor/jobs': typeof AuthenticatedMonitorJobsRoute
   '/monitor/login-logs': typeof AuthenticatedMonitorLoginLogsRoute
   '/monitor/online': typeof AuthenticatedMonitorOnlineRoute
   '/monitor/operation-logs': typeof AuthenticatedMonitorOperationLogsRoute
+  '/monitor/server': typeof AuthenticatedMonitorServerRoute
+  '/system/configs': typeof AuthenticatedSystemConfigsRoute
   '/system/depts': typeof AuthenticatedSystemDeptsRoute
   '/system/dicts': typeof AuthenticatedSystemDictsRoute
   '/system/menus': typeof AuthenticatedSystemMenusRoute
+  '/system/posts': typeof AuthenticatedSystemPostsRoute
   '/system/roles': typeof AuthenticatedSystemRolesRoute
   '/system/users': typeof AuthenticatedSystemUsersRoute
   '/tenant/packages': typeof AuthenticatedTenantPackagesRoute
@@ -177,20 +343,39 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/sign-in': typeof authSignInRoute
+  '/(auth)/sign-up': typeof authSignUpRoute
   '/(errors)/401': typeof errors401Route
   '/(errors)/403': typeof errors403Route
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/_authenticated/embed': typeof AuthenticatedEmbedRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/(auth)/oauth/callback': typeof authOauthCallbackRoute
+  '/_authenticated/devtools/api-docs': typeof AuthenticatedDevtoolsApiDocsRoute
+  '/_authenticated/devtools/codegen': typeof AuthenticatedDevtoolsCodegenRoute
+  '/_authenticated/files/list': typeof AuthenticatedFilesListRoute
+  '/_authenticated/files/storage': typeof AuthenticatedFilesStorageRoute
+  '/_authenticated/message/channels': typeof AuthenticatedMessageChannelsRoute
+  '/_authenticated/message/inbox': typeof AuthenticatedMessageInboxRoute
+  '/_authenticated/message/notices': typeof AuthenticatedMessageNoticesRoute
+  '/_authenticated/message/send-logs': typeof AuthenticatedMessageSendLogsRoute
+  '/_authenticated/message/templates': typeof AuthenticatedMessageTemplatesRoute
+  '/_authenticated/monitor/api-logs': typeof AuthenticatedMonitorApiLogsRoute
+  '/_authenticated/monitor/cache': typeof AuthenticatedMonitorCacheRoute
+  '/_authenticated/monitor/jobs': typeof AuthenticatedMonitorJobsRoute
   '/_authenticated/monitor/login-logs': typeof AuthenticatedMonitorLoginLogsRoute
   '/_authenticated/monitor/online': typeof AuthenticatedMonitorOnlineRoute
   '/_authenticated/monitor/operation-logs': typeof AuthenticatedMonitorOperationLogsRoute
+  '/_authenticated/monitor/server': typeof AuthenticatedMonitorServerRoute
+  '/_authenticated/system/configs': typeof AuthenticatedSystemConfigsRoute
   '/_authenticated/system/depts': typeof AuthenticatedSystemDeptsRoute
   '/_authenticated/system/dicts': typeof AuthenticatedSystemDictsRoute
   '/_authenticated/system/menus': typeof AuthenticatedSystemMenusRoute
+  '/_authenticated/system/posts': typeof AuthenticatedSystemPostsRoute
   '/_authenticated/system/roles': typeof AuthenticatedSystemRolesRoute
   '/_authenticated/system/users': typeof AuthenticatedSystemUsersRoute
   '/_authenticated/tenant/packages': typeof AuthenticatedTenantPackagesRoute
@@ -200,39 +385,77 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/forgot-password'
     | '/sign-in'
+    | '/sign-up'
     | '/401'
     | '/403'
     | '/404'
     | '/500'
     | '/503'
+    | '/embed'
     | '/profile'
+    | '/oauth/callback'
+    | '/devtools/api-docs'
+    | '/devtools/codegen'
+    | '/files/list'
+    | '/files/storage'
+    | '/message/channels'
+    | '/message/inbox'
+    | '/message/notices'
+    | '/message/send-logs'
+    | '/message/templates'
+    | '/monitor/api-logs'
+    | '/monitor/cache'
+    | '/monitor/jobs'
     | '/monitor/login-logs'
     | '/monitor/online'
     | '/monitor/operation-logs'
+    | '/monitor/server'
+    | '/system/configs'
     | '/system/depts'
     | '/system/dicts'
     | '/system/menus'
+    | '/system/posts'
     | '/system/roles'
     | '/system/users'
     | '/tenant/packages'
     | '/tenant/tenants'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/forgot-password'
     | '/sign-in'
+    | '/sign-up'
     | '/401'
     | '/403'
     | '/404'
     | '/500'
     | '/503'
+    | '/embed'
     | '/profile'
     | '/'
+    | '/oauth/callback'
+    | '/devtools/api-docs'
+    | '/devtools/codegen'
+    | '/files/list'
+    | '/files/storage'
+    | '/message/channels'
+    | '/message/inbox'
+    | '/message/notices'
+    | '/message/send-logs'
+    | '/message/templates'
+    | '/monitor/api-logs'
+    | '/monitor/cache'
+    | '/monitor/jobs'
     | '/monitor/login-logs'
     | '/monitor/online'
     | '/monitor/operation-logs'
+    | '/monitor/server'
+    | '/system/configs'
     | '/system/depts'
     | '/system/dicts'
     | '/system/menus'
+    | '/system/posts'
     | '/system/roles'
     | '/system/users'
     | '/tenant/packages'
@@ -240,20 +463,39 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
+    | '/(auth)/forgot-password'
     | '/(auth)/sign-in'
+    | '/(auth)/sign-up'
     | '/(errors)/401'
     | '/(errors)/403'
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/_authenticated/embed'
     | '/_authenticated/profile'
     | '/_authenticated/'
+    | '/(auth)/oauth/callback'
+    | '/_authenticated/devtools/api-docs'
+    | '/_authenticated/devtools/codegen'
+    | '/_authenticated/files/list'
+    | '/_authenticated/files/storage'
+    | '/_authenticated/message/channels'
+    | '/_authenticated/message/inbox'
+    | '/_authenticated/message/notices'
+    | '/_authenticated/message/send-logs'
+    | '/_authenticated/message/templates'
+    | '/_authenticated/monitor/api-logs'
+    | '/_authenticated/monitor/cache'
+    | '/_authenticated/monitor/jobs'
     | '/_authenticated/monitor/login-logs'
     | '/_authenticated/monitor/online'
     | '/_authenticated/monitor/operation-logs'
+    | '/_authenticated/monitor/server'
+    | '/_authenticated/system/configs'
     | '/_authenticated/system/depts'
     | '/_authenticated/system/dicts'
     | '/_authenticated/system/menus'
+    | '/_authenticated/system/posts'
     | '/_authenticated/system/roles'
     | '/_authenticated/system/users'
     | '/_authenticated/tenant/packages'
@@ -262,12 +504,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  authForgotPasswordRoute: typeof authForgotPasswordRoute
   authSignInRoute: typeof authSignInRoute
+  authSignUpRoute: typeof authSignUpRoute
   errors401Route: typeof errors401Route
   errors403Route: typeof errors403Route
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  authOauthCallbackRoute: typeof authOauthCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -279,11 +524,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(auth)/forgot-password': {
+      id: '/(auth)/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof authForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(auth)/sign-in': {
       id: '/(auth)/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof authSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/sign-up': {
+      id: '/(auth)/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof authSignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(errors)/401': {
@@ -328,11 +587,109 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/embed': {
+      id: '/_authenticated/embed'
+      path: '/embed'
+      fullPath: '/embed'
+      preLoaderRoute: typeof AuthenticatedEmbedRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/(auth)/oauth/callback': {
+      id: '/(auth)/oauth/callback'
+      path: '/oauth/callback'
+      fullPath: '/oauth/callback'
+      preLoaderRoute: typeof authOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/devtools/api-docs': {
+      id: '/_authenticated/devtools/api-docs'
+      path: '/devtools/api-docs'
+      fullPath: '/devtools/api-docs'
+      preLoaderRoute: typeof AuthenticatedDevtoolsApiDocsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/devtools/codegen': {
+      id: '/_authenticated/devtools/codegen'
+      path: '/devtools/codegen'
+      fullPath: '/devtools/codegen'
+      preLoaderRoute: typeof AuthenticatedDevtoolsCodegenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/files/list': {
+      id: '/_authenticated/files/list'
+      path: '/files/list'
+      fullPath: '/files/list'
+      preLoaderRoute: typeof AuthenticatedFilesListRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/files/storage': {
+      id: '/_authenticated/files/storage'
+      path: '/files/storage'
+      fullPath: '/files/storage'
+      preLoaderRoute: typeof AuthenticatedFilesStorageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/message/channels': {
+      id: '/_authenticated/message/channels'
+      path: '/message/channels'
+      fullPath: '/message/channels'
+      preLoaderRoute: typeof AuthenticatedMessageChannelsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/message/inbox': {
+      id: '/_authenticated/message/inbox'
+      path: '/message/inbox'
+      fullPath: '/message/inbox'
+      preLoaderRoute: typeof AuthenticatedMessageInboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/message/notices': {
+      id: '/_authenticated/message/notices'
+      path: '/message/notices'
+      fullPath: '/message/notices'
+      preLoaderRoute: typeof AuthenticatedMessageNoticesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/message/send-logs': {
+      id: '/_authenticated/message/send-logs'
+      path: '/message/send-logs'
+      fullPath: '/message/send-logs'
+      preLoaderRoute: typeof AuthenticatedMessageSendLogsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/message/templates': {
+      id: '/_authenticated/message/templates'
+      path: '/message/templates'
+      fullPath: '/message/templates'
+      preLoaderRoute: typeof AuthenticatedMessageTemplatesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/monitor/api-logs': {
+      id: '/_authenticated/monitor/api-logs'
+      path: '/monitor/api-logs'
+      fullPath: '/monitor/api-logs'
+      preLoaderRoute: typeof AuthenticatedMonitorApiLogsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/monitor/cache': {
+      id: '/_authenticated/monitor/cache'
+      path: '/monitor/cache'
+      fullPath: '/monitor/cache'
+      preLoaderRoute: typeof AuthenticatedMonitorCacheRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/monitor/jobs': {
+      id: '/_authenticated/monitor/jobs'
+      path: '/monitor/jobs'
+      fullPath: '/monitor/jobs'
+      preLoaderRoute: typeof AuthenticatedMonitorJobsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/monitor/login-logs': {
@@ -356,6 +713,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMonitorOperationLogsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/monitor/server': {
+      id: '/_authenticated/monitor/server'
+      path: '/monitor/server'
+      fullPath: '/monitor/server'
+      preLoaderRoute: typeof AuthenticatedMonitorServerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/system/configs': {
+      id: '/_authenticated/system/configs'
+      path: '/system/configs'
+      fullPath: '/system/configs'
+      preLoaderRoute: typeof AuthenticatedSystemConfigsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/system/depts': {
       id: '/_authenticated/system/depts'
       path: '/system/depts'
@@ -375,6 +746,13 @@ declare module '@tanstack/react-router' {
       path: '/system/menus'
       fullPath: '/system/menus'
       preLoaderRoute: typeof AuthenticatedSystemMenusRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/system/posts': {
+      id: '/_authenticated/system/posts'
+      path: '/system/posts'
+      fullPath: '/system/posts'
+      preLoaderRoute: typeof AuthenticatedSystemPostsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/system/roles': {
@@ -409,14 +787,30 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedEmbedRoute: typeof AuthenticatedEmbedRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedDevtoolsApiDocsRoute: typeof AuthenticatedDevtoolsApiDocsRoute
+  AuthenticatedDevtoolsCodegenRoute: typeof AuthenticatedDevtoolsCodegenRoute
+  AuthenticatedFilesListRoute: typeof AuthenticatedFilesListRoute
+  AuthenticatedFilesStorageRoute: typeof AuthenticatedFilesStorageRoute
+  AuthenticatedMessageChannelsRoute: typeof AuthenticatedMessageChannelsRoute
+  AuthenticatedMessageInboxRoute: typeof AuthenticatedMessageInboxRoute
+  AuthenticatedMessageNoticesRoute: typeof AuthenticatedMessageNoticesRoute
+  AuthenticatedMessageSendLogsRoute: typeof AuthenticatedMessageSendLogsRoute
+  AuthenticatedMessageTemplatesRoute: typeof AuthenticatedMessageTemplatesRoute
+  AuthenticatedMonitorApiLogsRoute: typeof AuthenticatedMonitorApiLogsRoute
+  AuthenticatedMonitorCacheRoute: typeof AuthenticatedMonitorCacheRoute
+  AuthenticatedMonitorJobsRoute: typeof AuthenticatedMonitorJobsRoute
   AuthenticatedMonitorLoginLogsRoute: typeof AuthenticatedMonitorLoginLogsRoute
   AuthenticatedMonitorOnlineRoute: typeof AuthenticatedMonitorOnlineRoute
   AuthenticatedMonitorOperationLogsRoute: typeof AuthenticatedMonitorOperationLogsRoute
+  AuthenticatedMonitorServerRoute: typeof AuthenticatedMonitorServerRoute
+  AuthenticatedSystemConfigsRoute: typeof AuthenticatedSystemConfigsRoute
   AuthenticatedSystemDeptsRoute: typeof AuthenticatedSystemDeptsRoute
   AuthenticatedSystemDictsRoute: typeof AuthenticatedSystemDictsRoute
   AuthenticatedSystemMenusRoute: typeof AuthenticatedSystemMenusRoute
+  AuthenticatedSystemPostsRoute: typeof AuthenticatedSystemPostsRoute
   AuthenticatedSystemRolesRoute: typeof AuthenticatedSystemRolesRoute
   AuthenticatedSystemUsersRoute: typeof AuthenticatedSystemUsersRoute
   AuthenticatedTenantPackagesRoute: typeof AuthenticatedTenantPackagesRoute
@@ -424,15 +818,31 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedEmbedRoute: AuthenticatedEmbedRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedDevtoolsApiDocsRoute: AuthenticatedDevtoolsApiDocsRoute,
+  AuthenticatedDevtoolsCodegenRoute: AuthenticatedDevtoolsCodegenRoute,
+  AuthenticatedFilesListRoute: AuthenticatedFilesListRoute,
+  AuthenticatedFilesStorageRoute: AuthenticatedFilesStorageRoute,
+  AuthenticatedMessageChannelsRoute: AuthenticatedMessageChannelsRoute,
+  AuthenticatedMessageInboxRoute: AuthenticatedMessageInboxRoute,
+  AuthenticatedMessageNoticesRoute: AuthenticatedMessageNoticesRoute,
+  AuthenticatedMessageSendLogsRoute: AuthenticatedMessageSendLogsRoute,
+  AuthenticatedMessageTemplatesRoute: AuthenticatedMessageTemplatesRoute,
+  AuthenticatedMonitorApiLogsRoute: AuthenticatedMonitorApiLogsRoute,
+  AuthenticatedMonitorCacheRoute: AuthenticatedMonitorCacheRoute,
+  AuthenticatedMonitorJobsRoute: AuthenticatedMonitorJobsRoute,
   AuthenticatedMonitorLoginLogsRoute: AuthenticatedMonitorLoginLogsRoute,
   AuthenticatedMonitorOnlineRoute: AuthenticatedMonitorOnlineRoute,
   AuthenticatedMonitorOperationLogsRoute:
     AuthenticatedMonitorOperationLogsRoute,
+  AuthenticatedMonitorServerRoute: AuthenticatedMonitorServerRoute,
+  AuthenticatedSystemConfigsRoute: AuthenticatedSystemConfigsRoute,
   AuthenticatedSystemDeptsRoute: AuthenticatedSystemDeptsRoute,
   AuthenticatedSystemDictsRoute: AuthenticatedSystemDictsRoute,
   AuthenticatedSystemMenusRoute: AuthenticatedSystemMenusRoute,
+  AuthenticatedSystemPostsRoute: AuthenticatedSystemPostsRoute,
   AuthenticatedSystemRolesRoute: AuthenticatedSystemRolesRoute,
   AuthenticatedSystemUsersRoute: AuthenticatedSystemUsersRoute,
   AuthenticatedTenantPackagesRoute: AuthenticatedTenantPackagesRoute,
@@ -444,12 +854,15 @@ const AuthenticatedRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  authForgotPasswordRoute: authForgotPasswordRoute,
   authSignInRoute: authSignInRoute,
+  authSignUpRoute: authSignUpRoute,
   errors401Route: errors401Route,
   errors403Route: errors403Route,
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  authOauthCallbackRoute: authOauthCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

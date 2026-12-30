@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 /** 页面标题区：标题 + 描述 + 右侧操作按钮 */
 export function PageHeader({
@@ -36,5 +44,30 @@ export function FilterBar({
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {children}
     </div>
+  )
+}
+
+/** 通用状态筛选下拉（all / 1 启用 / 2 停用） */
+export function StatusFilterSelect({
+  value,
+  onChange,
+  className = 'w-32',
+}: {
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={className}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value='all'>{t('common.allStatus')}</SelectItem>
+        <SelectItem value='1'>{t('common.enabled')}</SelectItem>
+        <SelectItem value='2'>{t('common.disabled')}</SelectItem>
+      </SelectContent>
+    </Select>
   )
 }

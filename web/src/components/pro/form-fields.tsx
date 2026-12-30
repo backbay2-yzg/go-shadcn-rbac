@@ -3,8 +3,10 @@
  *
  *   <TextField control={form.control} name='username' label='账号' />
  */
-import type { ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import type { Control, FieldPath, FieldValues } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/utils'
 import {
   FormControl,
   FormDescription,
@@ -81,13 +83,69 @@ export function TextField<T extends FieldValues>({
   )
 }
 
+function NumberInputControl({
+  value,
+  onChange,
+  onBlur,
+  onFocus,
+  step = 'any',
+  ...rest
+}: Omit<
+  ComponentProps<typeof Input>,
+  'value' | 'onChange' | 'onBlur' | 'type'
+> & {
+  value: unknown
+  onChange: (val: number) => void
+  onBlur: () => void
+  step?: string | number
+}) {
+  const numericValue =
+    typeof value === 'number' && Number.isFinite(value) ? value : 0
+  const [focused, setFocused] = useState(false)
+  const [draft, setDraft] = useState(() => String(numericValue))
+
+  return (
+    <Input
+      {...rest}
+      type='number'
+      step={step}
+      value={focused ? draft : String(numericValue)}
+      onFocus={(e) => {
+        setDraft(String(numericValue))
+        setFocused(true)
+        onFocus?.(e)
+      }}
+      onChange={(e) => {
+        const raw = e.target.value
+        setDraft(raw)
+        if (raw.trim() === '' || raw === '-' || raw.endsWith('.')) return
+        const parsed = Number(raw)
+        if (Number.isFinite(parsed)) {
+          onChange(parsed)
+        }
+      }}
+      onBlur={() => {
+        const trimmed = draft.trim()
+        const parsed = trimmed === '' ? 0 : Number(trimmed)
+        const committed = Number.isFinite(parsed) ? parsed : numericValue
+        onChange(committed)
+        setDraft(String(committed))
+        setFocused(false)
+        onBlur()
+      }}
+    />
+  )
+}
+
 export function NumberField<T extends FieldValues>({
   control,
   name,
   label,
+  description,
   required,
   className,
-}: BaseProps<T>) {
+  step = 'any',
+}: BaseProps<T> & { step?: string | number }) {
   return (
     <FormField
       control={control}
@@ -96,13 +154,14 @@ export function NumberField<T extends FieldValues>({
         <FormItem className={className}>
           <Label label={label} required={required} />
           <FormControl>
-            <Input
-              type='number'
-              value={field.value ?? 0}
-              onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+            <NumberInputControl
+              value={field.value}
+              onChange={field.onChange}
               onBlur={field.onBlur}
+              step={step}
             />
           </FormControl>
+          {description && <FormDescription>{description}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}
@@ -126,7 +185,11 @@ export function PasswordField<T extends FieldValues>({
         <FormItem className={className}>
           <Label label={label} required={required} />
           <FormControl>
-            <PasswordInput placeholder={placeholder} autoComplete='new-password' {...field} />
+            <PasswordInput
+              placeholder={placeholder}
+              autoComplete='new-password'
+              {...field}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -151,7 +214,11 @@ export function TextareaField<T extends FieldValues>({
         <FormItem className={className}>
           <Label label={label} required={required} />
           <FormControl>
-            <Textarea placeholder={placeholder} {...field} value={field.value ?? ''} />
+            <Textarea
+              placeholder={placeholder}
+              {...field}
+              value={field.value ?? ''}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -169,8 +236,15 @@ export function SelectField<T extends FieldValues>({
   className,
   options,
   numeric,
-  placeholder = '请选择',
-}: BaseProps<T> & { options: SelectOption[]; numeric?: boolean; placeholder?: string }) {
+  placeholder,
+  disabled,
+}: BaseProps<T> & {
+  options: SelectOption[]
+  numeric?: boolean
+  placeholder?: string
+  disabled?: boolean
+}) {
+  const { t } = useTranslation()
   return (
     <FormField
       control={control}
@@ -179,20 +253,33 @@ export function SelectField<T extends FieldValues>({
         <FormItem className={className}>
           <Label label={label} required={required} />
           <Select
-            value={field.value === undefined || field.value === null ? '' : String(field.value)}
+            disabled={disabled}
+            value={
+              field.value === undefined || field.value === null
+                ? ''
+                : String(field.value)
+            }
             onValueChange={(v) => field.onChange(numeric ? Number(v) : v)}
           >
             <FormControl>
               <SelectTrigger className='w-full'>
-                <SelectValue placeholder={placeholder} />
+                <SelectValue
+                  placeholder={placeholder ?? t('common.pleaseSelect')}
+                />
               </SelectTrigger>
             </FormControl>
             <SelectContent>
-              {options.map((o) => (
-                <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
-                  {o.label}
-                </SelectItem>
-              ))}
+              {options
+                .filter((o) => o.value !== '')
+                .map((o) => (
+                  <SelectItem
+                    key={o.value}
+                    value={o.value}
+                    disabled={o.disabled}
+                  >
+                    {o.label}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
           <FormMessage />
@@ -202,14 +289,23 @@ export function SelectField<T extends FieldValues>({
   )
 }
 
-const STATUS_OPTIONS: SelectOption[] = [
-  { label: '启用', value: '1' },
-  { label: '停用', value: '2' },
-]
-
 /** 状态字段（1 启用 / 2 停用） */
-export function StatusField<T extends FieldValues>(props: Omit<BaseProps<T>, 'label'> & { label?: ReactNode }) {
-  return <SelectField {...props} label={props.label ?? '状态'} options={STATUS_OPTIONS} numeric />
+export function StatusField<T extends FieldValues>(
+  props: Omit<BaseProps<T>, 'label'> & { label?: ReactNode }
+) {
+  const { t } = useTranslation()
+  const options: SelectOption[] = [
+    { label: t('common.enabled'), value: '1' },
+    { label: t('common.disabled'), value: '2' },
+  ]
+  return (
+    <SelectField
+      {...props}
+      label={props.label ?? t('common.status')}
+      options={options}
+      numeric
+    />
+  )
 }
 
 export function SwitchField<T extends FieldValues>({
@@ -224,16 +320,24 @@ export function SwitchField<T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className={className}>
+        <FormItem className={cn('content-stretch', className)}>
           <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-2'>
             <div className='space-y-0.5'>
               <FormLabel>{label}</FormLabel>
-              {description && <FormDescription className='text-xs'>{description}</FormDescription>}
+              {description && (
+                <FormDescription className='text-xs'>
+                  {description}
+                </FormDescription>
+              )}
             </div>
             <FormControl>
-              <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+              <Switch
+                checked={!!field.value}
+                onCheckedChange={field.onChange}
+              />
             </FormControl>
           </div>
+          <FormMessage />
         </FormItem>
       )}
     />
@@ -249,7 +353,11 @@ export function TreeSelectField<T extends FieldValues>({
   options,
   allowRoot,
   placeholder,
-}: BaseProps<T> & { options: TreeOption[]; allowRoot?: string; placeholder?: string }) {
+}: BaseProps<T> & {
+  options: TreeOption[]
+  allowRoot?: string
+  placeholder?: string
+}) {
   return (
     <FormField
       control={control}
@@ -289,7 +397,11 @@ export function MultiSelectField<T extends FieldValues>({
         <FormItem className={className}>
           <Label label={label} required={required} />
           <FormControl>
-            <MultiSelect options={options} value={field.value ?? []} onChange={field.onChange} />
+            <MultiSelect
+              options={options}
+              value={field.value ?? []}
+              onChange={field.onChange}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -298,7 +410,12 @@ export function MultiSelectField<T extends FieldValues>({
   )
 }
 
-export function IconField<T extends FieldValues>({ control, name, label, className }: BaseProps<T>) {
+export function IconField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  className,
+}: BaseProps<T>) {
   return (
     <FormField
       control={control}

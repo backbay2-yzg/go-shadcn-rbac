@@ -1,9 +1,11 @@
+import { setAppLocale } from '@/i18n'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, type RenderResult } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+import { useAuthStore } from '@/stores/auth-store'
 import { SearchProvider } from '@/context/search-provider'
 
-const COMMAND_MENU_PLACEHOLDER = 'Type a command or search...'
+const COMMAND_MENU_PLACEHOLDER = 'Type a command or search…'
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -28,10 +30,6 @@ async function renderWithSearchProvider() {
   return await render(<SearchProvider>{null}</SearchProvider>)
 }
 
-/**
- * Open the palette by shortcut, retrying while the keydown listener may not be mounted yet.
- * Waits between attempts so a successful toggle is not immediately undone by a second chord.
- */
 async function openCommandPalette(
   screen: RenderResult,
   modifier: ShortcutModifier = 'Control'
@@ -56,8 +54,40 @@ async function openCommandPalette(
 }
 
 describe('SearchProvider and CommandMenu', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
+    await setAppLocale('en-US')
+    useAuthStore.setState({
+      menus: [
+        {
+          id: '1000',
+          parentId: '0',
+          type: 'dir',
+          title: '系统管理',
+          i18nKey: 'menu.system',
+          path: '/system',
+          icon: 'Settings',
+          sort: 10,
+          visible: true,
+          keepAlive: true,
+          children: [
+            {
+              id: '1100',
+              parentId: '1000',
+              type: 'menu',
+              title: '用户管理',
+              i18nKey: 'menu.system.users',
+              path: '/system/users',
+              icon: 'Users',
+              sort: 1,
+              visible: true,
+              keepAlive: true,
+              children: [],
+            },
+          ],
+        },
+      ],
+    })
   })
 
   it('renders the command palette when the palette is open', async () => {
@@ -72,8 +102,10 @@ describe('SearchProvider and CommandMenu', () => {
     await expect.element(getByText('Theme')).toBeInTheDocument()
     await expect.element(getByText('Light')).toBeInTheDocument()
     await expect.element(getByText('Dark')).toBeInTheDocument()
-    await expect.element(getByText('System')).toBeInTheDocument()
-    await expect.element(getByText('Dashboard')).toBeInTheDocument()
+    await expect
+      .element(getByText('System', { exact: true }).first())
+      .toBeInTheDocument()
+    await expect.element(getByText('Home')).toBeInTheDocument()
   })
 
   it('does not show the dialog content when search is closed', async () => {
@@ -109,9 +141,9 @@ describe('SearchProvider and CommandMenu', () => {
 
     await openCommandPalette(screen)
 
-    await userEvent.click(screen.getByText('Tasks'))
+    await userEvent.click(screen.getByRole('option', { name: 'Home' }))
 
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/tasks' })
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/' })
     await expect
       .element(screen.getByPlaceholder(COMMAND_MENU_PLACEHOLDER))
       .not.toBeInTheDocument()
@@ -123,9 +155,9 @@ describe('SearchProvider and CommandMenu', () => {
 
     await openCommandPalette(screen)
 
-    await userEvent.click(getByRole('option', { name: 'Settings Account' }))
+    await userEvent.click(getByRole('option', { name: /System.*Users/i }))
 
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/settings/account' })
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/system/users' })
     await expect
       .element(getByPlaceholder(COMMAND_MENU_PLACEHOLDER))
       .not.toBeInTheDocument()
@@ -155,7 +187,7 @@ describe('SearchProvider and CommandMenu', () => {
     )
 
     await expect
-      .element(screen.getByText('No results found.'))
+      .element(screen.getByText('No matching menu found.'))
       .toBeInTheDocument()
   })
 })
