@@ -26,13 +26,15 @@ func (id *ID) UnmarshalJSON(b []byte) error {
 		*id = 0
 		return nil
 	}
-	s = strings.Trim(s, `"`)
+	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+		s = s[1 : len(s)-1]
+	}
 	if s == "" {
 		*id = 0
 		return nil
 	}
 	v, err := strconv.ParseInt(s, 10, 64)
-	if err != nil {
+	if err != nil || v < 0 {
 		return fmt.Errorf("invalid id %q", s)
 	}
 	*id = ID(v)

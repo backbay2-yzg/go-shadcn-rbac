@@ -8,6 +8,7 @@ import (
 
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
+	"rbac/server/internal/pkg/i18n"
 	"rbac/server/internal/pkg/types"
 )
 
@@ -56,14 +57,27 @@ func PageOf[T any](c *gin.Context, items []T, total int64, page, pageSize int) {
 	OK(c, Page[T]{Items: items, Total: total, Page: page, PageSize: pageSize})
 }
 
-// Fail 失败响应；非业务错误记录日志并返回 50000（不暴露内部细节）。
+// Fail 失败响应；非业务错误记录日志并返回 50000（不暴露内部细节），响应消息按请求语言本地化。
 func Fail(c *gin.Context, err error) {
 	e := errs.From(err)
-	rid := ctxkit.RequestID(c.Request.Context())
+	ctx := c.Request.Context()
+	rid := ctxkit.RequestID(ctx)
+	locale := ctxkit.Locale(ctx)
 	if e.HTTP >= http.StatusInternalServerError {
-		slog.ErrorContext(c.Request.Context(), "request failed", "requestId", rid, "path", c.FullPath(), "error", err)
+		slog.ErrorContext(ctx, "request failed", "requestId", rid, "traceId", ctxkit.TraceID(ctx), "path", c.FullPath(), "error", err)
 	}
 	c.Set(ContextKeyBizCode, e.Code)
-	c.Set(ContextKeyErrMsg, e.Error())
-	c.AbortWithStatusJSON(e.HTTP, Body{Code: e.Code, Message: e.Message, Data: nil, RequestID: rid, Errors: e.Fields})
+	c.Set(ContextKeyErrMsg, e.Summary())
+	msg := i18n.TranslateMessage(locale, e.Message)
+	var fields []errs.FieldError
+	if len(e.Fields) > 0 {
+		fields = make([]errs.FieldError, len(e.Fields))
+		for i, f := range e.Fields {
+			fields[i] = errs.FieldError{
+				Field:   f.Field,
+				Message: i18n.TranslateMessage(locale, f.Message),
+			}
+		}
+	}
+	c.AbortWithStatusJSON(e.HTTP, Body{Code: e.Code, Message: msg, Data: nil, RequestID: rid, Errors: fields})
 }

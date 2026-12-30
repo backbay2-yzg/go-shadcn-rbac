@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -18,21 +19,46 @@ import (
 	"rbac/server/internal/model"
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
+	"rbac/server/internal/pkg/i18n"
 	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/resp"
 	"rbac/server/internal/pkg/security"
+	"rbac/server/internal/pkg/strx"
 	"rbac/server/internal/service/perm"
 )
 
-// RequestID 生成或透传 X-Request-ID。
+func isSafeHeaderID(s string) bool {
+	if len(s) == 0 || len(s) > 64 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.') {
+			return false
+		}
+	}
+	return true
+}
+
+// RequestID 生成或透传合法的 X-Request-ID（仅允许 [A-Za-z0-9._-]，最大 64 字节）。
 func RequestID() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		rid := c.GetHeader("X-Request-ID")
-		if rid == "" || len(rid) > 64 {
+		rid := strings.TrimSpace(c.GetHeader("X-Request-ID"))
+		if !isSafeHeaderID(rid) {
 			rid = idgen.Next().String()
 		}
 		c.Request = c.Request.WithContext(ctxkit.WithRequestID(c.Request.Context(), rid))
 		c.Header("X-Request-ID", rid)
+		c.Next()
+	}
+}
+
+// Locale 解析 Accept-Language 并写入 context，同时设置 Content-Language 响应头。
+func Locale() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		loc := i18n.Normalize(c.GetHeader("Accept-Language"))
+		c.Request = c.Request.WithContext(ctxkit.WithLocale(c.Request.Context(), loc))
+		c.Header("Content-Language", loc)
 		c.Next()
 	}
 }
@@ -49,16 +75,30 @@ func Logger() gin.HandlerFunc {
 			"latency", time.Since(start).String(),
 			"ip", c.ClientIP(),
 			"requestId", ctxkit.RequestID(c.Request.Context()),
+			"traceId", ctxkit.TraceID(c.Request.Context()),
 		)
 	}
 }
 
-// Recovery 捕获 panic 并返回统一响应体。
+// Recovery 捕获 panic 并返回统一响应体；对 http.ErrAbortHandler 依标准库约定重新 panic，已写出响应流时不拼 JSON。
 func Recovery() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
 			if r := recover(); r != nil {
-				slog.Error("panic recovered", "error", r, "path", c.Request.URL.Path)
+				if err, ok := r.(error); ok && errors.Is(err, http.ErrAbortHandler) {
+					panic(r)
+				}
+				slog.Error("panic recovered",
+					"error", r,
+					"path", c.Request.URL.Path,
+					"requestId", ctxkit.RequestID(c.Request.Context()),
+					"traceId", ctxkit.TraceID(c.Request.Context()),
+					"stack", string(debug.Stack()),
+				)
+				if c.Writer.Written() {
+					c.Abort()
+					return
+				}
 				resp.Fail(c, errs.ErrInternal)
 			}
 		}()
@@ -72,20 +112,26 @@ func CORS(origins []string) gin.HandlerFunc {
 	set := map[string]struct{}{}
 	for _, o := range origins {
 		o = strings.TrimSpace(o)
+		if o == "" {
+			continue
+		}
 		if o == "*" {
 			allowAll = true
 		}
 		set[o] = struct{}{}
 	}
 	return func(c *gin.Context) {
+		if !allowAll {
+			c.Header("Vary", "Origin")
+		}
 		origin := c.GetHeader("Origin")
 		if origin != "" {
 			if _, ok := set[origin]; ok || allowAll {
 				c.Header("Access-Control-Allow-Origin", origin)
 				c.Header("Vary", "Origin")
 				c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-				c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Request-ID,Accept-Language")
-				c.Header("Access-Control-Expose-Headers", "X-Request-ID")
+				c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Request-ID,X-Trace-ID,traceparent,Accept-Language")
+				c.Header("Access-Control-Expose-Headers", "X-Request-ID,X-Trace-ID,Content-Disposition,Retry-After")
 				c.Header("Access-Control-Max-Age", "86400")
 			}
 		}
@@ -97,10 +143,19 @@ func CORS(origins []string) gin.HandlerFunc {
 	}
 }
 
+func extractBearerToken(header string) (string, bool) {
+	header = strings.TrimSpace(header)
+	if len(header) < 7 || !strings.EqualFold(header[:7], "Bearer ") {
+		return "", false
+	}
+	tok := strings.TrimSpace(header[7:])
+	return tok, tok != ""
+}
+
 // Feature 功能开关关闭时返回 40400。
 func Feature(a *app.App, feature string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !a.Tenants.FeatureEnabled(feature) {
+		if !a.Features.Enabled(feature) {
 			resp.Fail(c, errs.ErrNotFound)
 			return
 		}
@@ -111,9 +166,8 @@ func Feature(a *app.App, feature string) gin.HandlerFunc {
 // Auth 校验访问令牌与会话状态，并把身份写入 context。
 func Auth(a *app.App) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		h := c.GetHeader("Authorization")
-		token, ok := strings.CutPrefix(h, "Bearer ")
-		if !ok || token == "" {
+		token, ok := extractBearerToken(c.GetHeader("Authorization"))
+		if !ok {
 			resp.Fail(c, errs.ErrUnauthorized)
 			return
 		}
@@ -132,10 +186,11 @@ func Auth(a *app.App) gin.HandlerFunc {
 			return
 		}
 		ctx = ctxkit.WithIdentity(ctx, &ctxkit.Identity{
-			TenantID:  claims.TenantID,
-			UserID:    claims.UserID,
-			SessionID: claims.SessionID,
-			Username:  claims.Username,
+			TenantID:     claims.TenantID,
+			UserID:       claims.UserID,
+			SessionID:    claims.SessionID,
+			Username:     claims.Username,
+			Impersonated: claims.Impersonated,
 		})
 		c.Request = c.Request.WithContext(ctx)
 		a.Session.Touch(ctx, claims.SessionID)
@@ -172,22 +227,112 @@ func Permission(a *app.App, code string) gin.HandlerFunc {
 	}
 }
 
+var passwordChangeExemptOps = map[string]bool{
+	"getCurrentUser":  true,
+	"getCurrentMenus": true,
+	"logout":          true,
+	"changePassword":  true,
+	"verifyPassword":  true,
+}
+
+// PasswordGuard 若用户必须修改密码（被重置或密码过期），拒绝白名单以外的受保护接口（40303）。
+// 平台管理员模拟租户视角会话（Impersonated）自动放行。
+func PasswordGuard(a *app.App, operationID string) gin.HandlerFunc {
+	if passwordChangeExemptOps[operationID] {
+		return func(c *gin.Context) { c.Next() }
+	}
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+		if ctxkit.IsImpersonated(ctx) {
+			c.Next()
+			return
+		}
+		snap := perm.SnapshotFrom(ctx)
+		if snap != nil {
+			maxAge := 0
+			if a != nil && a.Configs != nil {
+				maxAge = a.Configs.Int(ctx, "security.password.maxAgeDays", 0)
+			}
+			if security.NeedsPasswordChange(snap.MustChangePwd, snap.PwdChangedAt, maxAge, time.Now().UTC()) {
+				resp.Fail(c, errs.ErrPasswordChangeRequired)
+				return
+			}
+		}
+		c.Next()
+	}
+}
+
+var mfaSetupExemptOps = map[string]bool{
+	"getCurrentUser":  true,
+	"getCurrentMenus": true,
+	"logout":          true,
+	"changePassword":  true,
+	"verifyPassword":  true,
+	"getMyMFAStatus":  true,
+	"setupMyMFA":      true,
+	"enableMyMFA":     true,
+}
+
+// MFAGuard 若用户持有强制 MFA 的角色且尚未绑定 MFA（且 mfa 功能开关已开启），拒绝白名单以外的受保护接口（40304）。
+// 平台管理员模拟租户视角会话（Impersonated）自动放行。
+func MFAGuard(a *app.App, operationID string) gin.HandlerFunc {
+	if mfaSetupExemptOps[operationID] {
+		return func(c *gin.Context) { c.Next() }
+	}
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+		if ctxkit.IsImpersonated(ctx) {
+			c.Next()
+			return
+		}
+		if a != nil && a.Features != nil && a.Features.Enabled("mfa") {
+			if snap := perm.SnapshotFrom(ctx); snap != nil && snap.MFASetupRequired(true) {
+				resp.Fail(c, errs.ErrMFASetupRequired)
+				return
+			}
+		}
+		c.Next()
+	}
+}
+
 // AuditMeta 审计所需的路由信息。
 type AuditMeta struct {
 	OperationID string
 	Permission  string
 }
 
-const maxAuditBody = 2000
+const (
+	maxAuditBody      = 2000
+	auditCaptureLimit = 64 << 10 // 64 KiB 审计预览上限；超过时保留完整请求体给下游，不截断请求体
+)
 
-// Audit 记录操作日志（异步写入）。请求体中的密码类字段会被脱敏。
-func Audit(meta AuditMeta) gin.HandlerFunc {
+type multiReadCloser struct {
+	io.Reader
+	io.Closer
+}
+
+// Audit 记录操作日志（经 App.OperLogs 有界队列异步写入并支持停机排空）。
+// 请求体中的敏感字段会被脱敏，且绝不截断下游读取的大请求体。
+func Audit(a *app.App, meta AuditMeta) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
-		var body []byte
-		if c.Request.Body != nil {
-			body, _ = io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
-			c.Request.Body = io.NopCloser(bytes.NewReader(body))
+		var (
+			preview      []byte
+			bodyTooLarge bool
+		)
+		ct := strings.ToLower(strings.TrimSpace(c.GetHeader("Content-Type")))
+		if c.Request.Body != nil && !strings.HasPrefix(ct, "multipart/") {
+			origBody := c.Request.Body
+			buf, _ := io.ReadAll(io.LimitReader(origBody, auditCaptureLimit+1))
+			c.Request.Body = multiReadCloser{
+				Reader: io.MultiReader(bytes.NewReader(buf), origBody),
+				Closer: origBody,
+			}
+			if len(buf) > auditCaptureLimit {
+				bodyTooLarge = true
+			} else {
+				preview = buf
+			}
 		}
 		c.Next()
 
@@ -200,70 +345,106 @@ func Audit(meta AuditMeta) gin.HandlerFunc {
 			ID:           idgen.Next(),
 			UserID:       id.UserID,
 			Username:     id.Username,
-			Method:       c.Request.Method,
-			Path:         c.Request.URL.Path,
+			Method:       strx.TruncateUTF8(c.Request.Method, 10),
+			Path:         strx.TruncateUTF8(c.Request.URL.Path, 255),
 			Operation:    meta.OperationID,
 			Permission:   meta.Permission,
 			StatusCode:   c.Writer.Status(),
 			BizCode:      bizCode,
 			LatencyMs:    int(time.Since(start).Milliseconds()),
 			IP:           c.ClientIP(),
-			UserAgent:    truncate(c.Request.UserAgent(), 500),
-			ErrorMessage: truncate(c.GetString(resp.ContextKeyErrMsg), 500),
+			UserAgent:    strx.TruncateUTF8(c.Request.UserAgent(), 500),
+			ErrorMessage: strx.TruncateUTF8(c.GetString(resp.ContextKeyErrMsg), 500),
 			CreatedAt:    time.Now().UTC(),
 		}
-		if len(body) > 0 {
-			s := truncate(maskSecrets(body), maxAuditBody)
+		if bodyTooLarge {
+			s := "[body omitted: exceeds audit capture limit]"
+			log.RequestBody = &s
+		} else if len(preview) > 0 {
+			s := strx.TruncateUTF8(maskSecretsForOp(preview, meta.OperationID), maxAuditBody)
 			log.RequestBody = &s
 		}
-		ctx := ctxkit.WithTenant(context.Background(), id.TenantID)
-		go func() {
-			if err := db.From(ctx).Create(log).Error; err != nil {
-				slog.Warn("write operation log failed", "error", err)
+		if a != nil && a.OperLogs != nil {
+			if !a.OperLogs.Enqueue(id.TenantID, log) {
+				slog.Warn("operation log dropped", "operation", meta.OperationID, "dropped", a.OperLogs.Dropped())
 			}
-		}()
+			return
+		}
+		if !db.Ready() {
+			return
+		}
+		ctx := ctxkit.WithTenant(context.Background(), id.TenantID)
+		if err := db.From(ctx).Create(log).Error; err != nil {
+			slog.Warn("write operation log failed", "error", err)
+		}
 	}
 }
 
-var secretKeys = []string{"password", "oldpassword", "newpassword", "adminpassword", "refreshtoken", "token", "secret"}
+var secretSubstrings = []string{
+	"password",
+	"passwd",
+	"secret",
+	"token",
+	"apikey",
+	"api_key",
+	"privatekey",
+	"private_key",
+	"recoverycode",
+	"recovery_code",
+	"verifycode",
+	"verify_code",
+	"credential",
+}
+
+var codeSensitiveOps = map[string]bool{
+	"enableMyMFA":    true,
+	"disableMyMFA":   true,
+	"verifyMFALogin": true,
+	"register":       true,
+	"resetPassword":  true,
+}
+
+func isSensitiveKey(k string, maskCode bool) bool {
+	lk := strings.ToLower(k)
+	if maskCode && lk == "code" {
+		return true
+	}
+	for _, sub := range secretSubstrings {
+		if strings.Contains(lk, sub) {
+			return true
+		}
+	}
+	return false
+}
 
 func maskSecrets(body []byte) string {
+	return maskSecretsForOp(body, "")
+}
+
+func maskSecretsForOp(body []byte, operationID string) string {
 	var v any
 	if json.Unmarshal(body, &v) != nil {
-		return string(body)
+		// 非 JSON 或格式异常请求体不原样落库，防止未脱敏凭据泄露
+		return "[non-json body omitted]"
 	}
-	maskValue(v)
+	maskValue(v, codeSensitiveOps[operationID])
 	b, _ := json.Marshal(v)
 	return string(b)
 }
 
-func maskValue(v any) {
+func maskValue(v any, maskCode bool) {
 	switch t := v.(type) {
 	case map[string]any:
 		for k, val := range t {
-			lk := strings.ToLower(k)
-			masked := false
-			for _, s := range secretKeys {
-				if lk == s {
-					t[k] = "******"
-					masked = true
-					break
-				}
+			if isSensitiveKey(k, maskCode) {
+				t[k] = "******"
+				continue
 			}
-			if !masked {
-				maskValue(val)
-			}
+			maskValue(val, maskCode)
 		}
 	case []any:
 		for _, it := range t {
-			maskValue(it)
+			maskValue(it, maskCode)
 		}
 	}
-}
-
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n]
 }

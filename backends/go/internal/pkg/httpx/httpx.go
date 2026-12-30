@@ -1,6 +1,9 @@
 package httpx
 
 import (
+	"fmt"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 
 	"rbac/server/internal/pkg/errs"
@@ -96,4 +99,14 @@ func Page[T any](c *gin.Context, p query.PageQuery, items []T, total int64, err 
 		return
 	}
 	resp.PageOf(c, items, total, p.Page, p.PageSize)
+}
+
+// CSV 根据 err 写出 CSV 文件下载或统一失败响应。
+func CSV(c *gin.Context, filename string, data []byte, err error) {
+	if err != nil {
+		resp.Fail(c, err)
+		return
+	}
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+	c.Data(http.StatusOK, "text/csv; charset=utf-8", data)
 }

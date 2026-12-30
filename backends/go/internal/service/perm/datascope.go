@@ -22,7 +22,7 @@ func DataScope(ctx context.Context, deptColumn, ownerColumn string) func(*gorm.D
 		if snap.DataAll {
 			return tx
 		}
-		hasDept := len(snap.DataDeptIDs) > 0
+		hasDept := len(snap.DataDeptIDs) > 0 && deptColumn != ""
 		hasSelf := snap.DataSelf && ownerColumn != ""
 		switch {
 		case hasDept && hasSelf:

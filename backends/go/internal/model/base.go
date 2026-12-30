@@ -46,11 +46,15 @@ type Base struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-func (b *Base) BeforeCreate(*gorm.DB) error {
-	if b.ID == 0 {
-		b.ID = idgen.Next()
+func ensureID(id *types.ID) error {
+	if *id == 0 {
+		*id = idgen.Next()
 	}
 	return nil
+}
+
+func (b *Base) BeforeCreate(*gorm.DB) error {
+	return ensureID(&b.ID)
 }
 
 // SoftDelete 毫秒时间戳软删除，0 表示未删除。

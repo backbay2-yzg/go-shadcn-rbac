@@ -4,22 +4,24 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"strings"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"rbac/server/internal/config"
 	"rbac/server/internal/infra/cache"
 	"rbac/server/internal/infra/db"
 	"rbac/server/internal/model"
+	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
 	"rbac/server/internal/pkg/types"
 )
 
-// FeatureTenant 多租户功能开关名（对应菜单 feature 与契约 x-feature）。
-const FeatureTenant = "tenant"
+const missingTenantSentinel = "\x00__rbac_tenant_missing__"
 
 // Service 租户开关、识别与状态检查。
 type Service struct {
@@ -40,19 +42,16 @@ func (s *Service) DefaultID() types.ID { return types.ID(s.cfg.DefaultTenantID) 
 // IsPlatform 是否为平台租户。
 func (s *Service) IsPlatform(id types.ID) bool { return id == s.DefaultID() }
 
-// FeatureEnabled 功能开关是否开启。空字符串表示不依赖任何开关。
-func (s *Service) FeatureEnabled(feature string) bool {
-	switch feature {
-	case "":
-		return true
-	case FeatureTenant:
-		return s.cfg.Enabled
-	default:
-		return true
-	}
-}
-
 func cacheKey(id types.ID) string { return "tenant:" + id.String() }
+func codeVerKey() string          { return "tenantver:code" }
+
+func (s *Service) codeVersion(ctx context.Context) string {
+	v, ok, _ := s.cache.Get(ctx, codeVerKey())
+	if !ok {
+		return "0"
+	}
+	return v
+}
 
 // Get 按 ID 获取租户（缓存 60 秒）。
 func (s *Service) Get(ctx context.Context, id types.ID) (*model.Tenant, error) {
@@ -75,9 +74,75 @@ func (s *Service) Get(ctx context.Context, id types.ID) (*model.Tenant, error) {
 	return &t, nil
 }
 
-// Invalidate 清除租户缓存（修改租户后调用）。
+// Invalidate 清除指定租户缓存并递增编码版本缓存（创建/修改/删除租户后调用）。
 func (s *Service) Invalidate(ctx context.Context, id types.ID) {
-	_ = s.cache.Del(ctx, cacheKey(id))
+	if id != 0 {
+		_ = s.cache.Del(ctx, cacheKey(id))
+	}
+	s.InvalidateAll(ctx)
+}
+
+// InvalidateAll 使按租户编码查找的缓存版本失效。
+func (s *Service) InvalidateAll(ctx context.Context) {
+	_, _ = s.cache.Incr(ctx, codeVerKey(), 0)
+}
+
+// EffectiveMaxUsers 计算指定租户的有效账号数上限（0 表示不限；平台租户固定不限）。
+func (s *Service) EffectiveMaxUsers(ctx context.Context, tx *gorm.DB, tid types.ID) (int, error) {
+	if s.IsPlatform(tid) {
+		return 0, nil
+	}
+	if tx == nil {
+		tx = db.From(ctx)
+	}
+	var t model.Tenant
+	if err := tx.Select("id", "package_id", "max_users").First(&t, tid).Error; err != nil {
+		return 0, err
+	}
+	limit := t.MaxUsers
+	if limit <= 0 && t.PackageID != 0 {
+		var pkg model.TenantPackage
+		if err := tx.Select("id", "max_users").First(&pkg, t.PackageID).Error; err == nil {
+			limit = pkg.MaxUsers
+		}
+	}
+	if limit <= 0 {
+		return 0, nil
+	}
+	return limit, nil
+}
+
+// CheckAndLockUserQuotaTx 在事务内对 sys_tenant 加 FOR UPDATE 行锁并校验租户账号配额，消除并发超额竞态。
+// 调用方应在耗时的 bcrypt 哈希计算完成后再开启事务调用本方法。
+func (s *Service) CheckAndLockUserQuotaTx(ctx context.Context, tx *gorm.DB, tid types.ID) error {
+	if s.IsPlatform(tid) {
+		return nil
+	}
+	var t model.Tenant
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("id", "package_id", "max_users").
+		First(&t, tid).Error; err != nil {
+		return err
+	}
+	limit := t.MaxUsers
+	if limit <= 0 && t.PackageID != 0 {
+		var pkg model.TenantPackage
+		if err := tx.Select("id", "max_users").First(&pkg, t.PackageID).Error; err == nil {
+			limit = pkg.MaxUsers
+		}
+	}
+	if limit <= 0 {
+		return nil
+	}
+	var cur int64
+	ttx := tx.WithContext(ctxkit.WithTenant(ctx, tid))
+	if err := ttx.Model(&model.User{}).Count(&cur).Error; err != nil {
+		return err
+	}
+	if cur >= int64(limit) {
+		return errs.Biz("当前租户账号数已达上限（%d）", limit)
+	}
+	return nil
 }
 
 // CheckActive 租户可用性检查：停用或过期返回 40301。
@@ -102,19 +167,36 @@ func (s *Service) CheckActive(ctx context.Context, id types.ID) error {
 	return nil
 }
 
-// FindActiveByCode 按编码查找可用租户；找不到或不可用返回 nil。
+// FindActiveByCode 按编码查找可用租户（带 tenantver 版本化缓存，命中后实时重验 Active）；找不到或不可用返回 nil。
 func (s *Service) FindActiveByCode(ctx context.Context, code string) (*model.Tenant, error) {
 	code = strings.ToLower(strings.TrimSpace(code))
 	if code == "" {
 		return nil, nil
 	}
+	ck := fmt.Sprintf("tenantcode:%s:%s", s.codeVersion(ctx), code)
+	if v, ok, _ := s.cache.Get(ctx, ck); ok {
+		if v == missingTenantSentinel {
+			return nil, nil
+		}
+		var t model.Tenant
+		if json.Unmarshal([]byte(v), &t) == nil {
+			if !t.Active(time.Now()) {
+				return nil, nil
+			}
+			return &t, nil
+		}
+	}
 	var t model.Tenant
 	err := db.From(ctx).Where("code = ?", code).First(&t).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
+		_ = s.cache.Set(ctx, ck, missingTenantSentinel, time.Minute)
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	if b, err := json.Marshal(t); err == nil {
+		_ = s.cache.Set(ctx, ck, string(b), time.Minute)
 	}
 	if !t.Active(time.Now()) {
 		return nil, nil

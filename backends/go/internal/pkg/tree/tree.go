@@ -38,3 +38,20 @@ func Build[T any, P Node[T]](items []P) []P {
 	}
 	return roots
 }
+
+// PruneEmptyDirs 递归裁剪无子节点的目录节点（供菜单树与权限选项树复用）。
+func PruneEmptyDirs[T any](nodes []*T, isDir func(*T) bool, getChildren func(*T) []*T, setChildren func(*T, []*T)) []*T {
+	out := make([]*T, 0, len(nodes))
+	for _, n := range nodes {
+		children := getChildren(n)
+		if len(children) > 0 {
+			children = PruneEmptyDirs(children, isDir, getChildren, setChildren)
+			setChildren(n, children)
+		}
+		if isDir(n) && len(children) == 0 {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}

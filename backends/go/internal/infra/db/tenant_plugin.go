@@ -19,9 +19,9 @@ const tenantField = "TenantID"
 // registerTenantCallbacks 对含 TenantID 字段的模型：
 //   - 查询 / 更新 / 删除：自动追加 tenant_id = 当前租户
 //   - 创建：自动填充 tenant_id = 当前租户
+//   - 直接使用 db.Table("...")（Schema == nil 且 Table != ""）且未 SkipTenant 时默认失败关闭（ErrTenantMissing）。
 //
 // 使用 ctxkit.SkipTenant(ctx) 可关闭（仅限平台级跨租户操作）。
-// 注意：必须通过 Model(&X{}) 或结构体指定模型，db.Table("...") 不会触发自动过滤。
 func registerTenantCallbacks(db *gorm.DB) error {
 	cb := db.Callback()
 	if err := cb.Query().Before("gorm:query").Register("tenant:query", tenantWhere); err != nil {
@@ -46,7 +46,20 @@ func tenantFieldOf(tx *gorm.DB) *schema.Field {
 	return tx.Statement.Schema.LookUpField(tenantField)
 }
 
+func checkRawTableBypass(tx *gorm.DB) bool {
+	if tx.Statement.Schema == nil && tx.Statement.Table != "" {
+		if !ctxkit.IsSkipTenant(tx.Statement.Context) {
+			_ = tx.AddError(ErrTenantMissing)
+		}
+		return true
+	}
+	return false
+}
+
 func tenantWhere(tx *gorm.DB) {
+	if checkRawTableBypass(tx) {
+		return
+	}
 	f := tenantFieldOf(tx)
 	if f == nil {
 		return
@@ -66,6 +79,9 @@ func tenantWhere(tx *gorm.DB) {
 }
 
 func tenantFill(tx *gorm.DB) {
+	if checkRawTableBypass(tx) {
+		return
+	}
 	f := tenantFieldOf(tx)
 	if f == nil {
 		return
@@ -84,6 +100,16 @@ func tenantFill(tx *gorm.DB) {
 	case reflect.Slice, reflect.Array:
 		for i := 0; i < rv.Len(); i++ {
 			el := reflect.Indirect(rv.Index(i))
+			if !el.IsValid() {
+				continue
+			}
+			if el.Kind() == reflect.Map {
+				if !setTenantInMap(el, f.DBName, tid) {
+					_ = tx.AddError(ErrTenantMissing)
+					return
+				}
+				continue
+			}
 			if err := f.Set(ctx, el, tid); err != nil {
 				_ = tx.AddError(err)
 				return
@@ -93,5 +119,26 @@ func tenantFill(tx *gorm.DB) {
 		if err := f.Set(ctx, rv, tid); err != nil {
 			_ = tx.AddError(err)
 		}
+	case reflect.Map:
+		if !setTenantInMap(rv, f.DBName, tid) {
+			_ = tx.AddError(ErrTenantMissing)
+		}
 	}
+}
+
+func setTenantInMap(m reflect.Value, col string, tid any) bool {
+	if !m.IsValid() || m.Kind() != reflect.Map || m.IsNil() || m.Type().Key().Kind() != reflect.String {
+		return false
+	}
+	val := reflect.ValueOf(tid)
+	elemType := m.Type().Elem()
+	if val.Type().AssignableTo(elemType) {
+		m.SetMapIndex(reflect.ValueOf(col), val)
+		return true
+	}
+	if elemType.Kind() != reflect.String && val.Type().ConvertibleTo(elemType) {
+		m.SetMapIndex(reflect.ValueOf(col), val.Convert(elemType))
+		return true
+	}
+	return false
 }

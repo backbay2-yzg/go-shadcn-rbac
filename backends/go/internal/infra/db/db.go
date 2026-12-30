@@ -45,14 +45,17 @@ func Open(cfg config.DatabaseConfig) (*gorm.DB, error) {
 	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
 	sqlDB.SetMaxIdleConns(cfg.MaxIdleConns)
 	sqlDB.SetConnMaxLifetime(time.Hour)
+	sqlDB.SetConnMaxIdleTime(10 * time.Minute)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := sqlDB.PingContext(ctx); err != nil {
+		_ = sqlDB.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
 
 	if err := registerTenantCallbacks(gdb); err != nil {
+		_ = sqlDB.Close()
 		return nil, err
 	}
 	global = gdb
@@ -62,6 +65,24 @@ func Open(cfg config.DatabaseConfig) (*gorm.DB, error) {
 
 // SetGlobal 设置全局实例（测试用）。
 func SetGlobal(g *gorm.DB) { global = g }
+
+// Ready 数据库是否已初始化。
+func Ready() bool { return global != nil }
+
+// Close 关闭底层数据库连接池（服务优雅停机时调用）。
+func Close() error {
+	if global == nil {
+		return nil
+	}
+	sqlDB, err := global.DB()
+	if err != nil {
+		return err
+	}
+	return sqlDB.Close()
+}
+
+// Raw 返回底层 *gorm.DB（仅供监控等系统级诊断使用，严禁业务代码绕过 From(ctx)）。
+func Raw() *gorm.DB { return global }
 
 // From 返回绑定了请求上下文的 *gorm.DB。所有数据库访问都应通过它进行，
 // 以便自动租户过滤从 context 读取当前租户。

@@ -34,18 +34,25 @@ func RandomToken(n int) (string, error) {
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-// SHA256Hex 计算 SHA-256（用于存储刷新令牌摘要）。
+// SHA256Hex 计算字符串的 SHA-256 十六进制摘要（用于刷新令牌与能力令牌摘要）。
 func SHA256Hex(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:])
 }
 
+// SHA256BytesHex 计算字节切片的 SHA-256 十六进制摘要（避免大缓冲区转 string 拷贝）。
+func SHA256BytesHex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
 // Claims 访问令牌载荷。只放身份信息，不放权限列表。
 type Claims struct {
-	TenantID  types.ID `json:"tid"`
-	UserID    types.ID `json:"uid"`
-	SessionID types.ID `json:"sid"`
-	Username  string   `json:"usr"`
+	TenantID     types.ID `json:"tid"`
+	UserID       types.ID `json:"uid"`
+	SessionID    types.ID `json:"sid"`
+	Username     string   `json:"usr"`
+	Impersonated bool     `json:"imp,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -89,6 +96,9 @@ func (j *JWT) Parse(token string) (*Claims, error) {
 			return nil, ErrTokenExpired
 		}
 		return nil, err
+	}
+	if c.TenantID <= 0 || c.UserID <= 0 || c.SessionID <= 0 {
+		return nil, errors.New("invalid token claims")
 	}
 	return c, nil
 }

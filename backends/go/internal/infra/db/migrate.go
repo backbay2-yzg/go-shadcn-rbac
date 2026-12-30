@@ -85,12 +85,17 @@ func MigrateUp(cfg config.DatabaseConfig) error {
 }
 
 func ensureMySQLParam(dsn, key, val string) string {
-	if strings.Contains(dsn, key+"=") {
-		return dsn
+	tail := dsn
+	if slash := strings.LastIndex(dsn, "/"); slash >= 0 {
+		tail = dsn[slash+1:]
 	}
-	sep := "?"
-	if strings.Contains(dsn, "?") {
-		sep = "&"
+	if qIdx := strings.Index(tail, "?"); qIdx >= 0 {
+		for _, part := range strings.Split(tail[qIdx+1:], "&") {
+			if k, _, ok := strings.Cut(part, "="); ok && k == key {
+				return dsn
+			}
+		}
+		return dsn + "&" + key + "=" + val
 	}
-	return dsn + sep + key + "=" + val
+	return dsn + "?" + key + "=" + val
 }

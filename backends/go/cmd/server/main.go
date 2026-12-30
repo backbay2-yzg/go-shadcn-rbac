@@ -20,6 +20,7 @@ import (
 	"rbac/server/internal/config"
 	"rbac/server/internal/infra/cache"
 	"rbac/server/internal/infra/db"
+	"rbac/server/internal/module/job"
 	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/validate"
 	"rbac/server/internal/router"
@@ -90,14 +91,20 @@ func serve(cfg *config.Config) error {
 	validate.RegisterCustom()
 
 	a := app.New(cfg, c)
+	bgCtx, bgCancel := context.WithCancel(context.Background())
+	defer bgCancel()
+	waitJobs := job.StartScheduler(bgCtx, a)
+
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,
 		Handler:           router.New(a),
 		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	go func() {
-		slog.Info("server started", "addr", cfg.Server.Addr, "tenantEnabled", cfg.Tenant.Enabled, "db", cfg.Database.Driver)
+		slog.Info("server started", "addr", cfg.Server.Addr, "env", cfg.App.Env, "tenantEnabled", cfg.Tenant.Enabled, "features", a.Features.EnabledList(), "db", cfg.Database.Driver)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("listen failed", "error", err)
 			os.Exit(1)
@@ -108,9 +115,23 @@ func serve(cfg *config.Config) error {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 	slog.Info("shutting down")
+	// 先停止定时任务调度并通知 SSE 长连接退出，避免阻塞 srv.Shutdown
+	bgCancel()
+	if a.SSE != nil {
+		a.SSE.Close()
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(ctx)
+	shutdownErr := srv.Shutdown(ctx)
+	// 等待已触发的定时任务 goroutine 收尾后再排空日志队列与关闭数据库连接
+	waitJobs()
+	if err := a.Close(); err != nil {
+		slog.Warn("app close error", "error", err)
+	}
+	if err := db.Close(); err != nil {
+		slog.Warn("db close error", "error", err)
+	}
+	return shutdownErr
 }
 
 func runMigrate(cfg *config.Config, args []string) error {

@@ -9,12 +9,18 @@ app:
 server:
   addr: ":8080"
   corsOrigins: ["*"]            # 生产环境请改为前端域名
+  # trustedProxies: ["127.0.0.1"] # 反向代理部署时显式配置可信代理 IP/CIDR；默认不信任任何代理防 IP 伪造
 
 tenant:
   enabled: false                # 多租户开关；关闭时所有数据属于默认租户
   defaultTenantId: 1            # 默认租户 / 平台租户
   baseDomain: ""                # 子域名识别的根域名，如 app.example.com（acme.app.example.com -> 租户 acme）
   resolvers: [subdomain, code]  # 登录前识别顺序
+
+# 可选模块功能开关（未声明或未知开关默认关闭；环境变量可用 APP_FEATURES="notice=true,job=false" 覆盖）。
+# 注意：tenant 开关始终以 tenant.enabled 为唯一来源，devtools 仅在 app.env=dev 时可开启。
+features:
+  devtools: false
 
 database:
   driver: postgres              # postgres | mysql
@@ -42,6 +48,15 @@ jwt:
 security:
   loginMaxFailures: 5
   loginLockTime: 15m
+  # encryptionKey: ""           # 建议生产环境独立设置 >=32 字符密钥，避免轮换 jwt.secret 影响历史密文解密
+  allowPrivateOutbound: false   # 出站通知/S3/OAuth 默认拦截内网与回环地址（SSRF 防护）；本地联调 MinIO 可设为 true
+
+storage:
+  # localAllowedRoot: "./uploads" # 可选：限制本地存储配置只能落在该目录内
+
+observability:
+  metricsEnabled: true          # prod 环境需同时配置 metricsToken 才暴露 /metrics
+  metricsToken: ""
 
 log:
   level: info
