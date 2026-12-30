@@ -15,7 +15,18 @@
 
 | 规格文档 | 覆盖范围 |
 | :--- | :--- |
-| [core-rbac.md](./core-rbac.md) | RBAC 基座核心规格：15 张核心表与 9 大接口模块、统一协议与错误码、双令牌认证与会话吊销（`40100`/`40101`/`40102`）、多租户与套餐、功能权限并集∩套餐交集与 5 级 `DataScope`、审计中间件链路、自动化一致性护栏 |
+| [core-rbac.md](./core-rbac.md) | RBAC 基座核心规格：33 张基座表与 18 大接口模块、统一协议与 17 个错误码、双令牌认证与会话吊销（`40100`~`40105`/`40303`）、多租户与套餐（含租户模拟/账号配额）、功能权限并集∩套餐交集与 5 级 `DataScope`、可观测性（服务/缓存监控、API 访问日志、工作台统计）、审计中间件链路、自动化一致性护栏 |
+| [i18n.md](./i18n.md) | 国际化基础设施：`zh-CN`/`en-US` 双语协商、菜单与字典 `i18n_key`、用户 `locale`/`timezone` 偏好与国际电话校验 |
+| [sys-config.md](./sys-config.md) | 运行时动态参数配置：`sys_config` 全局定义与 `sys_tenant_config` 租户覆盖、版本化缓存与 15 项内置参数种子 |
+| [dict.md](./dict.md) | 租户化字典管理：内置系统字典保护、整字典原子克隆覆盖、平台兜底解析与前端租户隔离缓存 |
+| [file-storage.md](./file-storage.md) | 文件中心与租户化 BYOS 存储：`local`/`s3` 驱动、可选 `keyPrefix`、AES-256-GCM 密文、双源历史读取与短时票据/预签名下载 |
+| [notice.md](./notice.md) | 通知公告（可选模块 `notice`）：`sys_notice`/`sys_notice_read`、已读回执与顶栏通知铃铛 |
+| [job.md](./job.md) | 定时任务（可选模块 `job`，平台专属）：处理器白名单注册、Cron 调度、分布式锁与执行日志 |
+| [codegen.md](./codegen.md) | 代码生成引擎（开发态 `devtools`）：纯 Node 22+ 单表/树表全栈代码生成 CLI 与 Web Studio |
+| [message.md](./message.md) | 站内信与 SSE 实时推送（可选模块 `message`）：`sys_message`、权限边界、未读角标与实时事件流 |
+| [notify.md](./notify.md) | 租户化邮件 / 短信通知渠道与自助认证验证码（可选模块 `notify`）：平台兜底继承、云厂商短信签名/模板 ID 与密文配置 |
+| [social.md](./social.md) | 三方登录 / OIDC 与账号绑定（可选模块 `social`）：PKCE + 一次性 `state` 授权登录与个人中心解绑 |
+| [mfa.md](./mfa.md) | 多因素认证 MFA / TOTP（可选模块 `mfa`）：RFC 6238 动态码、一次性恢复码、角色强制策略与管理员重置 |
 
 > 后续每新增一个完整的 L 级业务域（如审批、通知、订单等），应在验收归档前在此新建 `<domain>.md` 并登记到上表。
 

@@ -26,7 +26,7 @@ Copy and adapt the appropriate template below based on the iteration tier (`M` v
   - Error codes (`x-error-codes`): <none or `HHHNN`>
 - **Database (`db/migrations/{postgres,mysql}/`)**:
   - Migration version: `<NNNNNN>_<name>.{up,down}.sql` (or `None`)
-  - `sys_permission` / `sys_tenant_package_permission` IDs: <`4000+` IDs or `None`>
+  - `sys_permission` / `sys_tenant_package_permission` IDs: <`1000..9999` base or `10000+` business IDs, or `None`>
 - **Go Backend (`backends/go/`)**:
   - Packages touched: `internal/model`, `internal/module/<x>`, `internal/router`
   - Tenancy / DataScope / Cache invalidation: <`TenantScoped`, `perm.DataScope`, `Perm.Bump*`>
@@ -80,7 +80,7 @@ Copy and adapt the appropriate template below based on the iteration tier (`M` v
 | **DataScope** | None / `perm.DataScope(ctx, "<tbl>.dept_id", "<tbl>.created_by")` |
 | **Feature Gate** | None / `x-feature: <flag>` |
 | **Permission Prefix** | `<domain>:<entity>:{list,query,create,update,delete}` |
-| **Permission ID Block** | `<4000+ range, e.g., 4000 + 4100..4104>` |
+| **Permission ID Block** | `<10000+ range for business (or 1000..9999 for base), e.g., 10000 + 10100..10104>` |
 | **Standard Package Grant** | Inserted into `sys_tenant_package_permission` (`package_id = 1`): Yes / No (`platform_only`) |
 
 ## 4. Risks & Compatibility
@@ -121,16 +121,16 @@ Copy and adapt the appropriate template below based on the iteration tier (`M` v
   - `created_at` / `updated_at` (`TIMESTAMPTZ` in PG, `DATETIME(3)` in MySQL without `ON UPDATE`)
   - Unique key: `uk_<tbl>_<code>` on `(tenant_id, <code>, deleted_at)`
 
-### Permission Tree & Package Seeds (`4000+`)
+### Permission Tree & Package Seeds (`10000+` business / `1000..9999` base)
 
 | ID | Parent ID | Type | Title | Code | Path | Icon | PlatformOnly | Package `1` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `4000` | `0` | `dir` | `<Domain>` | `""` | `/<domain>` | `<IconName>` | `false` | Yes |
-| `4100` | `4000` | `menu` | `<Entity>` | `<domain>:<entity>:list` | `/<domain>/<entities>` | `<IconName>` | `false` | Yes |
-| `4101` | `4100` | `button` | 查询详情 | `<domain>:<entity>:query` | `""` | `""` | `false` | Yes |
-| `4102` | `4100` | `button` | 新增 | `<domain>:<entity>:create` | `""` | `""` | `false` | Yes |
-| `4103` | `4100` | `button` | 修改 | `<domain>:<entity>:update` | `""` | `""` | `false` | Yes |
-| `4104` | `4100` | `button` | 删除 | `<domain>:<entity>:delete` | `""` | `""` | `false` | Yes |
+| `10000` | `0` | `dir` | `<Domain>` | `""` | `/<domain>` | `<IconName>` | `false` | Yes |
+| `10100` | `10000` | `menu` | `<Entity>` | `<domain>:<entity>:list` | `/<domain>/<entities>` | `<IconName>` | `false` | Yes |
+| `10101` | `10100` | `button` | 查询详情 | `<domain>:<entity>:query` | `""` | `""` | `false` | Yes |
+| `10102` | `10100` | `button` | 新增 | `<domain>:<entity>:create` | `""` | `""` | `false` | Yes |
+| `10103` | `10100` | `button` | 修改 | `<domain>:<entity>:update` | `""` | `""` | `false` | Yes |
+| `10104` | `10100` | `button` | 删除 | `<domain>:<entity>:delete` | `""` | `""` | `false` | Yes |
 
 ## 3. Go Backend Design (`backends/go/`)
 
@@ -161,7 +161,7 @@ Copy and adapt the appropriate template below based on the iteration tier (`M` v
 > Cross-session rule: Check off `[x]` immediately after verifying each phase. When resuming in a new session, start at the first `[ ]` item.
 
 ## Phase 1: Contract & Paired Migrations (`rbac-contract-migration`)
-- [ ] Run `node .agents/skills/rbac-verify/scripts/preflight.mjs` to lock migration version & `4000+` permission IDs
+- [ ] Run `node .agents/skills/rbac-verify/scripts/preflight.mjs` to lock migration version & `10000+` permission IDs (or `1000..9999` if base module)
 - [ ] Update `contracts/openapi.yaml` with paths, schemas, `operationId`, `x-permission`, and error codes
 - [ ] Create `db/migrations/postgres/<NNNNNN>_<name>.{up,down}.sql`
 - [ ] Create `db/migrations/mysql/<NNNNNN>_<name>.{up,down}.sql`
@@ -223,7 +223,7 @@ Copy and adapt the appropriate template below based on the iteration tier (`M` v
 
 ## 3. Permissions, Menus & DataScope
 
-- **Permission ID Range**: `<e.g., 4000 + 4100..4104>` (granted to standard package `1`: Yes/No)
+- **Permission ID Range**: `<e.g., 10000 + 10100..10104>` (granted to standard package `1`: Yes/No)
 - **Menu Route Mapping**: `sys_permission.path = "/<domain>/<entities>"` -> `web/src/routes/_authenticated/<domain>/<entities>.tsx`
 - **Button Codes**: `<domain>:<entity>:query`, `create`, `update`, `delete`
 - **DataScope Rule**: <e.g., Filtered via `perm.DataScope(ctx, "<tbl>.dept_id", "<tbl>.created_by")` on both list and single-record load>

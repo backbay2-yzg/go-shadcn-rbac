@@ -20,7 +20,7 @@ Follow this strict 6-step contract-first pipeline whenever adding a new business
    ```bash
    node .agents/skills/rbac-verify/scripts/preflight.mjs
    ```
-   Note the next 6-digit migration number (e.g., `000003`) and occupied `sys_permission` ID blocks (`1000..3999` are reserved by base RBAC seeds; allocate business modules in `4000+` blocks such as `4000..4099`).
+   Note the next 6-digit migration number (e.g., `000003`) and occupied `sys_permission` ID blocks (`1000..9999` are reserved by base RBAC seeds; allocate derived business modules in `10000+` blocks such as `10000..10099`).
 3. **Lock 5 domain modeling decisions before touching code**:
    - **Tenancy**: Tenant-scoped (`tenant_id` column + `model.TenantScoped`, standard for business data) vs Global (no `tenant_id`, typically `platform_only` or shared config).
    - **Soft Delete & Uniqueness**: Include `deleted_at BIGINT NOT NULL DEFAULT 0` (`model.SoftDelete`); every unique index on a soft-deleted tenant table must include `(tenant_id, <cols>, deleted_at)`.
@@ -47,7 +47,7 @@ Follow [rbac-contract-migration](../rbac-contract-migration/SKILL.md) to create 
 
 Verify before moving to Go code:
 - `BIGINT` Snowflake PKs (never `SERIAL` / `AUTO_INCREMENT`), `TIMESTAMPTZ` (PG) vs `DATETIME(3)` (MySQL, no `ON UPDATE`), `BOOLEAN` (PG) vs `TINYINT(1)` (MySQL), MySQL `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`.
-- Insert `sys_permission` rows (`4000+`) and grant all non-`platform_only` IDs to standard package `1` in `sys_tenant_package_permission`.
+- Insert `sys_permission` rows (`10000+` for derived business modules, or the designated `1000..9999` block for base modules) and grant all non-`platform_only` IDs to standard package `1` in `sys_tenant_package_permission`.
 - `.down.sql` deletes from `sys_role_permission`, `sys_tenant_package_permission`, and `sys_permission`, then `DROP TABLE IF EXISTS`.
 - Quick parity check:
   ```bash

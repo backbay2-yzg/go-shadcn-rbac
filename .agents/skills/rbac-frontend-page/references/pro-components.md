@@ -11,6 +11,8 @@
   Top-of-page heading block with optional subtitle and right-aligned action buttons (wrap create buttons in `<Can perm='...'>`).
 - **`FilterBar`**: `{ children: ReactNode; className?: string }`
   Flex-wrap horizontal toolbar (`gap-2`) for filter `<Input>`, `<Select>`, and Search/Reset `<Button>` controls.
+- **`StatusFilterSelect`**: `{ value: string; onChange: (value: string) => void; className?: string }`
+  Standardized status filter dropdown (`'all'` / `'1'` enabled / `'2'` disabled, default `className = 'w-32'`) for list page `FilterBar`s.
 
 ### 1.2 `@/components/pro/data-table`
 Custom lightweight server-paginated + tree-capable table (**does not use `@tanstack/react-table`**).
@@ -57,12 +59,12 @@ All fields share `BaseProps<T extends FieldValues>`:
 | Component | Extra Props | Behavior & Notes |
 | :--- | :--- | :--- |
 | **`TextField`** | `placeholder?: string; disabled?: boolean; type?: string` | Controlled `<Input>`, defaults `value` to `''`, `type` to `'text'` (supports `'date'`, etc.). |
-| **`NumberField`** | *(none)* | `<Input type='number'>`; empty input coerces to `0`, otherwise `Number(value)`. |
+| **`NumberField`** | `min?: number; max?: number; step?: number \| 'any'` | `<Input type='number'>` (defaults `step='any'`) with local string draft state while typing so clearing or entering decimals does not trigger premature Zod `z.number()` errors. |
 | **`PasswordField`** | `placeholder?: string` | Wraps `@/components/password-input` (`autoComplete='new-password'`). |
 | **`TextareaField`** | `placeholder?: string` | Controlled `<Textarea>`, defaults `value` to `''`. |
 | **`SelectField`** | `options: SelectOption[]; numeric?: boolean; placeholder?: string` | Single-select Radix `<Select>`. Set `numeric` when form field is `number` (converts selected string via `Number(v)`). **Never pass `value: ''` in `options`** (use `'__none__'` sentinel if needed). |
 | **`StatusField`** | `label?: ReactNode` | Preset `<SelectField numeric>` with `[{ label: '启用', value: '1' }, { label: '停用', value: '2' }]`. |
-| **`SwitchField`** | *(none)* | Bordered horizontal card with `label`, optional `description`, and `<Switch>`. |
+| **`SwitchField`** | *(none)* | Bordered horizontal card with `label`, optional `description`, `<Switch>`, and `<FormMessage />`. |
 | **`TreeSelectField`** | `options: TreeOption[]; allowRoot?: string; placeholder?: string` | Wraps `TreeSelect`. Pass `allowRoot='顶级...'` when root `'0'` is selectable. |
 | **`MultiSelectField`** | `options: SelectOption[]` | Wraps `MultiSelect` for `string[]` fields (e.g., `roleIds`). |
 | **`IconField`** | *(none)* | Wraps `IconPicker` for selecting a registered icon name from `@/lib/icons`. |
@@ -79,7 +81,7 @@ All fields share `BaseProps<T extends FieldValues>`:
 
 ### 1.8 `@/components/pro/multi-select`
 - **`MultiSelect`**: `{ options: SelectOption[]; value: string[]; onChange: (v: string[]) => void; placeholder?: string }`
-  `cmdk`-powered searchable multi-select popover displaying removable `<Badge>` chips.
+  `cmdk`-powered searchable multi-select popover displaying removable `<Badge>` chips (passes `value={o.value}` with `keywords={[o.label]}` to preserve search by display label even for duplicate labels).
 - **`type SelectOption`**: `{ label: string; value: string; disabled?: boolean }`.
 
 ### 1.9 `@/components/pro/icon-picker`
@@ -111,8 +113,9 @@ All fields share `BaseProps<T extends FieldValues>`:
 | Import Statement | Signature & Purpose |
 | :--- | :--- |
 | `import { useListQuery } from '@/hooks/use-list-query'` | `useListQuery<F extends object, T>(key: string, fetcher: (q: F & PageParams) => Promise<PageResult<T>>, initialFilters: F, options?: { enabled?: boolean; pageSize?: number })`<br>Manages `[key, filters, page, pageSize]` with `keepPreviousData` (default `pageSize = 20`). Returns `{ data, isLoading, isFetching, refetch, filters, search, pagination }` where `search(nextFilters)` resets `page` to `1`. |
-| `import { useDict } from '@/hooks/use-dict'` | `useDict(typeCode: string): DictOption[]`<br>Fetches `dictApi.getDictOptions(typeCode)` with 5-minute `staleTime` (`queryKey: ['dict', typeCode]`), returning `[]` until loaded. |
+| `import { useDict } from '@/hooks/use-dict'` | `useDict(typeCode: string): DictOption[]`<br>Fetches `dictApi.getDictOptions(typeCode)` scoped by current tenant with 5-minute `staleTime` (`queryKey: ['dict', tenantId, typeCode]`, `enabled: Boolean(typeCode && tenantId)`), returning a stable empty array (`EMPTY_DICT_OPTIONS`) until loaded. |
 | `import { usePermission } from '@/hooks/use-permission'` | `usePermission(): (code: string) => boolean`<br>Subscribes to `useAuthStore((s) => s.me)` for reactive re-renders and returns `hasPerm(code)`. |
+| `import { usePublicConfig, useFeature } from '@/hooks/use-public-config'` | `usePublicConfig()` loads `GET /public/config` (`features`, `tenantEnabled`, branding, locale defaults); `useFeature(flag: string): boolean` checks whether an optional feature flag is enabled. |
 | `import { useIsMobile } from '@/hooks/use-mobile'` | `useIsMobile(): boolean`<br>SSR-safe `useSyncExternalStore` media query check for `< 768px`. |
 | `import useDialogState from '@/hooks/use-dialog-state'` | `useDialogState<T extends string \| boolean>(initialState?: T \| null): readonly [T \| null, (str: T \| null) => void]`<br>**Default export.** Toggles state back to `null` when called with the currently active value. |
 
@@ -123,8 +126,15 @@ All fields share `BaseProps<T extends FieldValues>`:
 - **`@/lib/handle-server-error`**:
   - `handleServerError<T extends FieldValues>(error: unknown, form?: UseFormReturn<T>): void` — maps `ApiError.errors` (`FieldError[]` from `40000` responses) onto `form.setError(fe.field, { type: 'server', message: fe.message })` and triggers `toast.error(error.message)`. Pair with `useMutation({ meta: { silent: true } })`.
 - **`@/lib/format`**:
-  - `formatDateTime(value?: string | null): string` — formats ISO timestamp to local `'yyyy-MM-dd HH:mm:ss'` (or `'-'` when empty).
-  - `formatDate(value?: string | null): string` — formats ISO timestamp to local `'yyyy-MM-dd'` (or `'-'` when empty).
+  - `formatDateTime(value?: string | null, timeZone?: string): string` — formats ISO timestamp to locale & effective timezone (`me.user.timezone` fallback browser timezone, or `'-'` when empty).
+  - `formatDate(value?: string | null, timeZone?: string): string` — formats ISO timestamp to locale & effective timezone date (or `'-'` when empty).
+  - `toDateInputValue(value?: string | null, timeZone?: string): string` — converts ISO timestamp to HTML `<input type="date">` `'yyyy-MM-dd'` aligned with `formatDate`'s effective timezone.
+  - `endOfDayToUTCISO(dateStr?: string | null, timeZone?: string): string | null` — converts `'YYYY-MM-DD'` end-of-day (`23:59:59`) in the effective timezone back to UTC ISO 8601 (round-trips cleanly with `toDateInputValue`).
+  - `formatNumber(value: number): string` — locale-aware `Intl.NumberFormat` formatting.
+  - `formatBytes(bytes: number): string` — human-readable byte size (`B` / `KB` / `MB` / `GB`).
+  - `copyToClipboard(text: string): Promise<boolean>` — copies text and shows localized toast feedback.
+- **`@/lib/download`**:
+  - `isSafeDownloadUrl(url?: string): boolean` (allows safe relative paths `/...` excluding `//` & `/\`, or `http(s)://`), `triggerBlobDownload(blob, filename)`, `triggerUrlDownload(url, filename?)`.
 - **`@/lib/icons`**:
   - `iconRegistry: Record<string, LucideIcon>`, `iconNames: string[]`, `getIcon(name?: string): LucideIcon | undefined`. Add new Lucide icons here before referencing them in `sys_permission.icon`.
 - **`@/lib/tree`**:
@@ -132,7 +142,9 @@ All fields share `BaseProps<T extends FieldValues>`:
 - **`@/lib/utils`**:
   - `cn(...inputs: ClassValue[]): string`, `getPageNumbers(currentPage, totalPages)`, `getDisplayNameInitials(displayName)`, `sleep(ms?)`.
 - **`@/lib/token`**:
-  - `tokenStorage` (`getAccess`, `getRefresh`, `set`, `clear`, `getLastTenant`, `setLastTenant` — uses `localStorage` keys `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`).
+  - `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`, `SESSION_IDENTITY_KEY`, `tokenStorage` (`getAccess`, `getRefresh`, `set`, `clear`, `getSessionIdentity`, `setSessionIdentity`, `clearSessionIdentity`, `getLastTenant`, `setLastTenant` — uses `localStorage` keys `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`, `rbac.sessionIdentity`).
+- **`@/lib/session`**:
+  - `establishSession`, `impersonateSession`, `exitImpersonation`, `startOAuthFlow`, `clearSessionState`, `resetInMemorySessionState`, `sanitizeRedirect`, `buildSignInSearch`.
 - **`@/lib/cookies`**:
   - `getCookie(name)`, `setCookie(name, value, maxAge?)`, `removeCookie(name)`.
 - **`@/api/client`**:

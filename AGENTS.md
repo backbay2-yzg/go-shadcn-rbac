@@ -24,12 +24,12 @@ docs/changes/                 M/L 级迭代计划、设计、任务清单与归�
 
 ## 2. 不可违反的 7 条架构铁律
 
-1. **先改契约，再写代码**：新增或修改接口必须先改 `contracts/openapi.yaml`。非公开接口必须声明 `x-permission`（仅需登录写 `x-permission: ""`）；公开接口声明 `security: []`；受功能开关控制的接口声明 `x-feature`（关闭时返回 `40400`）；无需记录操作日志的写接口声明 `x-audit: false`。
+1. **先改契约，再写代码**：新增或修改接口必须先改 `contracts/openapi.yaml`。非公开接口必须声明 `x-permission`（仅需登录写 `x-permission: ""`）；公开接口声明 `security: []`；受功能开关控制的接口声明 `x-feature`（未知或未开启开关默认关闭并返回 `40400`，`devtools` 仅在 `app.env=dev` 时可开启）；无需记录操作日志的写接口声明 `x-audit: false`。
 2. **统一响应体与错误码**：固定 `{ code, message, data, requestId, errors? }`；`code = 0` 为成功；错误码为 5 位 `HHHNN`（前 3 位等于 HTTP 状态码），新增错误码必须登记在契约 `x-error-codes`。
 3. **ID 与时间**：雪花 ID 一律以 `string` 输出（防 JS 精度丢失）；时间一律 UTC、ISO 8601。
 4. **字段与分页**：JSON 字段统一 `camelCase`；分页参数 `page`、`pageSize`；分页响应 `{ items, total, page, pageSize }`。
 5. **多租户硬隔离**：
-   - 租户表带 `tenant_id`；全局表（`sys_tenant`、`sys_tenant_package*`、`sys_permission`、`sys_dict_*`）不带。
+   - 租户表带 `tenant_id`；全局表（`sys_tenant`、`sys_tenant_package*`、`sys_permission`、`sys_config`、`sys_job`、`sys_job_log`）不带。
    - `tenant.enabled = false` 时所有数据归属默认租户 `1`，业务代码零分支切换。
    - 登录后租户 ID 只取自 JWT，严禁信任前端传入的任何租户标识。
 6. **功能权限与数据范围**：

@@ -9,9 +9,9 @@ Every migration under `db/migrations/postgres/` and `db/migrations/mysql/` must 
 | Construct | PostgreSQL 15+ (`db/migrations/postgres/`) | MySQL 8.0+ (`db/migrations/mysql/`) | Invariant / Trap |
 | :--- | :--- | :--- | :--- |
 | **Primary key (Snowflake)** | `id BIGINT PRIMARY KEY` | `id BIGINT NOT NULL PRIMARY KEY` | App generates Snowflake IDs (`model.Base`). **Never** use `SERIAL`, `BIGSERIAL`, or `AUTO_INCREMENT`. |
-| **Tenant foreign key** | `tenant_id BIGINT NOT NULL` | `tenant_id BIGINT NOT NULL` | Required on all tenant-scoped tables; omitted on global tables (`sys_tenant*`, `sys_permission`, `sys_dict_*`). |
+| **Tenant foreign key** | `tenant_id BIGINT NOT NULL` | `tenant_id BIGINT NOT NULL` | Required on all tenant-scoped tables; omitted on global tables (`sys_tenant`, `sys_tenant_package*`, `sys_permission`, `sys_config`, `sys_job`, `sys_job_log`; note `sys_dict_*` is tenant-scoped since `000026`). |
 | **Short string** | `VARCHAR(64) NOT NULL DEFAULT ''` | `VARCHAR(64) NOT NULL DEFAULT ''` | Prefer `NOT NULL DEFAULT ''` over nullable strings for filterable text fields. |
-| **Long text / payload** | `TEXT NULL` | `TEXT NULL` | MySQL 8.0 forbids literal defaults (`DEFAULT ''`) on `TEXT`, `BLOB`, and `JSON` columns (Error 1101). |
+| **Long text / payload** | `TEXT NULL` | `TEXT NULL` (or `MEDIUMTEXT NULL` if > 64 KB) | MySQL 8.0 forbids literal defaults (`DEFAULT ''`) on `TEXT`, `BLOB`, and `JSON` columns (Error 1101); use `MEDIUMTEXT NULL` when UTF-8 payloads can exceed 65,535 bytes (e.g., `sys_notice.content`, `sys_notify_log.content`). |
 | **JSON column** | `TEXT NULL` (or `JSONB`) | `TEXT NULL` (or `JSON`) | Avoid PG/MySQL-only JSON SQL operators in GORM business queries; serialize in Go if dialect-agnostic querying is needed. |
 | **Status / small enum** | `status SMALLINT NOT NULL DEFAULT 1` | `status SMALLINT NOT NULL DEFAULT 1` | `1` = enabled (`启用`), `2` = disabled (`停用`). |
 | **Boolean (DDL)** | `BOOLEAN NOT NULL DEFAULT FALSE` | `TINYINT(1) NOT NULL DEFAULT 0` | Use `TRUE`/`FALSE` in PG DDL and `1`/`0` in MySQL DDL. |
@@ -53,17 +53,17 @@ CREATE UNIQUE INDEX uk_biz_order_no ON biz_order (tenant_id, order_no, deleted_a
 CREATE INDEX idx_biz_order_dept ON biz_order (tenant_id, dept_id);
 CREATE INDEX idx_biz_order_created ON biz_order (tenant_id, created_at);
 
--- Menu & button permission seeds (business range 4000+)
+-- Menu & button permission seeds (derived business range 10000+)
 INSERT INTO sys_permission (id, parent_id, type, title, code, path, icon, sort, visible, keep_alive, platform_only, feature) VALUES
-(4000, 0,    'dir',    '业务管理', '',                 '/biz',        'Briefcase',    40, TRUE, TRUE, FALSE, ''),
-(4100, 4000, 'menu',   '订单管理', 'biz:order:list',   '/biz/orders', 'ShoppingCart', 1,  TRUE, TRUE, FALSE, ''),
-(4101, 4100, 'button', '订单详情', 'biz:order:query',  '', '', 1, TRUE, TRUE, FALSE, ''),
-(4102, 4100, 'button', '新增订单', 'biz:order:create', '', '', 2, TRUE, TRUE, FALSE, ''),
-(4103, 4100, 'button', '修改订单', 'biz:order:update', '', '', 3, TRUE, TRUE, FALSE, ''),
-(4104, 4100, 'button', '删除订单', 'biz:order:delete', '', '', 4, TRUE, TRUE, FALSE, '');
+(10000, 0,     'dir',    '业务管理', '',                 '/biz',        'Briefcase',    40, TRUE, TRUE, FALSE, ''),
+(10100, 10000, 'menu',   '订单管理', 'biz:order:list',   '/biz/orders', 'ShoppingCart', 1,  TRUE, TRUE, FALSE, ''),
+(10101, 10100, 'button', '订单详情', 'biz:order:query',  '', '', 1, TRUE, TRUE, FALSE, ''),
+(10102, 10100, 'button', '新增订单', 'biz:order:create', '', '', 2, TRUE, TRUE, FALSE, ''),
+(10103, 10100, 'button', '修改订单', 'biz:order:update', '', '', 3, TRUE, TRUE, FALSE, ''),
+(10104, 10100, 'button', '删除订单', 'biz:order:delete', '', '', 4, TRUE, TRUE, FALSE, '');
 
 INSERT INTO sys_tenant_package_permission (package_id, permission_id)
-SELECT 1, id FROM sys_permission WHERE id BETWEEN 4000 AND 4104 AND platform_only = FALSE;
+SELECT 1, id FROM sys_permission WHERE id BETWEEN 10000 AND 10104 AND platform_only = FALSE;
 ```
 
 #### `db/migrations/mysql/000003_add_biz_order.up.sql`
@@ -89,22 +89,22 @@ CREATE TABLE biz_order (
 
 -- DML is identical across PostgreSQL 15+ and MySQL 8.0+
 INSERT INTO sys_permission (id, parent_id, type, title, code, path, icon, sort, visible, keep_alive, platform_only, feature) VALUES
-(4000, 0,    'dir',    '业务管理', '',                 '/biz',        'Briefcase',    40, TRUE, TRUE, FALSE, ''),
-(4100, 4000, 'menu',   '订单管理', 'biz:order:list',   '/biz/orders', 'ShoppingCart', 1,  TRUE, TRUE, FALSE, ''),
-(4101, 4100, 'button', '订单详情', 'biz:order:query',  '', '', 1, TRUE, TRUE, FALSE, ''),
-(4102, 4100, 'button', '新增订单', 'biz:order:create', '', '', 2, TRUE, TRUE, FALSE, ''),
-(4103, 4100, 'button', '修改订单', 'biz:order:update', '', '', 3, TRUE, TRUE, FALSE, ''),
-(4104, 4100, 'button', '删除订单', 'biz:order:delete', '', '', 4, TRUE, TRUE, FALSE, '');
+(10000, 0,     'dir',    '业务管理', '',                 '/biz',        'Briefcase',    40, TRUE, TRUE, FALSE, ''),
+(10100, 10000, 'menu',   '订单管理', 'biz:order:list',   '/biz/orders', 'ShoppingCart', 1,  TRUE, TRUE, FALSE, ''),
+(10101, 10100, 'button', '订单详情', 'biz:order:query',  '', '', 1, TRUE, TRUE, FALSE, ''),
+(10102, 10100, 'button', '新增订单', 'biz:order:create', '', '', 2, TRUE, TRUE, FALSE, ''),
+(10103, 10100, 'button', '修改订单', 'biz:order:update', '', '', 3, TRUE, TRUE, FALSE, ''),
+(10104, 10100, 'button', '删除订单', 'biz:order:delete', '', '', 4, TRUE, TRUE, FALSE, '');
 
 INSERT INTO sys_tenant_package_permission (package_id, permission_id)
-SELECT 1, id FROM sys_permission WHERE id BETWEEN 4000 AND 4104 AND platform_only = FALSE;
+SELECT 1, id FROM sys_permission WHERE id BETWEEN 10000 AND 10104 AND platform_only = FALSE;
 ```
 
 #### `db/migrations/{postgres,mysql}/000003_add_biz_order.down.sql` (Identical in Both Directories)
 ```sql
-DELETE FROM sys_role_permission WHERE permission_id BETWEEN 4000 AND 4104;
-DELETE FROM sys_tenant_package_permission WHERE permission_id BETWEEN 4000 AND 4104;
-DELETE FROM sys_permission WHERE id BETWEEN 4000 AND 4104;
+DELETE FROM sys_role_permission WHERE permission_id BETWEEN 10000 AND 10104;
+DELETE FROM sys_tenant_package_permission WHERE permission_id BETWEEN 10000 AND 10104;
+DELETE FROM sys_permission WHERE id BETWEEN 10000 AND 10104;
 
 DROP TABLE IF EXISTS biz_order;
 ```

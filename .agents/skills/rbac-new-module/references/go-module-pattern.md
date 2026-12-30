@@ -93,6 +93,8 @@ type OptionDTO struct {
 - `code`: Letter start, letters + digits + underscore (`^[a-zA-Z][a-zA-Z0-9_]*$`) — standard for role/business codes.
 - `lowercode`: Lowercase letter start, lowercase letters + digits + underscore (`^[a-z][a-z0-9_]*$`) — standard for dict type codes.
 - `slug`: Lowercase letter start, lowercase letters + digits + hyphen (`^[a-z][a-z0-9-]*$`) — standard for tenant codes / subdomains.
+- `phone`: Loose international phone format (supports E.164, never hardcodes mainland China prefixes); also exported as `validate.IsValidPhone(s)` for service-layer validation (e.g., when DTO tags must stay permissive for masked-echo checks).
+- `locale`: Empty or supported locale (`zh-CN` / `en-US`).
 
 ---
 
@@ -378,15 +380,15 @@ ord := order.NewHandler(a)
 3. `Public`: `Route.Public == true` <-> OpenAPI `security: []`.
 4. `Perm`: Every non-public OpenAPI operation **must** declare `x-permission` (`""` for login-only) matching `Route.Perm`.
 5. `Feature`: `Route.Feature` matches OpenAPI `x-feature` (when disabled in config, middleware returns HTTP `404` / `40400` before `Auth`).
-6. `NoAudit`: For non-`GET` routes, `Route.NoAudit == true` <-> OpenAPI `x-audit: false` (writes are audited by default; `Audit` middleware runs after `Auth` and before `TenantGuard`/`Permission`, masking `password|oldpassword|newpassword|adminpassword|refreshtoken|token|secret`).
+6. `NoAudit`: For non-`GET` routes, `Route.NoAudit == true` <-> OpenAPI `x-audit: false` (writes are audited by default via bounded `App.OperLogs` writer; protected chain runs `Feature -> Auth -> Audit -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> Handler`, masking JSON keys containing `password`, `passwd`, `secret`, `token`, `apikey`, `api_key`, `privatekey`, `private_key`, `recoverycode`, `recovery_code`, `verifycode`, `verify_code`, `credential`, plus `code` on MFA/verification endpoints).
 
 ---
 
-## 6. Critical Traps & Cache Invalidation Reference
+## 6. Critical Traps, Shared Helpers & Cache Invalidation Reference
 
 ### Top Go / GORM Traps
 1. **`Routes(nil)` panic**: `contract_test.go` calls `Routes(nil)`. Never access `a.Cfg`, `a.Cache`, `a.Perm`, or `a.Tenants` inside `NewHandler` or `NewService`.
-2. **`db.Table("...")` bypasses tenant isolation**: `tenant_plugin.go` inspects `tx.Statement.Schema.LookUpField("TenantID")`. Calling `db.Table("biz_order")` leaves `Schema == nil`, skipping `tenant_id = ?` on read/update/delete and skipping `tenant_id` fill on create! Always use `db.From(ctx).Model(&model.Order{})` or pass `&model.Order{}` / `[]model.Order`.
+2. **`db.Table("...")` bypasses schema inspection and fails closed**: `tenant_plugin.go` inspects `tx.Statement.Schema.LookUpField("TenantID")`; any `Schema == nil && Table != ""` query without explicit `ctxkit.SkipTenant(ctx)` returns `db.ErrTenantMissing`. Always use `db.From(ctx).Model(&model.Order{})` or pass `&model.Order{}` / `[]model.Order`.
 3. **Missing tenant in `ctx` (`db.ErrTenantMissing`)**: Querying a `TenantScoped` model in a background goroutine, CLI command, or `Public: true` endpoint without tenant context fails with `db.ErrTenantMissing`. Explicitly set `ctxkit.WithTenant(ctx, tenantID)` or (for platform cross-tenant operations only, with an inline reason comment) `ctxkit.SkipTenant(ctx)`.
 4. **`perm.DataScope` column qualification & `self` fallback**:
    - Always pass table-qualified column names (`"biz_order.dept_id"`, `"biz_order.created_by"`). Note that `sys_user` is the sole exception using `"sys_user.id"` as `ownerColumn`.
@@ -394,18 +396,20 @@ ord := order.NewHandler(a)
    - Apply `scoped(ctx)` on `load(ctx, id)` (`Get`/`Update`/`Delete`) so out-of-scope IDs return `40400`, **but** use unscoped `db.From(ctx).Model(&model.Order{})` in `checkCodeUnique` so tenant-wide unique constraints are checked before DB insert.
 5. **Zero-value updates**: Struct `Updates(&model.Order{Sort: 0, Remark: ""})` ignores zero values in GORM. Always pass `map[string]any` to `.Updates(...)`.
 6. **Nil JSON slices**: Initialize slice fields in DTOs (e.g. `Tags: []string{}`) and list/option returns (`make([]T, len(rows))`) so JSON outputs `[]` rather than `null`.
+7. **Shared cross-module helpers**: Reuse `csvx.Encode` + `httpx.CSV` for CSV exports, `perm.GuardTargetUsers` for target-user privilege guards, `configsvc.PasswordPolicy(ctx)` for password rules, `tenantsvc.CheckAndLockUserQuotaTx(ctx, tx, tid)` for transactional user quota enforcement (after bcrypt), and `session.RevokeTenant(ctx, tenantID, sseHub)` for tenant-wide session revocation.
 
 ### Cache & Session Invalidation Methods
 Call these whenever mutating authorization, department hierarchy, tenant, or account state:
 
 | Mutation Target | Required Call | Signature Note |
 | :--- | :--- | :--- |
-| Role / Role-Perm / Role DataScope / User-Role / User Status / **Dept** (`ancestors` affects `DataDeptIDs`) | `s.app.Perm.BumpCurrent(ctx)` | No return value |
+| Role / Role-Perm / Role DataScope / User-Role / User Status / MFA / **Dept** (`ancestors` affects `DataDeptIDs`) | `s.app.Perm.BumpCurrent(ctx)` | No return value |
 | Changing a specific tenant's `package_id` | `s.app.Perm.BumpTenant(ctx, tenantID)` | No return value |
 | Updating a tenant package's permissions or status | `s.app.Perm.BumpPackage(ctx, packageID)` | Returns `error` |
-| Creating / updating / deleting `sys_permission` | `s.app.Perm.BumpAll(ctx)` | Returns `error` |
-| Updating / deleting `sys_tenant` | `s.app.Tenants.Invalidate(ctx, tenantID)` | No return value |
+| Creating / updating / deleting `sys_permission` | `s.app.Perm.BumpAll(ctx)` | Returns `error` (O(1) `permver:global` bump) |
+| Creating / updating / deleting `sys_tenant` | `s.app.Tenants.Invalidate(ctx, tenantID)` | No return value (also bumps `tenantver:code`) |
 | Disabling / deleting user or resetting / changing password | `s.app.Session.RevokeUser(ctx, userID, exceptSessionID)` | Returns `error` (pass `0` for `exceptSessionID` to revoke all sessions) |
+| Disabling / deleting / expiring a tenant | `s.app.Session.RevokeTenant(ctx, tenantID, sseHub)` | Returns `error` (batch revokes sessions & notifies SSE) |
 
 ---
 

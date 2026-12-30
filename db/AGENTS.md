@@ -14,7 +14,7 @@
 - **通用列约定**：
   - 状态列：`status SMALLINT NOT NULL DEFAULT 1`（`1` 启用 / `2` 停用）。
   - 软删除列：`deleted_at BIGINT NOT NULL DEFAULT 0`（毫秒时间戳，`0` 表示未删除）。
-  - 多租户与数据权限列：租户表必含 `tenant_id BIGINT NOT NULL`；需要接入 `perm.DataScope` 的业务表还须包含 `dept_id BIGINT NOT NULL DEFAULT 0` 与 `created_by BIGINT NOT NULL DEFAULT 0`。全局表（`sys_tenant`、`sys_tenant_package*`、`sys_permission`、`sys_dict_*`）不含 `tenant_id`。
+  - 多租户与数据权限列：租户表必含 `tenant_id BIGINT NOT NULL`；需要接入 `perm.DataScope` 的业务表还须包含 `dept_id BIGINT NOT NULL DEFAULT 0` 与 `created_by BIGINT NOT NULL DEFAULT 0`。全局表（`sys_tenant`、`sys_tenant_package*`、`sys_permission`、`sys_config`、`sys_job`、`sys_job_log`）不含 `tenant_id`。
 - **唯一索引必含 `deleted_at`（租户表必含 `tenant_id`）**：
   - 全局软删表：`(code, deleted_at)`
   - 租户软删表：`(tenant_id, code, deleted_at)`
@@ -34,24 +34,26 @@
 
 ## 4. `sys_permission` 权限种子与回滚规范
 
-1. **ID 号段规划**：
-   - `1000..3999` 为基座保留号段（`1000` 系统管理、`2000` 系统监控、`3000` 租户管理；`000002_seed_data.down.sql` 会清理 `BETWEEN 1000 AND 3999`）。
-   - **新增业务模块必须从 `4000` 起分配**（建议每业务域目录占千位如 `4000`，每个菜单占百位如 `4100`，其下按钮使用 `4101..4199`）。
-2. **严格树层级约束**（前后端共同强制校验）：
+1. **ID 号段规划（千位段 = 目录，百位段 = 菜单，个位 = 按钮）**：
+   - `1000..9999` 为基座保留号段（`1000` 系统管理、`2000` 系统监控、`3000` 租户管理、`4000` 文件中心、`5000` 消息中心、`6000` 开发工具、`7000..9999` 预留；`000002_seed_data.down.sql` 清理初始种子 `BETWEEN 1000 AND 3999`，后续基座迁移各自清理自身插入的号段）。
+   - **派生业务模块必须从 `10000` 起分配**（建议每业务域目录占千位如 `10000`，每个菜单占百位如 `10100`，其下按钮使用 `10101..10199`）。
+2. **严格树层级与功能开关约束**（前后端共同强制校验）：
    - `dir`、`menu`、`link` 的 `parent_id` **只能是 `0` 或某个 `dir` 的 ID**（`menu` 下不能再挂 `menu`）。
    - `button` 的 `parent_id` **只能是某个 `menu` 的 ID**（不能挂在 `0` 或 `dir` 下），且 `code` 必须非空唯一、`path = ''`、`icon = ''`。
    - `menu` 与 `link` 的 `path` 必须非空；`menu.path` 必须与前端 `web/src/routes/_authenticated/` 路由路径严格一致，菜单 `icon` 必须在 `web/src/lib/icons.ts` 已注册。
+   - 可选模块的菜单与按钮必须填写 `feature`（与契约 `x-feature` 一致，未知或未开启开关默认关闭）。
 3. **标准租户套餐同步授权**：
-   - 所有非平台专属权限（`platform_only = FALSE`）插入 `sys_permission` 后，**必须同步插入标准套餐 `package_id = 1`**：
+   - 除显式定位为“企业版按需选配”的基座能力（如 `4200..4203` `files:storage:*` 虽为 `platform_only = FALSE`，但有意不加入默认标准套餐 `package_id = 1`，由平台按企业套餐按需勾选）外，所有新增基座或业务的非平台专属权限（`platform_only = FALSE`）插入 `sys_permission` 后，**必须同步插入标准套餐 `package_id = 1`**：
      ```sql
      INSERT INTO sys_tenant_package_permission (package_id, permission_id)
-     SELECT 1, id FROM sys_permission WHERE id BETWEEN 4000 AND 4199 AND platform_only = FALSE;
+     SELECT 1, id FROM sys_permission WHERE id BETWEEN 10000 AND 10199 AND platform_only = FALSE;
      ```
-   - 否则开启多租户时，普通租户将无法看到该菜单或为角色分配该权限。
+   - 否则开启多租户时，标准套餐下的普通租户将无法看到该菜单或为角色分配该权限。
+   - **已有自定义套餐不会自动获得新权限**：避免租户被动获得未采购的新功能，需由平台管理员按需手工授权（发版说明中须注明）。
 4. **`.down.sql` 三表完整清理**：
    - 数据库不建物理外键，回滚新增权限种子时，`.down.sql` **必须按顺序清理全部 3 张关联表**，防止残留脏关联数据：
      ```sql
-     DELETE FROM sys_role_permission WHERE permission_id BETWEEN 4000 AND 4199;
-     DELETE FROM sys_tenant_package_permission WHERE permission_id BETWEEN 4000 AND 4199;
-     DELETE FROM sys_permission WHERE id BETWEEN 4000 AND 4199;
+     DELETE FROM sys_role_permission WHERE permission_id BETWEEN 10000 AND 10199;
+     DELETE FROM sys_tenant_package_permission WHERE permission_id BETWEEN 10000 AND 10199;
+     DELETE FROM sys_permission WHERE id BETWEEN 10000 AND 10199;
      ```

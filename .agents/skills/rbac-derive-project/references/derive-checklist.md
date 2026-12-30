@@ -29,8 +29,11 @@ Use `<slug>` (e.g., `erp`) for lowercase technical identifiers and `<Brand Name>
 | `web/src/components/layout/app-sidebar.tsx` | Fallback brand `'RBAC Admin'` | Replace fallback string with `'<Brand Name>'` (runtime value comes from `GET /public/config` `appName` when loaded). |
 | `web/src/features/auth/auth-layout.tsx` | Fallback brand `'RBAC Admin'` | Replace fallback string with `'<Brand Name>'`. |
 | `web/src/features/dashboard/index.tsx` | Greeting / copy `'欢迎使用 RBAC 管理系统'` / `'RBAC Admin'` | Replace dashboard welcome copy with new product branding. |
-| `web/src/lib/token.ts` | `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode` | Rename storage keys to `<slug>.accessToken`, `<slug>.refreshToken`, `<slug>.lastTenantCode`. |
-| `web/src/stores/tabs-store.ts` | `rbac.tabs` | Rename persisted multi-tab storage key to `<slug>.tabs`. |
+| `web/src/lib/token.ts` | `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`, `rbac.sessionIdentity` | Rename `localStorage` keys to `<slug>.accessToken`, `<slug>.refreshToken`, `<slug>.lastTenantCode`, `<slug>.sessionIdentity`. |
+| `web/src/stores/tabs-store.ts` | `rbac.tabs` | Rename persisted multi-tab `localStorage` key to `<slug>.tabs`. |
+| `web/src/i18n/index.ts` | `rbac.locale` | Rename persisted locale `localStorage` key to `<slug>.locale`. |
+| `web/src/stores/ui-prefs-store.ts` | `rbac.uiPrefs` | Rename persisted UI preferences / lock-screen `localStorage` key to `<slug>.uiPrefs`. |
+| `web/src/lib/session.ts` | `rbac.impersonate.returnTokens`, `rbac.oauth.redirect`, `rbac.oauth.provider`, `rbac.oauth.mode` | Rename `sessionStorage` keys to `<slug>.impersonate.returnTokens`, `<slug>.oauth.redirect`, `<slug>.oauth.provider`, `<slug>.oauth.mode`. |
 
 ---
 
@@ -39,7 +42,7 @@ Use `<slug>` (e.g., `erp`) for lowercase technical identifiers and `<Brand Name>
 | File / Path | Current Hardcoded Value(s) | Derivation Action |
 | :--- | :--- | :--- |
 | `contracts/openapi.yaml` | `info.title` | Update API specification title to `<Brand Name> API` and run `cd web && pnpm gen:api`. |
-| `db/migrations/{postgres,mysql}/000002_seed_data.up.sql` | Platform tenant `1` (`code='platform'`), standard package `1`, `admin` / `admin123` bcrypt hash, permission IDs `1000..3999` | Update platform tenant display name or initial admin bcrypt hash in **both** `postgres` and `mysql` seeds if required. Keep `1000..3999` IDs intact for base RBAC; start all new business permissions at `4000+`. |
+| `db/migrations/{postgres,mysql}/000002_seed_data.up.sql` | Platform tenant `1` (`code='platform'`), standard package `1`, `admin` / `admin123` bcrypt hash, initial base permission IDs `1000..3204` (`1000..9999` base reserved) | Update platform tenant display name or initial admin bcrypt hash in **both** `postgres` and `mysql` seeds if required. Keep `1000..9999` reserved for base RBAC; start all derived business permissions at `10000+`. |
 | `deploy/docker-compose.yml` & `deploy/docker-compose.mysql.yml` | `POSTGRES_USER/DB: rbac`, `MYSQL_DATABASE/USER: rbac`, `rbac_password`, ports `3000:80` & `8080:8080` | Update database name/user/password placeholders (`<slug>`), host ports if needed, and production `JWT_SECRET`. |
 | `deploy/nginx.conf` | `proxy_pass http://backend:8080;` | Keep `http://backend:8080` unless backend container port changes. |
 | `README.md` | `# RBAC 管理系统基座`, `~/.rbac-dev-pg`, `rbac` / `rbac_test` | Rebrand project title/intro, local embedded PG folder `~/.<slug>-dev-pg`, and example DB names (`<slug>` / `<slug>_test`). |
@@ -71,9 +74,13 @@ Every replacement or parallel backend (`backends/java/`, `backends/python/`, `ba
   - `42900` (`HTTP 429`): Consecutive login failures `>= security.loginMaxFailures` within `loginLockTime`.
   - `40301` (`HTTP 403`): Tenant `status != 1` or `expire_at <= now()` on `POST /auth/refresh` and `TenantGuard` middleware for already-issued tokens (and on login only if default platform tenant `1` itself is inactive).
   - `40302` (`HTTP 403`): User `status != 1`.
+  - `40303` (`HTTP 403`): Password change required (`PasswordGuard`: reset or expired password; exempts whitelisted auth ops and platform impersonation sessions).
+  - `40304` (`HTTP 403`): Role-mandated MFA setup required (`MFAGuard`: active role has `require_mfa = true`, `features.mfa` is enabled, and user has not bound MFA; exempts whitelisted auth/MFA-setup ops and platform impersonation sessions).
   - `40300` (`HTTP 403`): Authenticated user lacks required `x-permission` or attempts privilege escalation (e.g., non-super-admin modifying/assigning a `builtin` role they do not hold).
 - [ ] **Feature Gate & JSON `40400`**:
-  - Any route tagged `x-feature: tenant` (all `/tenant/*` endpoints) returns HTTP `404` + `{ code: 40400, ... }` **before** auth check when `tenant.enabled == false`.
+  - Feature flags are **fail-closed** (unknown or unconfigured flags default to disabled); `tenant` follows `tenant.enabled`; `devtools` is only enabled when `app.env == "dev"` and explicitly turned on.
+  - Any route tagged `x-feature: <flag>` returns HTTP `404` + `{ code: 40400, ... }` **before** auth check when `<flag>` is disabled (or unimplemented via `unsupportedFeatures`).
+  - `GET /public/config` includes `features: string[]` (sorted enabled feature keys, non-null `[]`) alongside `tenantEnabled`.
   - Any unmatched route under the API server returns HTTP `404` + `{ code: 40400, ... }` JSON envelope (never framework default HTML/plain-text 404).
 
 ### C. Auth, Menus, Permissions, Tenancy & Audit Parity
@@ -83,7 +90,7 @@ Every replacement or parallel backend (`backends/java/`, `backends/python/`, `ba
 - [ ] **Tenancy Isolation**:
   - Post-login `tenant_id` comes **exclusively from JWT** (never trust headers/body/query).
   - When `tenant.enabled == false`, login always binds to `defaultTenantId = 1` and all tenant-table queries still filter/fill `tenant_id = 1`.
-  - Global tables (`sys_tenant`, `sys_tenant_package`, `sys_tenant_package_permission`, `sys_permission`, `sys_dict_type`, `sys_dict_data`) have no `tenant_id`; all other `sys_*` and business tenant tables enforce `tenant_id`.
+  - Global tables (`sys_tenant`, `sys_tenant_package`, `sys_tenant_package_permission`, `sys_permission`, `sys_config`, `sys_job`, `sys_job_log`) have no `tenant_id`; all other `sys_*` (including tenant-scoped `sys_dict_type`, `sys_dict_data`, `sys_storage_config`, `sys_notify_*`) and business tenant tables enforce `tenant_id`.
 - [ ] **Effective Permissions & `GET /auth/me`**:
   - Platform tenant (`id == 1`) user with enabled role `super_admin`: `isSuperAdmin: true`, `permissions: ["*"]`, `DataAll: true`.
   - Other users: `effective_permissions = (union of permissions of user's enabled roles) ∩ (visible permissions for tenant)`. Visible permissions exclude `status != 1`, exclude `platform_only == true` for non-platform tenants (`tenant_id != 1`), exclude permissions whose `feature` flag is disabled, and intersect with `sys_tenant_package_permission` for the tenant's active `package_id` (platform tenant `1` is not restricted by package).
@@ -92,8 +99,8 @@ Every replacement or parallel backend (`backends/java/`, `backends/python/`, `ba
 - [ ] **5-Level DataScope**:
   - Multi-role union: if any enabled role has `all` (or user is `super_admin`), no filter; otherwise union allowed department IDs across `dept_and_child` (via `sys_dept.ancestors`), `dept`, and `custom` (`sys_role_dept`), OR `ownerColumn = currentUserId` when any role has `self`. Apply on both list and single-record `Get`/`Update`/`Delete` (returning `40400` when out of scope).
 - [ ] **Audit Middleware & Sensitive Field Masking**:
-  - Log all non-`GET` protected routes unless `x-audit: false` (`login`, `refreshToken`, `logout` have `x-audit: false`; login writes to `sys_login_log` instead).
-  - Run audit recording so `403xx` rejections are also captured in `sys_operation_log`, and mask JSON keys matching `password`, `oldPassword`, `newPassword`, `adminPassword`, `refreshToken`, `token`, `secret` (case-insensitive) to `"******"`.
+  - Log all non-`GET` protected routes unless `x-audit: false` (`login`, `refreshToken`, `logout`, `verifyPassword`, `sendVerifyCode`, `register`, `resetPassword`, `verifyMFALogin`, `setupMyMFA`, `oauthCallback`, `markNoticeRead`, `markAllMessagesRead`, `markMessageRead` have `x-audit: false`; login writes to `sys_login_log` instead).
+  - Run audit recording so `403xx` rejections are also captured in `sys_operation_log`, and mask JSON keys containing `password`, `passwd`, `secret`, `token`, `apikey`, `api_key`, `privatekey`, `private_key`, `recoverycode`, `recovery_code`, `verifycode`, `verify_code`, `credential` (case-insensitive) — plus `code` on MFA/verification endpoints (`enableMyMFA`, `disableMyMFA`, `verifyMFALogin`, `register`, `resetPassword`) — to `"******"`.
 - [ ] **Contract & Integration Suite**:
   - Automated OpenAPI parity test against `contracts/openapi.yaml` passes 100%.
   - Single-tenant and multi-tenant integration tests pass on both PostgreSQL 15+ and MySQL 8.0+.

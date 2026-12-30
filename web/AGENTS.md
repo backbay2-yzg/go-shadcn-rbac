@@ -12,7 +12,7 @@
 ## 2. Pro 组件清单与导入规范（无 Barrel `index.ts`）
 
 `src/components/pro/` 下共 **10 个模块文件（9 个 `.tsx` + `tree-utils.ts`），没有 `pro/index.ts` 桶文件**，必须精确导入到具体文件 `@/components/pro/<file>`：
-- `page-header.tsx`：`PageHeader`、`FilterBar`
+- `page-header.tsx`：`PageHeader`、`FilterBar`、`StatusFilterSelect`
 - `data-table.tsx`：`DataTable`、`TablePagination`、`type Column`、`type PaginationProps`（项目自研表格，通过 `getChildren` 与 `defaultExpandDepth` 原生支持树形表格，**未使用** `@tanstack/react-table`）
 - `dialogs.tsx`：`FormDialog`、`ConfirmButton`
 - `badges.tsx`：`StatusBadge`、`DictBadge`
@@ -25,12 +25,13 @@
 
 ## 3. 自定义 Hooks 与导出方式避坑
 
-`src/hooks/` 下 5 个 Hook 的**默认/具名导出方式不同**，导入时严禁混用：
+`src/hooks/` 下 6 个 Hook 模块的**默认/具名导出方式不同**，导入时严禁混用：
 - **默认导出（`default`）**：`import useDialogState from '@/hooks/use-dialog-state'`
 - **具名导出（named）**：
   - `import { useListQuery } from '@/hooks/use-list-query'`（管理分页与筛选状态）
   - `import { useDict } from '@/hooks/use-dict'`（字典缓存查询）
   - `import { usePermission } from '@/hooks/use-permission'`（权限码判断）
+  - `import { usePublicConfig, useFeature } from '@/hooks/use-public-config'`（公开配置与功能开关判断）
   - `import { useIsMobile } from '@/hooks/use-mobile'`（注意函数名为 `useIsMobile`）
 
 ## 4. 表单、Zod v4、Radix Select 与错误处理
@@ -45,11 +46,11 @@
 ## 5. 路由、403 守卫、多标签页与按钮权限
 
 - **目录分离**：页面实现在 `src/features/<domain>/<module>/`（外层用 `@/components/layout/main` 的 `<Main>` 包裹）；`src/routes/_authenticated/<domain>/<module>.tsx` 只放极简 `createFileRoute` 包装壳。
-- **403 路由守卫与标签页标题陷阱**：
-  - `src/routes/_authenticated/route.tsx` 调用 `useAuthStore.getState().canAccess(location.pathname)`。
-  - 除白名单 `PUBLIC_AUTHED_PATHS`（`'/'`、`'/profile'`）外，**任何新路由若在 `sys_permission` 中没有对应启用且 `type = 'menu'`、`path` 匹配（或匹配父菜单前缀 `menuPath + '/'`）的菜单记录，即使 `super_admin` 访问也会被重定向到 `/403`**，且多标签栏（`tabs-bar.tsx`）无法解析标签标题。
+- **403 路由守卫、受限态门控与标签页标题陷阱**：
+  - `src/routes/_authenticated/route.tsx` 调用 `useAuthStore.getState().canAccess(location.pathname)`，并统一执行 `mustChangePwd`（`40303`）与 `mfaSetupRequired`（`40304`）守卫：任一为 `true` 时非 `/profile` 路径均强制重定向至 `/profile`（同时 `client.ts` 运行时收到 `40303`/`40304` 会触发重载并跳转 `/profile`；`ProfilePage`、`NoticeBell` 与 `<InboxSSEStream />` 均需在受限态门控非白名单请求防弹窗风暴）。
+  - 除白名单 `PUBLIC_AUTHED_PATHS`（`'/'`、`'/profile'`、`'/embed'`）外，**任何新路由若在 `sys_permission` 中没有对应启用且 `type = 'menu'`、`path` 匹配（或匹配父菜单前缀 `menuPath + '/'`）的菜单记录，即使 `super_admin` 访问也会被重定向到 `/403`**，且多标签栏（`tabs-bar.tsx`）无法解析标签标题。
   - 新增或重命名路由文件后，必须运行 `pnpm gen:routes`（或 `pnpm build`）刷新 `src/routeTree.gen.ts`。
-- **按钮权限与菜单图标**：所有写操作/敏感按钮必须用 `<Can perm="domain:res:act">`（`@/components/auth/can`）包裹；新增菜单使用的 Lucide 图标必须在 `src/lib/icons.ts` 的 `iconRegistry` 中注册。
+- **按钮权限、菜单图标、公共工具与双语规范**：所有写操作/敏感按钮必须用 `<Can perm="domain:res:act">`（`@/components/auth/can`）包裹；新增菜单使用的 Lucide 图标必须在 `src/lib/icons.ts` 的 `iconRegistry` 中注册；**所有新页面与文案必须通过 `useTranslation()` 接入 `src/i18n/locales/{zh-CN,en-US}.ts` 双语词典**，菜单/字典展示优先用 `translateMenu` / `translateDict`；日期/数字/文件大小/剪贴板统一走 `@/lib/format`（HTML date input 使用 `toDateInputValue` 与 `endOfDayToUTCISO` 对齐有效时区，文件大小用 `formatBytes`，复制用 `copyToClipboard`）；安全文件下载统一走 `src/lib/download.ts`（内置 `isSafeDownloadUrl` 放行站内相对路径与 `http(s)`）。
 
 ## 6. 严格 ESLint 约束与校验命令
 

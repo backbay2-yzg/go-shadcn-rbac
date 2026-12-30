@@ -10,7 +10,7 @@
  *       duplicate numeric versions, and next 6-digit migration version number (e.g. 000003).
  *   (b) Occupied sys_permission IDs & domain blocks parsed sequentially across both
  *       db/migrations/{postgres,mysql}/*.up.sql (accounting for DELETE & ON CONFLICT/DUPLICATE KEY
- *       upserts and cross-dialect ID parity), plus next suggested 4000+ business block.
+ *       upserts and cross-dialect ID parity), plus next suggested 10000+ business block.
  *   (c) Git working-tree drift between contracts/openapi.yaml and web/src/api/schema.d.ts
  *       (handling metadata-only contract edits where pnpm gen:api touches mtime without diff).
  *   (d) Active unarchived iteration folders in docs/changes/ and unchecked `- [ ]` task counts.
@@ -154,7 +154,7 @@ function checkMigrations(root) {
 }
 
 // ---------------------------------------------------------------------------
-// (b) Occupied sys_permission IDs & next suggested 4000+ block
+// (b) Occupied sys_permission IDs & next suggested 10000+ block (1000..9999 reserved for base)
 // ---------------------------------------------------------------------------
 function splitSqlTopLevelStatements(sql, dialect = 'postgres') {
   const statements = [];
@@ -517,11 +517,11 @@ function checkPermissionIds(root) {
     });
   }
 
-  const bizIds = sortedIds.filter((id) => id >= 4000);
+  const bizIds = sortedIds.filter((id) => id >= 10000);
   const nextHundredBlock =
-    bizIds.length === 0 ? 4000 : (Math.floor(bizIds[bizIds.length - 1] / 100) + 1) * 100;
+    bizIds.length === 0 ? 10000 : (Math.floor(bizIds[bizIds.length - 1] / 100) + 1) * 100;
   const nextThousandBlock =
-    bizIds.length === 0 ? 4000 : (Math.floor(bizIds[bizIds.length - 1] / 1000) + 1) * 1000;
+    bizIds.length === 0 ? 10000 : (Math.floor(bizIds[bizIds.length - 1] / 1000) + 1) * 1000;
 
   return {
     ok: duplicateIds.length === 0 && dialectParityOk,
@@ -536,7 +536,7 @@ function checkPermissionIds(root) {
     nextSuggestedThousandBlock: nextThousandBlock,
     recommendation:
       bizIds.length === 0
-        ? '4000 (use 4000 for first business dir + 4100..4199 for its first menu/buttons, or 4000..4099 for standalone)'
+        ? '10000 (use 10000 for first business dir + 10100..10199 for its first menu/buttons, or 10000..10099 for standalone)'
         : `next hundred block ${nextHundredBlock} (within current domain) or next thousand block ${nextThousandBlock} (new top-level dir)`,
   };
 }
@@ -1022,7 +1022,7 @@ if (jsonMode) {
       console.log(`   - IDs only in mysql   : ${permissions.onlyInMysql.join(', ')}`);
     }
   }
-  console.log(`   - Next 4000+ block: ${permissions.recommendation}`);
+  console.log(`   - Next 10000+ block: ${permissions.recommendation}`);
 
   console.log(
     `3. Contract Sync   : ${contractSync.drifted ? 'DRIFT' : 'OK'} — ${contractSync.reason}`

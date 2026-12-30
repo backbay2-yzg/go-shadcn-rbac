@@ -37,12 +37,14 @@ Work through Section 1 of [derive-checklist.md](./references/derive-checklist.md
 Work through Section 2 of [derive-checklist.md](./references/derive-checklist.md):
 1. Update `web/package.json` (`"name"`), `web/index.html` (`<title>`, meta description), and `web/public/images/favicon*`.
 2. Update fallback brand strings (`'RBAC Admin'`, `'欢迎使用 RBAC 管理系统'`) in `app-sidebar.tsx`, `auth-layout.tsx`, and `dashboard/index.tsx`.
-3. Namespace browser storage keys in `web/src/lib/token.ts` (`<slug>.accessToken`, `<slug>.refreshToken`, `<slug>.lastTenantCode`) and `web/src/stores/tabs-store.ts` (`<slug>.tabs`) so local development on `localhost` never collides across derived projects.
+3. Namespace **all** `rbac.*` browser storage keys so local development on `localhost` never collides across derived projects:
+   - `localStorage`: `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`, `rbac.sessionIdentity` (`web/src/lib/token.ts`), `rbac.tabs` (`web/src/stores/tabs-store.ts`), `rbac.locale` (`web/src/i18n/index.ts`), `rbac.uiPrefs` (`web/src/stores/ui-prefs-store.ts`).
+   - `sessionStorage`: `rbac.impersonate.returnTokens`, `rbac.oauth.redirect`, `rbac.oauth.provider`, `rbac.oauth.mode` (`web/src/lib/session.ts`).
 
 ### Step 4: Update Contract, Seed Data, Deploy & CI
 Work through Section 3 of [derive-checklist.md](./references/derive-checklist.md):
 1. Update `info.title` in `contracts/openapi.yaml`.
-2. Review `db/migrations/{postgres,mysql}/000002_seed_data.up.sql` (platform tenant name, optional fresh admin bcrypt hash). Keep base `sys_permission` IDs `1000..3999` reserved for core RBAC; allocate all new business modules starting at `4000+`.
+2. Review `db/migrations/{postgres,mysql}/000002_seed_data.up.sql` (platform tenant name, optional fresh admin bcrypt hash). Keep base `sys_permission` IDs `1000..9999` reserved for core RBAC; allocate all new derived business modules starting at `10000+`.
 3. Update database credentials/names in `deploy/docker-compose.yml`, `deploy/docker-compose.mysql.yml`, and `.github/workflows/ci.yml`.
 
 ### Step 5: Reset Iteration History & Run Full Verification
@@ -59,16 +61,16 @@ Use Scenario B when adding or replacing the backend with Java (Spring Boot), Pyt
 ### Step 1: Respect Shared Single-Source Assets
 - Place the new implementation in `backends/<lang>/`.
 - **Never duplicate or fork** `contracts/openapi.yaml`, `db/migrations/{postgres,mysql}/`, or `web/`.
-- Point `backends/<lang>/` migration runner (Flyway / Liquibase / Alembic / custom runner or existing SQL files) at `db/migrations/{postgres,mysql}/` or execute those exact numbered `.up.sql` scripts so schema, soft-delete columns (`deleted_at BIGINT`), and `1000..3999` seeds remain identical.
+- Point `backends/<lang>/` migration runner (Flyway / Liquibase / Alembic / custom runner or existing SQL files) at `db/migrations/{postgres,mysql}/` or execute those exact numbered `.up.sql` scripts so schema, soft-delete columns (`deleted_at BIGINT`), and `1000..9999` base seeds remain identical.
 
 ### Step 2: Implement Exact Protocol & Subtle Behavioral Contracts
-Implement all 61 operations in `contracts/openapi.yaml` and verify **every behavioral requirement** in Section 4 of [derive-checklist.md](./references/derive-checklist.md), paying special attention to traps that break `web/` if subtly wrong:
+Implement all 161 operations in `contracts/openapi.yaml` and verify **every behavioral requirement** in Section 4 of [derive-checklist.md](./references/derive-checklist.md), paying special attention to traps that break `web/` if subtly wrong:
 - **Envelope & Serialization**: `{ code, message, data, requestId, errors? }` (`code = 0` on success; 5-digit `HHHNN` matching HTTP status `HHH`), string Snowflake IDs, UTC ISO 8601 timestamps, camelCase JSON, non-null `[]` arrays, `{ items, total, page, pageSize }` pagination.
 - **Frontend Auth Interceptor Contract (`40100` vs `40101` vs `40102`)**:
   - `40101` -> Expired access JWT **only** (`web/src/api/client.ts` intercepts `40101` to trigger silent `POST /api/v1/auth/refresh` and retry).
   - `40100` -> Missing or malformed/invalid token (redirects to login without refresh).
   - `40102` -> Revoked/expired `sys_user_session` or refresh-token hash mismatch/reuse (immediately clears tokens and logs out).
-- **Feature Gate & JSON `40400`**: Disabled `x-feature` routes (e.g. `/tenant/*` when `tenant.enabled=false`) and unknown `/api/*` paths must return HTTP `404` with JSON `{ code: 40400, ... }` envelope (never HTML 404).
+- **Feature Gate & JSON `40400`**: Disabled or unknown `x-feature` routes (fail-closed, e.g. `/tenant/*` when `tenant.enabled=false`, `devtools` outside `app.env=dev`) and unknown `/api/*` paths must return HTTP `404` with JSON `{ code: 40400, ... }` envelope (never HTML 404). `GET /public/config` must return `features: string[]` listing enabled feature keys (sorted, non-null `[]`).
 - **`GET /auth/me` & `GET /auth/menus`**:
   - Platform tenant (`id == 1`) `super_admin` receives `isSuperAdmin: true` and `permissions: ["*"]`; other users receive `enabled_role_perms ∩ tenant_package_perms` filtered by `platformOnly` and active `feature`.
   - `GET /auth/menus` excludes `type == 'button'` and **auto-completes ancestor `dir` nodes** for every authorized child `menu`/`link`.
@@ -77,7 +79,7 @@ Implement all 61 operations in `contracts/openapi.yaml` and verify **every behav
   - Automatic `tenant_id` scoping from JWT only (default tenant `1` when `tenant.enabled=false`), plus 5-level `DataScope` (`all`, `dept_and_child`, `dept`, `self`, `custom`) on both list and single-record queries.
 
 ### Step 3: Build Contract Parity & Integration Suites
-1. Add an automated contract test in `backends/<lang>/` (mirroring `backends/go/internal/router/contract_test.go`) that parses `../../contracts/openapi.yaml` and asserts 1:1 parity across `Method + Path`, `operationId`, public `security: []`, `x-permission`, `x-feature`, and `x-audit`.
+1. Add an automated contract test in `backends/<lang>/` (mirroring `backends/go/internal/router/contract_test.go`) that parses `../../contracts/openapi.yaml` and asserts 1:1 parity across `Method + Path`, `operationId`, public `security: []`, `x-permission`, `x-feature`, and `x-audit`. If the backend intentionally omits optional `x-feature` modules, list them in `unsupportedFeatures` to skip route-registration checks for those operations while still returning HTTP `404` / `40400` at runtime.
 2. Port the end-to-end scenarios from `backends/go/test/integration/api_test.go` (`TestSingleTenant` and `TestMultiTenant`) against `backends/<lang>/`.
 
 ### Step 4: Author `backends/<lang>/AGENTS.md` & Wire Deploy / CI
