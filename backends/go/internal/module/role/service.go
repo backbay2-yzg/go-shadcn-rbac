@@ -13,6 +13,7 @@ import (
 	"rbac/server/internal/pkg/errs"
 	"rbac/server/internal/pkg/query"
 	"rbac/server/internal/pkg/types"
+	"rbac/server/internal/service/perm"
 )
 
 type Service struct{ app *app.App }
@@ -24,7 +25,7 @@ var reservedCodes = map[string]bool{model.RoleSuperAdmin: true, model.RoleTenant
 
 func toDTO(r *model.Role) RoleDTO {
 	return RoleDTO{ID: r.ID, Code: r.Code, Name: r.Name, DataScope: r.DataScope, Sort: r.Sort,
-		Status: r.Status, Builtin: r.Builtin, Remark: r.Remark, CreatedAt: r.CreatedAt}
+		Status: r.Status, Builtin: r.Builtin, RequireMFA: r.RequireMFA, Remark: r.Remark, CreatedAt: r.CreatedAt}
 }
 
 func (s *Service) List(ctx context.Context, q *ListQuery) ([]RoleDTO, int64, error) {
@@ -74,7 +75,7 @@ func (s *Service) Create(ctx context.Context, req *SaveRequest) (types.ID, error
 		return 0, err
 	}
 	r := &model.Role{
-		Code: req.Code, Name: req.Name, Sort: req.Sort, Status: req.Status, Remark: req.Remark,
+		Code: req.Code, Name: req.Name, Sort: req.Sort, Status: req.Status, RequireMFA: req.RequireMFA, Remark: req.Remark,
 		DataScope: model.DataScopeSelf, CreatedBy: ctxkit.UserID(ctx),
 	}
 	if err := db.From(ctx).Create(r).Error; err != nil {
@@ -88,21 +89,41 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *SaveRequest) err
 	if err != nil {
 		return err
 	}
+	snap := perm.SnapshotFrom(ctx)
+	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() && snap.HasRole(r.Code) {
+		return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
+	}
+	if snap != nil && !snap.SuperAdmin && r.RequireMFA && !req.RequireMFA && snap.HasRole(r.Code) {
+		return errs.ErrForbidden.WithMsg("不能关闭自己所属角色的强制 MFA 要求")
+	}
 	if r.Builtin {
+		if err := s.guardRoleAssign(ctx, r); err != nil {
+			return err
+		}
 		if req.Code != r.Code {
 			return errs.Biz("内置角色不能修改编码")
 		}
 		if req.Status != model.StatusEnabled {
 			return errs.Biz("内置角色不能停用")
 		}
-	} else if reservedCodes[req.Code] {
-		return errs.Validation(errs.FieldError{Field: "code", Message: "该编码为系统保留"})
+	} else {
+		if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
+			if err := perm.CanAssignRole(ctx, r); err != nil {
+				if errors.Is(err, errs.ErrForbidden) {
+					return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
+				}
+				return err
+			}
+		}
+		if reservedCodes[req.Code] {
+			return errs.Validation(errs.FieldError{Field: "code", Message: "该编码为系统保留"})
+		}
 	}
 	if err := s.checkCodeUnique(ctx, req.Code, id); err != nil {
 		return err
 	}
 	if err := db.From(ctx).Model(&model.Role{}).Where("id = ?", id).Updates(map[string]any{
-		"code": req.Code, "name": req.Name, "sort": req.Sort, "status": req.Status, "remark": req.Remark,
+		"code": req.Code, "name": req.Name, "sort": req.Sort, "status": req.Status, "require_mfa": req.RequireMFA, "remark": req.Remark,
 	}).Error; err != nil {
 		return err
 	}
@@ -117,6 +138,18 @@ func (s *Service) Delete(ctx context.Context, id types.ID) error {
 	}
 	if r.Builtin {
 		return errs.Biz("内置角色不能删除")
+	}
+	snap := perm.SnapshotFrom(ctx)
+	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
+		if snap.HasRole(r.Code) {
+			return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
+		}
+		if err := perm.CanAssignRole(ctx, r); err != nil {
+			if errors.Is(err, errs.ErrForbidden) {
+				return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
+			}
+			return err
+		}
 	}
 	var n int64
 	if err := db.From(ctx).Model(&model.UserRole{}).Where("role_id = ?", id).Count(&n).Error; err != nil {
@@ -150,7 +183,7 @@ func (s *Service) GetPermissions(ctx context.Context, id types.ID) ([]types.ID, 
 	return ids, err
 }
 
-// UpdatePermissions 分配权限；权限必须在当前租户可见范围（套餐）内。
+// UpdatePermissions 分配权限；权限必须在当前租户可见范围（套餐）及操作者自身权限子集内。
 func (s *Service) UpdatePermissions(ctx context.Context, id types.ID, permIDs []types.ID) error {
 	r, err := s.load(ctx, id)
 	if err != nil {
@@ -158,6 +191,21 @@ func (s *Service) UpdatePermissions(ctx context.Context, id types.ID, permIDs []
 	}
 	if reservedCodes[r.Code] {
 		return errs.Biz("管理员角色自动拥有全部权限，无需分配")
+	}
+	if err := s.guardRoleAssign(ctx, r); err != nil {
+		return err
+	}
+	snap := perm.SnapshotFrom(ctx)
+	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
+		if snap.HasRole(r.Code) {
+			return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
+		}
+		if err := perm.CanAssignRole(ctx, r); err != nil {
+			if errors.Is(err, errs.ErrForbidden) {
+				return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
+			}
+			return err
+		}
 	}
 	permIDs = types.Unique(permIDs)
 	visible, err := s.app.Perm.VisiblePermissions(ctx, ctxkit.MustTenantID(ctx))
@@ -172,6 +220,9 @@ func (s *Service) UpdatePermissions(ctx context.Context, id types.ID, permIDs []
 		if _, ok := allowed[pid]; !ok {
 			return errs.Validation(errs.FieldError{Field: "permissionIds", Message: "包含不可分配的权限：" + pid.String()})
 		}
+	}
+	if err := perm.CheckPermIDsSubset(snap, permIDs); err != nil {
+		return err
 	}
 	err = db.Tx(ctx, func(tx *gorm.DB) error {
 		if err := tx.Where("role_id = ?", id).Delete(&model.RolePermission{}).Error; err != nil {
@@ -212,8 +263,23 @@ func (s *Service) UpdateDataScope(ctx context.Context, id types.ID, req *DataSco
 	if err != nil {
 		return err
 	}
-	if r.Code == model.RoleSuperAdmin {
-		return errs.Biz("超级管理员的数据权限固定为全部")
+	if reservedCodes[r.Code] {
+		return errs.Biz("内置管理员角色的数据权限固定为全部")
+	}
+	if err := s.guardRoleAssign(ctx, r); err != nil {
+		return err
+	}
+	snap := perm.SnapshotFrom(ctx)
+	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
+		if snap.HasRole(r.Code) {
+			return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
+		}
+		if err := perm.CanAssignRole(ctx, r); err != nil {
+			if errors.Is(err, errs.ErrForbidden) {
+				return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
+			}
+			return err
+		}
 	}
 	deptIDs := types.Unique(req.DeptIDs)
 	if req.DataScope != model.DataScopeCustom {
@@ -227,6 +293,9 @@ func (s *Service) UpdateDataScope(ctx context.Context, id types.ID, req *DataSco
 		if int(n) != len(deptIDs) {
 			return errs.Validation(errs.FieldError{Field: "deptIds", Message: "包含不存在的部门"})
 		}
+	}
+	if err := perm.CheckDataScopeSubset(ctx, snap, req.DataScope, deptIDs); err != nil {
+		return err
 	}
 	err = db.Tx(ctx, func(tx *gorm.DB) error {
 		if err := tx.Model(&model.Role{}).Where("id = ?", id).Update("data_scope", req.DataScope).Error; err != nil {

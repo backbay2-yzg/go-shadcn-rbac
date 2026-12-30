@@ -3,6 +3,8 @@ package permission
 import (
 	"context"
 	"errors"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -30,6 +32,7 @@ type SaveRequest struct {
 	ParentID     types.ID `json:"parentId"`
 	Type         string   `json:"type" binding:"required,oneof=dir menu button link"`
 	Title        string   `json:"title" binding:"required,max=64"`
+	I18nKey      string   `json:"i18nKey" binding:"max=128"`
 	Code         string   `json:"code" binding:"max=128"`
 	Path         string   `json:"path" binding:"max=255"`
 	Icon         string   `json:"icon" binding:"max=64"`
@@ -46,6 +49,7 @@ type PermissionDTO struct {
 	ParentID     types.ID         `json:"parentId"`
 	Type         string           `json:"type"`
 	Title        string           `json:"title"`
+	I18nKey      string           `json:"i18nKey"`
 	Code         string           `json:"code"`
 	Path         string           `json:"path"`
 	Icon         string           `json:"icon"`
@@ -66,7 +70,7 @@ func (p *PermissionDTO) AddChild(c *PermissionDTO) { p.Children = append(p.Child
 
 func toDTO(p *model.Permission) *PermissionDTO {
 	return &PermissionDTO{
-		ID: p.ID, ParentID: p.ParentID, Type: p.Type, Title: p.Title, Code: p.Code, Path: p.Path, Icon: p.Icon,
+		ID: p.ID, ParentID: p.ParentID, Type: p.Type, Title: p.Title, I18nKey: p.I18nKey, Code: p.Code, Path: p.Path, Icon: p.Icon,
 		Sort: p.Sort, Visible: p.Visible, KeepAlive: p.KeepAlive, PlatformOnly: p.PlatformOnly, Feature: p.Feature,
 		Status: p.Status, CreatedAt: p.CreatedAt, Children: []*PermissionDTO{},
 	}
@@ -87,7 +91,17 @@ type Service struct{ app *app.App }
 
 func NewService(a *app.App) *Service { return &Service{app: a} }
 
+func (s *Service) requirePlatform(ctx context.Context) error {
+	if !s.app.Tenants.IsPlatform(ctxkit.MustTenantID(ctx)) {
+		return errs.ErrForbidden
+	}
+	return nil
+}
+
 func (s *Service) List(ctx context.Context, q *ListQuery) ([]*PermissionDTO, error) {
+	if err := s.requirePlatform(ctx); err != nil {
+		return nil, err
+	}
 	var perms []model.Permission
 	if err := db.From(ctx).Scopes(query.Like(q.Keyword, "title", "code", "path"), query.Eq("status", q.Status)).
 		Order("sort, id").Find(&perms).Error; err != nil {
@@ -96,16 +110,24 @@ func (s *Service) List(ctx context.Context, q *ListQuery) ([]*PermissionDTO, err
 	return toTree(perms), nil
 }
 
-// Options 当前租户可分配的权限树（受套餐限制）。
+// Options 当前租户可分配的权限树（受套餐限制，递归裁剪无子项的空目录）。
 func (s *Service) Options(ctx context.Context) ([]*PermissionDTO, error) {
 	perms, err := s.app.Perm.VisiblePermissions(ctx, ctxkit.MustTenantID(ctx))
 	if err != nil {
 		return nil, err
 	}
-	return toTree(perms), nil
+	return tree.PruneEmptyDirs(
+		toTree(perms),
+		func(n *PermissionDTO) bool { return n.Type == model.PermDir },
+		func(n *PermissionDTO) []*PermissionDTO { return n.Children },
+		func(n *PermissionDTO, c []*PermissionDTO) { n.Children = c },
+	), nil
 }
 
 func (s *Service) Create(ctx context.Context, req *SaveRequest) (types.ID, error) {
+	if err := s.requirePlatform(ctx); err != nil {
+		return 0, err
+	}
 	if err := s.validate(ctx, 0, req); err != nil {
 		return 0, err
 	}
@@ -114,11 +136,16 @@ func (s *Service) Create(ctx context.Context, req *SaveRequest) (types.ID, error
 	if err := db.From(ctx).Create(p).Error; err != nil {
 		return 0, err
 	}
-	_ = s.app.Perm.BumpAll(ctx)
+	if err := s.app.Perm.BumpAll(ctx); err != nil {
+		return p.ID, err
+	}
 	return p.ID, nil
 }
 
 func (s *Service) Update(ctx context.Context, id types.ID, req *SaveRequest) error {
+	if err := s.requirePlatform(ctx); err != nil {
+		return err
+	}
 	var p model.Permission
 	if err := db.From(ctx).First(&p, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -129,19 +156,53 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *SaveRequest) err
 	if err := s.validate(ctx, id, req); err != nil {
 		return err
 	}
+	if p.Type != req.Type {
+		if err := s.validateChildrenForType(ctx, id, req.Type); err != nil {
+			return err
+		}
+	}
 	apply(&p, req)
 	if err := db.From(ctx).Model(&model.Permission{}).Where("id = ?", id).Updates(map[string]any{
-		"parent_id": p.ParentID, "type": p.Type, "title": p.Title, "code": p.Code, "path": p.Path,
+		"parent_id": p.ParentID, "type": p.Type, "title": p.Title, "i18n_key": p.I18nKey, "code": p.Code, "path": p.Path,
 		"icon": p.Icon, "sort": p.Sort, "visible": p.Visible, "keep_alive": p.KeepAlive,
 		"platform_only": p.PlatformOnly, "feature": p.Feature, "status": p.Status,
 	}).Error; err != nil {
 		return err
 	}
-	_ = s.app.Perm.BumpAll(ctx)
+	return s.app.Perm.BumpAll(ctx)
+}
+
+func (s *Service) validateChildrenForType(ctx context.Context, id types.ID, newType string) error {
+	var childTypes []string
+	if err := db.From(ctx).Model(&model.Permission{}).Where("parent_id = ?", id).Pluck("type", &childTypes).Error; err != nil {
+		return err
+	}
+	if len(childTypes) == 0 {
+		return nil
+	}
+	switch newType {
+	case model.PermButton, model.PermLink:
+		return errs.Validation(errs.FieldError{Field: "type", Message: "存在子节点，不能修改为按钮或外链"})
+	case model.PermMenu:
+		for _, ct := range childTypes {
+			if ct != model.PermButton {
+				return errs.Validation(errs.FieldError{Field: "type", Message: "存在非按钮类型的子节点，不能修改为菜单"})
+			}
+		}
+	case model.PermDir:
+		for _, ct := range childTypes {
+			if ct == model.PermButton {
+				return errs.Validation(errs.FieldError{Field: "type", Message: "存在按钮子节点，不能修改为目录"})
+			}
+		}
+	}
 	return nil
 }
 
 func (s *Service) Delete(ctx context.Context, id types.ID) error {
+	if err := s.requirePlatform(ctx); err != nil {
+		return err
+	}
 	var n int64
 	if err := db.From(ctx).Model(&model.Permission{}).Where("parent_id = ?", id).Count(&n).Error; err != nil {
 		return err
@@ -166,12 +227,11 @@ func (s *Service) Delete(ctx context.Context, id types.ID) error {
 	if err != nil {
 		return err
 	}
-	_ = s.app.Perm.BumpAll(ctx)
-	return nil
+	return s.app.Perm.BumpAll(ctx)
 }
 
 func apply(p *model.Permission, r *SaveRequest) {
-	p.ParentID, p.Type, p.Title, p.Code, p.Path, p.Icon = r.ParentID, r.Type, r.Title, r.Code, r.Path, r.Icon
+	p.ParentID, p.Type, p.Title, p.I18nKey, p.Code, p.Path, p.Icon = r.ParentID, r.Type, r.Title, r.I18nKey, r.Code, r.Path, r.Icon
 	p.Sort, p.PlatformOnly, p.Feature, p.Status = r.Sort, r.PlatformOnly, r.Feature, r.Status
 	p.Visible = r.Visible == nil || *r.Visible
 	p.KeepAlive = r.KeepAlive == nil || *r.KeepAlive
@@ -180,12 +240,28 @@ func apply(p *model.Permission, r *SaveRequest) {
 	}
 }
 
+func isValidLinkPath(raw string) bool {
+	p := strings.TrimSpace(raw)
+	if len(p) >= 7 && strings.EqualFold(p[:7], "iframe:") {
+		p = strings.TrimSpace(p[7:])
+	}
+	u, err := url.Parse(p)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
 // validate 层级规则：dir/menu/link 的父级为根或目录；button 的父级为菜单。
 func (s *Service) validate(ctx context.Context, id types.ID, r *SaveRequest) error {
 	switch r.Type {
-	case model.PermMenu, model.PermLink:
-		if r.Path == "" {
+	case model.PermMenu:
+		if strings.TrimSpace(r.Path) == "" {
 			return errs.Validation(errs.FieldError{Field: "path", Message: "菜单与外链必须填写路径"})
+		}
+	case model.PermLink:
+		if strings.TrimSpace(r.Path) == "" {
+			return errs.Validation(errs.FieldError{Field: "path", Message: "菜单与外链必须填写路径"})
+		}
+		if !isValidLinkPath(r.Path) {
+			return errs.Validation(errs.FieldError{Field: "path", Message: "外链路径必须以 http://、https:// 或 iframe:http(s):// 开头"})
 		}
 	case model.PermButton:
 		if r.Code == "" {

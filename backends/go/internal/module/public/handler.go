@@ -4,37 +4,38 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"rbac/server/internal/app"
-	"rbac/server/internal/pkg/resp"
+	"rbac/server/internal/pkg/httpx"
 )
 
-type Handler struct{ app *app.App }
+type Handler struct{ svc *Service }
 
-func NewHandler(a *app.App) *Handler { return &Handler{app: a} }
+func NewHandler(a *app.App) *Handler { return &Handler{svc: NewService(a)} }
 
 // Health GET /health
-func (h *Handler) Health(c *gin.Context) { resp.OK(c, nil) }
+func (h *Handler) Health(c *gin.Context) { httpx.Done(c, nil) }
 
-type publicConfig struct {
-	AppName       string `json:"appName"`
-	Version       string `json:"version"`
-	TenantEnabled bool   `json:"tenantEnabled"`
-}
-
-// Config GET /public/config
+// Config GET /public/config?host=&code=
 func (h *Handler) Config(c *gin.Context) {
-	resp.OK(c, publicConfig{
-		AppName:       h.app.Cfg.App.Name,
-		Version:       h.app.Cfg.App.Version,
-		TenantEnabled: h.app.Tenants.Enabled(),
-	})
+	q, ok := httpx.Query[ConfigQuery](c)
+	if !ok {
+		return
+	}
+	out := h.svc.Config(c.Request.Context(), q.Host, q.Code, c.GetHeader("Authorization"))
+	httpx.Data(c, out, nil)
 }
 
 // ResolveTenant GET /public/tenant/resolve?host=&code=
 func (h *Handler) ResolveTenant(c *gin.Context) {
-	r, err := h.app.Tenants.Resolve(c.Request.Context(), c.Query("host"), c.Query("code"))
-	if err != nil {
-		resp.Fail(c, err)
+	q, ok := httpx.Query[ResolveTenantQuery](c)
+	if !ok {
 		return
 	}
-	resp.OK(c, r)
+	r, err := h.svc.ResolveTenant(c.Request.Context(), q.Host, q.Code)
+	httpx.Data(c, r, err)
+}
+
+// Captcha GET /public/captcha
+func (h *Handler) Captcha(c *gin.Context) {
+	ch, err := h.svc.Captcha(c.Request.Context())
+	httpx.Data(c, ch, err)
 }

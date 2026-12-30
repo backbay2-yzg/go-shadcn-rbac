@@ -14,15 +14,16 @@ type ListQuery struct {
 }
 
 type SaveRequest struct {
-	Code   string `json:"code" binding:"required,min=2,max=64,code"`
-	Name   string `json:"name" binding:"required,max=64"`
-	Sort   int    `json:"sort"`
-	Status int16  `json:"status" binding:"required,oneof=1 2"`
-	Remark string `json:"remark" binding:"max=255"`
+	Code       string `json:"code" binding:"required,min=2,max=64,code"`
+	Name       string `json:"name" binding:"required,max=64"`
+	Sort       int    `json:"sort"`
+	Status     int16  `json:"status" binding:"required,oneof=1 2"`
+	RequireMFA bool   `json:"requireMfa"`
+	Remark     string `json:"remark" binding:"max=255"`
 }
 
 type PermissionsRequest struct {
-	PermissionIDs []types.ID `json:"permissionIds" binding:"required"`
+	PermissionIDs []types.ID `json:"permissionIds" binding:"required,max=2000"`
 }
 
 type DataScopeDTO struct {
@@ -31,15 +32,16 @@ type DataScopeDTO struct {
 }
 
 type RoleDTO struct {
-	ID        types.ID  `json:"id"`
-	Code      string    `json:"code"`
-	Name      string    `json:"name"`
-	DataScope string    `json:"dataScope"`
-	Sort      int       `json:"sort"`
-	Status    int16     `json:"status"`
-	Builtin   bool      `json:"builtin"`
-	Remark    string    `json:"remark"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID         types.ID  `json:"id"`
+	Code       string    `json:"code"`
+	Name       string    `json:"name"`
+	DataScope  string    `json:"dataScope"`
+	Sort       int       `json:"sort"`
+	Status     int16     `json:"status"`
+	Builtin    bool      `json:"builtin"`
+	RequireMFA bool      `json:"requireMfa"`
+	Remark     string    `json:"remark"`
+	CreatedAt  time.Time `json:"createdAt"`
 }
 
 type OptionDTO struct {

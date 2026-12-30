@@ -58,6 +58,15 @@ func (h *Handler) Delete(c *gin.Context) {
 	httpx.Done(c, h.svc.Delete(c.Request.Context(), id))
 }
 
+func (h *Handler) Impersonate(c *gin.Context) {
+	id, ok := httpx.ID(c)
+	if !ok {
+		return
+	}
+	out, err := h.svc.Impersonate(c.Request.Context(), id, c.ClientIP(), c.Request.UserAgent())
+	httpx.Data(c, out, err)
+}
+
 func (h *Handler) ListPackages(c *gin.Context) {
 	q, ok := httpx.PageQuery[PackageListQuery](c)
 	if !ok {

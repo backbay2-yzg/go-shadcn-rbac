@@ -32,7 +32,7 @@ type SaveRequest struct {
 	Name     string   `json:"name" binding:"required,max=64"`
 	Sort     int      `json:"sort"`
 	Leader   string   `json:"leader" binding:"max=64"`
-	Phone    string   `json:"phone" binding:"max=32"`
+	Phone    string   `json:"phone" binding:"omitempty,phone,max=32"`
 	Email    string   `json:"email" binding:"omitempty,email,max=128"`
 	Status   int16    `json:"status" binding:"required,oneof=1 2"`
 }
@@ -79,12 +79,38 @@ func (s *Service) List(ctx context.Context, q *ListQuery) ([]*DeptDTO, error) {
 	return toTree(depts), nil
 }
 
+func hasActiveDeptAncestorChain(d model.Dept, byID map[types.ID]model.Dept) bool {
+	seen := map[types.ID]struct{}{d.ID: {}}
+	for cur := d.ParentID; cur != 0; {
+		if _, dup := seen[cur]; dup {
+			return false
+		}
+		seen[cur] = struct{}{}
+		parent, ok := byID[cur]
+		if !ok {
+			return false
+		}
+		cur = parent.ParentID
+	}
+	return true
+}
+
 func (s *Service) Options(ctx context.Context) ([]*DeptDTO, error) {
 	var depts []model.Dept
 	if err := db.From(ctx).Where("status = ?", model.StatusEnabled).Order("sort, id").Find(&depts).Error; err != nil {
 		return nil, err
 	}
-	return toTree(depts), nil
+	byID := make(map[types.ID]model.Dept, len(depts))
+	for _, d := range depts {
+		byID[d.ID] = d
+	}
+	eligible := make([]model.Dept, 0, len(depts))
+	for _, d := range depts {
+		if hasActiveDeptAncestorChain(d, byID) {
+			eligible = append(eligible, d)
+		}
+	}
+	return toTree(eligible), nil
 }
 
 func (s *Service) Create(ctx context.Context, req *SaveRequest) (types.ID, error) {
