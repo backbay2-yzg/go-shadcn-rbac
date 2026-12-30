@@ -53,10 +53,10 @@ jobs:
               || 'root:rbac_password@tcp(127.0.0.1:3306)/rbac_test?charset=utf8mb4&parseTime=true&loc=UTC' }}
         run: |
           go vet ./...
-          go test -v -count=1 ./...
+          go test -race -v -count=1 ./...
 
   web-build:
-    name: Web (Contract Types + Build + Lint)
+    name: Web & Codegen (Preflight + Codegen + Build + Lint + Format + Test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +70,9 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - name: Preflight (migration pairing, permission IDs, contract drift)
         run: node .agents/skills/rbac-verify/scripts/preflight.mjs --strict
-      - name: Install, Generate API Types, Build & Lint
+      - name: Codegen Unit Tests
+        run: node --test tools/codegen/*.test.mjs
+      - name: Install, Generate API Types, Build, Lint, Format & Test
         working-directory: web
         run: |
           pnpm install --frozen-lockfile
@@ -78,3 +80,6 @@ jobs:
           git diff --exit-code -- src/api/schema.d.ts || (echo "::error::src/api/schema.d.ts is stale; run 'pnpm gen:api' and commit it" && exit 1)
           pnpm build
           pnpm lint
+          pnpm format:check
+          pnpm test:browser:install
+          pnpm test

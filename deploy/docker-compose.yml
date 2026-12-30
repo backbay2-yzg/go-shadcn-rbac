@@ -43,11 +43,13 @@ services:
       APP_DATABASE_DSN: "host=postgres port=5432 user=rbac password=rbac_password dbname=rbac sslmode=disable TimeZone=UTC"
       APP_DATABASE_AUTO_MIGRATE: "true"
       APP_REDIS_ADDR: "redis:6379"
-      APP_JWT_SECRET: "${JWT_SECRET:-replace-this-secret-with-at-least-32-chars-in-prod!}"
+      APP_JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET (>=32 chars)}"
       APP_TENANT_ENABLED: "${TENANT_ENABLED:-false}"
       APP_TENANT_BASE_DOMAIN: "${TENANT_BASE_DOMAIN:-}"
     ports:
       - "8080:8080"
+    volumes:
+      - rbac_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -65,3 +67,4 @@ services:
 
 volumes:
   pg_data:
+  rbac_uploads:

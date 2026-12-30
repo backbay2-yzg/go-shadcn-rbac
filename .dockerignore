@@ -1,0 +1,11 @@
+.git
+**/node_modules
+web/dist
+uploads
+backends/go/uploads
+backends/go/bin
+backends/go/tmp
+backends/go/config.local.yaml
+*.local
+.env.local
+codegen/.history

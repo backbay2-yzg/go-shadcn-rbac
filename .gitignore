@@ -22,3 +22,10 @@ web/.tanstack/
 
 # Logs
 *.log
+
+# Codegen local history
+codegen/.history/
+
+# Uploads
+uploads/
+backends/go/uploads/
