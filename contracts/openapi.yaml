@@ -10,7 +10,7 @@ info:
     - HTTP 状态码按语义返回；`code` 为 5 位 `HHHNN`，前三位与 HTTP 状态码一致（见 `x-error-codes`）。
     - ID 一律为字符串；时间为 UTC ISO 8601；字段名 camelCase。
     - `x-permission`：接口所需权限码；空字符串表示仅需登录。公开接口声明 `security: []`。
-    - `x-feature`：接口依赖的功能开关（如 `tenant`），开关关闭时返回 40400。
+    - `x-feature`：接口依赖的功能开关（如 `tenant`、`notice`、`job`），未声明或关闭的开关默认拒绝并返回 40400；`devtools` 仅在开发环境可开启。
 servers:
   - url: /api/v1
 security:
@@ -24,9 +24,13 @@ x-error-codes:
   40101: 访问令牌已过期
   40102: 刷新令牌无效或会话已失效
   40103: 租户、账号或密码错误
+  40104: 验证码错误或已过期
+  40105: 需要多因素认证（MFA）
   40300: 无权限
   40301: 租户已停用或已过期
   40302: 账号已停用
+  40303: 需先修改密码后方可继续操作
+  40304: 当前角色要求开启多因素认证（MFA），请先前往个人中心完成绑定
   40400: 资源不存在
   40900: 数据冲突
   42900: 请求过于频繁
@@ -39,9 +43,19 @@ tags:
   - { name: role, description: 角色管理 }
   - { name: permission, description: 菜单与权限 }
   - { name: dept, description: 部门管理 }
+  - { name: post, description: 岗位管理 }
   - { name: dict, description: 字典管理 }
+  - { name: config, description: 参数配置与租户覆盖 }
   - { name: monitor, description: 系统监控 }
+  - { name: job, description: 定时任务（可选模块 job，平台专属） }
+  - { name: file, description: 文件存储与管理 }
+  - { name: notice, description: 通知公告（可选模块 notice） }
+  - { name: message, description: 站内消息与 SSE 实时推送（可选模块 message） }
+  - { name: notify, description: 邮件与短信通知渠道（可选模块 notify） }
+  - { name: social, description: 三方登录 / OIDC 与账号绑定（可选模块 social） }
+  - { name: devtools, description: 开发工具（仅 app.env=dev 且开启 devtools 开关可用） }
   - { name: tenant, description: 租户与套餐（平台功能） }
+  # @rbac-gen:tags
 
 paths:
   # ======================= public =======================
@@ -60,6 +74,9 @@ paths:
       operationId: getPublicConfig
       summary: 前端启动所需的公开配置
       security: []
+      parameters:
+        - { name: host, in: query, schema: { type: string }, description: 可选，用于登录前按子域名识别租户覆盖的公开参数 }
+        - { name: code, in: query, schema: { type: string }, description: 可选，用于登录前按租户编码识别租户覆盖的公开参数 }
       responses:
         '200':
           description: OK
@@ -89,6 +106,22 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Envelope'
                   - properties: { data: { $ref: '#/components/schemas/TenantResolveResult' } }
+
+  /public/captcha:
+    get:
+      tags: [public]
+      operationId: getCaptcha
+      summary: 获取登录图形验证码
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/CaptchaChallenge' } }
 
   # ======================= auth =======================
   /auth/login:
@@ -135,6 +168,73 @@ paths:
       x-audit: false
       responses:
         '200': { $ref: '#/components/responses/Ok' }
+
+  /auth/send-code:
+    post:
+      tags: [auth]
+      operationId: sendVerifyCode
+      summary: 发送邮箱或短信验证码（注册 / 找回密码，依赖可选模块 notify）
+      security: []
+      x-feature: notify
+      x-audit: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendVerifyCodeRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: 用户自助注册（受 security.register.enabled 与可选模块 notify 控制）
+      security: []
+      x-feature: notify
+      x-audit: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/TokenPair' }
+
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: 通过验证码重置密码（依赖可选模块 notify）
+      security: []
+      x-feature: notify
+      x-audit: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SelfResetPasswordRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /auth/verify-password:
+    post:
+      tags: [auth]
+      operationId: verifyPassword
+      summary: 校验当前登录用户密码（锁屏解锁等二次确认，密码错误返回 40103）
+      description: 校验已登录用户的当前密码；密码错误返回 HTTP 401 / code `40103`（`BadCredentials`），不返回 `40101`（避免触发令牌刷新或强制登出）。
+      x-permission: ''
+      x-audit: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VerifyPasswordRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
 
   /auth/me:
     get:
@@ -200,6 +300,77 @@ paths:
         '200': { $ref: '#/components/responses/Ok' }
         '400': { $ref: '#/components/responses/Error' }
 
+  /auth/me/avatar:
+    post:
+      tags: [auth]
+      operationId: uploadMyAvatar
+      summary: 上传本人头像（依赖文件存储，仅允许图片）
+      x-permission: ''
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/AvatarUploadResult' } }
+
+  /auth/me/sessions:
+    get:
+      tags: [auth]
+      operationId: listMySessions
+      summary: 当前用户的活跃会话列表
+      x-permission: ''
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/OnlineSession' } }
+
+  /auth/me/sessions/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    delete:
+      tags: [auth]
+      operationId: revokeMySession
+      summary: 自助下线本人其他会话
+      x-permission: ''
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /auth/me/login-logs:
+    get:
+      tags: [auth]
+      operationId: listMyLoginLogs
+      summary: 当前用户的登录记录分页列表
+      x-permission: ''
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/LoginLogPage' } }
+
   # ======================= users =======================
   /system/users:
     get:
@@ -213,6 +384,7 @@ paths:
         - $ref: '#/components/parameters/Keyword'
         - $ref: '#/components/parameters/Status'
         - { name: deptId, in: query, description: 含下级部门, schema: { $ref: '#/components/schemas/ID' } }
+        - { name: postId, in: query, description: 按岗位筛选, schema: { $ref: '#/components/schemas/ID' } }
       responses:
         '200':
           description: OK
@@ -236,6 +408,91 @@ paths:
         '200': { $ref: '#/components/responses/Created' }
         '400': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+
+  /system/users/import-template:
+    get:
+      tags: [user]
+      operationId: downloadUserImportTemplate
+      summary: 下载用户导入 CSV 模板（表头随 Accept-Language 切换）
+      x-permission: system:user:import
+      responses:
+        '200':
+          description: CSV 模板文件
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+
+  /system/users/import:
+    post:
+      tags: [user]
+      operationId: importUsers
+      summary: 批量导入用户 CSV（返回逐行校验报告）
+      x-permission: system:user:import
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                deptId: { type: string, description: 可选，导入用户的默认部门 ID }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/UserImportReport' } }
+
+  /system/users/export:
+    get:
+      tags: [user]
+      operationId: exportUsers
+      summary: 导出用户 CSV（遵循数据权限与筛选条件）
+      x-permission: system:user:export
+      parameters:
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/Status'
+        - { name: deptId, in: query, schema: { $ref: '#/components/schemas/ID' } }
+        - { name: postId, in: query, description: 按岗位筛选, schema: { $ref: '#/components/schemas/ID' } }
+      responses:
+        '200':
+          description: CSV 文件流
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+
+  /system/users/batch-delete:
+    post:
+      tags: [user]
+      operationId: batchDeleteUsers
+      summary: 批量删除用户
+      x-permission: system:user:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchIdsRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /system/users/batch-status:
+    put:
+      tags: [user]
+      operationId: batchUpdateUserStatus
+      summary: 批量启用/停用用户
+      x-permission: system:user:update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchStatusRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
 
   /system/users/{id}:
     parameters: [{ $ref: '#/components/parameters/IdPath' }]
@@ -307,6 +564,16 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Ok' }
 
+  /system/users/{id}/unlock:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [user]
+      operationId: unlockUser
+      summary: 解除账号登录失败锁定
+      x-permission: system:user:unlock
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
   # ======================= roles =======================
   /system/roles:
     get:
@@ -358,6 +625,22 @@ paths:
                   - $ref: '#/components/schemas/Envelope'
                   - properties:
                       data: { type: array, items: { $ref: '#/components/schemas/RoleOption' } }
+
+  /system/roles/export:
+    get:
+      tags: [role]
+      operationId: exportRoles
+      summary: 导出角色 CSV
+      x-permission: system:role:export
+      parameters:
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/Status'
+      responses:
+        '200':
+          description: CSV 文件流
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
 
   /system/roles/{id}:
     parameters: [{ $ref: '#/components/parameters/IdPath' }]
@@ -443,6 +726,55 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/RoleDataScope' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /system/roles/{id}/users:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    get:
+      tags: [role]
+      operationId: listRoleUsers
+      summary: 查询角色已分配或未分配的用户分页列表
+      x-permission: system:role:query
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: assigned, in: query, schema: { type: boolean, default: true } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/RoleUserPage' } }
+    post:
+      tags: [role]
+      operationId: assignRoleUsers
+      summary: 批量为角色分配用户
+      x-permission: system:role:assign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchIdsRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /system/roles/{id}/users/unassign:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [role]
+      operationId: unassignRoleUsers
+      summary: 批量取消角色下的用户授权
+      x-permission: system:role:assign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchIdsRequest' }
       responses:
         '200': { $ref: '#/components/responses/Ok' }
 
@@ -558,12 +890,99 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Ok' }
 
+  # ======================= posts =======================
+  /system/posts:
+    get:
+      tags: [post]
+      operationId: listPosts
+      summary: 岗位分页列表
+      x-permission: system:post:list
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/Status'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/PostPage' } }
+    post:
+      tags: [post]
+      operationId: createPost
+      summary: 新增岗位
+      x-permission: system:post:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PostSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+
+  /system/posts/options:
+    get:
+      tags: [post]
+      operationId: listPostOptions
+      summary: 启用岗位选项（用于用户表单选择）
+      x-permission: ''
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/PostOption' } }
+
+  /system/posts/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    get:
+      tags: [post]
+      operationId: getPost
+      summary: 岗位详情
+      x-permission: system:post:query
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/Post' } }
+    put:
+      tags: [post]
+      operationId: updatePost
+      summary: 修改岗位
+      x-permission: system:post:update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PostSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [post]
+      operationId: deletePost
+      summary: 删除岗位（已分配给用户时不可删除）
+      x-permission: system:post:delete
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
   # ======================= dicts =======================
   /system/dict-types:
     get:
       tags: [dict]
       operationId: listDictTypes
-      summary: 字典类型分页列表
+      summary: 字典类型分页列表（普通租户合并本租户字典与未覆盖的平台启用字典）
       x-permission: system:dict:list
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -581,7 +1000,7 @@ paths:
     post:
       tags: [dict]
       operationId: createDictType
-      summary: 新增字典类型
+      summary: 新增字典类型（归属当前租户）
       x-permission: system:dict:create
       requestBody:
         required: true
@@ -596,7 +1015,7 @@ paths:
     put:
       tags: [dict]
       operationId: updateDictType
-      summary: 修改字典类型
+      summary: 修改当前租户字典类型
       x-permission: system:dict:update
       requestBody:
         required: true
@@ -608,10 +1027,20 @@ paths:
     delete:
       tags: [dict]
       operationId: deleteDictType
-      summary: 删除字典类型（同时删除其数据）
+      summary: 删除当前租户字典类型及字典项（覆盖项删除后自动恢复继承平台默认）
       x-permission: system:dict:delete
       responses:
         '200': { $ref: '#/components/responses/Ok' }
+
+  /system/dict-types/{id}/override:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [dict]
+      operationId: overrideDictType
+      summary: 租户原子克隆覆盖平台可覆盖字典类型及全部启用字典项
+      x-permission: system:dict:create
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
 
   /system/dict-data:
     get:
@@ -686,6 +1115,97 @@ paths:
                   - properties:
                       data: { type: array, items: { $ref: '#/components/schemas/DictOption' } }
 
+  # ======================= config =======================
+  /system/configs:
+    get:
+      tags: [config]
+      operationId: listConfigs
+      summary: 参数配置列表（平台返回全部定义；租户仅返回可覆盖项及覆盖状态）
+      x-permission: system:config:list
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: groupName, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/SysConfigPage' } }
+    post:
+      tags: [config]
+      operationId: createConfig
+      summary: 新增全局参数定义（仅平台租户）
+      x-permission: system:config:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SysConfigSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /system/configs/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [config]
+      operationId: updateConfig
+      summary: 修改全局参数定义与默认值（仅平台租户）
+      x-permission: system:config:update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SysConfigSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [config]
+      operationId: deleteConfig
+      summary: 删除非内置全局参数定义（仅平台租户）
+      x-permission: system:config:delete
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /system/configs/{id}/override:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [config]
+      operationId: setTenantConfigOverride
+      summary: 设置当前租户对可覆盖参数的覆盖值
+      x-permission: system:config:update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TenantConfigOverrideRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [config]
+      operationId: resetTenantConfigOverride
+      summary: 删除当前租户覆盖值，恢复全局默认
+      x-permission: system:config:update
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '404': { $ref: '#/components/responses/Error' }
+
   # ======================= monitor =======================
   /monitor/online-sessions:
     get:
@@ -727,7 +1247,7 @@ paths:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
         - { name: username, in: query, schema: { type: string } }
-        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/ResultStatus'
       responses:
         '200':
           description: OK
@@ -737,6 +1257,45 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Envelope'
                   - properties: { data: { $ref: '#/components/schemas/LoginLogPage' } }
+
+  /monitor/login-logs/export:
+    get:
+      tags: [monitor]
+      operationId: exportLoginLogs
+      summary: 导出登录日志 CSV（表头按 Accept-Language 本地化）
+      x-permission: monitor:loginLog:export
+      parameters:
+        - { name: username, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/ResultStatus'
+      responses:
+        '200':
+          description: CSV 文件流
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+
+  /monitor/login-logs/batch-delete:
+    post:
+      tags: [monitor]
+      operationId: batchDeleteLoginLogs
+      summary: 批量删除登录日志
+      x-permission: monitor:loginLog:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchIdsRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /monitor/login-logs/clear:
+    delete:
+      tags: [monitor]
+      operationId: clearLoginLogs
+      summary: 清空当前租户登录日志（高危操作）
+      x-permission: monitor:loginLog:delete
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
 
   /monitor/operation-logs:
     get:
@@ -758,6 +1317,245 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Envelope'
                   - properties: { data: { $ref: '#/components/schemas/OperationLogPage' } }
+
+  /monitor/operation-logs/export:
+    get:
+      tags: [monitor]
+      operationId: exportOperationLogs
+      summary: 导出操作日志 CSV（表头按 Accept-Language 本地化）
+      x-permission: monitor:operLog:export
+      parameters:
+        - { name: username, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Keyword'
+      responses:
+        '200':
+          description: CSV 文件流
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+
+  /monitor/operation-logs/batch-delete:
+    post:
+      tags: [monitor]
+      operationId: batchDeleteOperationLogs
+      summary: 批量删除操作日志
+      x-permission: monitor:operLog:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchIdsRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /monitor/operation-logs/clear:
+    delete:
+      tags: [monitor]
+      operationId: clearOperationLogs
+      summary: 清空当前租户操作日志（高危操作）
+      x-permission: monitor:operLog:delete
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ======================= jobs (optional: job, platform-only) =======================
+  /monitor/jobs:
+    get:
+      tags: [job]
+      operationId: listJobs
+      summary: 定时任务分页列表（平台专属）
+      x-permission: monitor:job:list
+      x-feature: job
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - $ref: '#/components/parameters/Status'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/JobPage' } }
+    post:
+      tags: [job]
+      operationId: createJob
+      summary: 新增定时任务（平台专属，仅允许已注册处理器）
+      x-permission: monitor:job:create
+      x-feature: job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+
+  /monitor/jobs/handlers:
+    get:
+      tags: [job]
+      operationId: listJobHandlers
+      summary: 已注册的安全任务处理器白名单
+      x-permission: monitor:job:list
+      x-feature: job
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/JobHandlerOption' } }
+
+  /monitor/jobs/logs:
+    get:
+      tags: [job]
+      operationId: listJobLogs
+      summary: 定时任务执行日志分页列表
+      x-permission: monitor:job:log
+      x-feature: job
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: jobId, in: query, schema: { $ref: '#/components/schemas/ID' } }
+        - $ref: '#/components/parameters/ResultStatus'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/JobLogPage' } }
+
+  /monitor/jobs/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [job]
+      operationId: updateJob
+      summary: 修改定时任务
+      x-permission: monitor:job:update
+      x-feature: job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [job]
+      operationId: deleteJob
+      summary: 删除定时任务
+      x-permission: monitor:job:delete
+      x-feature: job
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /monitor/jobs/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [job]
+      operationId: updateJobStatus
+      summary: 暂停 / 恢复定时任务
+      x-permission: monitor:job:update
+      x-feature: job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /monitor/jobs/{id}/run:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [job]
+      operationId: runJobNow
+      summary: 立即执行一次定时任务并返回执行日志
+      x-permission: monitor:job:run
+      x-feature: job
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/JobLog' } }
+
+  # ======================= server & cache monitor (optional: server-monitor) =======================
+  /monitor/server:
+    get:
+      tags: [monitor]
+      operationId: getServerStats
+      summary: 主机、Go Runtime 与数据库连接池状态（平台专属）
+      x-permission: monitor:server:view
+      x-feature: server-monitor
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/ServerStats' } }
+
+  /monitor/cache:
+    get:
+      tags: [monitor]
+      operationId: getCacheStats
+      summary: 缓存运行状态（Redis INFO 或内存缓存降级展示，平台专属）
+      x-permission: monitor:cache:view
+      x-feature: server-monitor
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/CacheStats' } }
+
+  /monitor/cache/keys:
+    get:
+      tags: [monitor]
+      operationId: listCacheKeys
+      summary: 按前缀浏览缓存键列表（平台专属）
+      x-permission: monitor:cache:view
+      x-feature: server-monitor
+      parameters:
+        - { name: prefix, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CacheKeyItem' } }
+    delete:
+      tags: [monitor]
+      operationId: deleteCacheKey
+      summary: 删除指定缓存键（平台专属）
+      x-permission: monitor:cache:delete
+      x-feature: server-monitor
+      parameters:
+        - { name: key, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
 
   # ======================= tenant (platform) =======================
   /tenant/tenants:
@@ -926,6 +1724,814 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Ok' }
 
+  /public/files/ticket/{token}:
+    get:
+      tags: [file]
+      operationId: downloadFileByTicket
+      summary: 通过短时签名票据下载文件（本地存储专用）
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 文件二进制流
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+
+  /files:
+    get:
+      tags: [file]
+      operationId: listFiles
+      summary: 文件分页列表（受数据权限过滤）
+      x-permission: files:file:list
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: bizType, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/FilePage' } }
+    post:
+      tags: [file]
+      operationId: uploadFile
+      summary: 上传文件（multipart/form-data）
+      x-permission: files:file:upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                bizType: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/FileItem' } }
+
+  /files/{id}/url:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    get:
+      tags: [file]
+      operationId: getFileDownloadUrl
+      summary: 获取文件短时访问/下载链接（本地票据或 S3 预签名）
+      x-permission: ''
+      parameters:
+        - { name: download, in: query, schema: { type: boolean }, description: 是否强制附件下载 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/FileDownloadUrl' } }
+
+  /files/{id}/download:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    get:
+      tags: [file]
+      operationId: downloadFile
+      summary: 鉴权下载文件（本地流式 / S3 302 跳转预签名）
+      x-permission: files:file:download
+      responses:
+        '200':
+          description: 文件二进制流
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '302':
+          description: 跳转至对象存储预签名链接
+
+  /files/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    delete:
+      tags: [file]
+      operationId: deleteFile
+      summary: 删除文件（逻辑删除记录并清理底层对象）
+      x-permission: files:file:delete
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /storages:
+    get:
+      tags: [file]
+      operationId: listStorageConfigs
+      summary: 存储配置列表（普通租户无自有默认存储时附加脱敏后的平台兜底项）
+      x-permission: files:storage:list
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/StorageConfig' } }
+    post:
+      tags: [file]
+      operationId: createStorageConfig
+      summary: 新增存储配置（平台支持 local/s3，普通租户仅支持 s3）
+      x-permission: files:storage:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StorageConfigSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+
+  /storages/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [file]
+      operationId: updateStorageConfig
+      summary: 修改当前租户存储配置（空密钥保留原密钥；普通租户允许取消默认以回退平台存储）
+      x-permission: files:storage:update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StorageConfigSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [file]
+      operationId: deleteStorageConfig
+      summary: 删除当前租户存储配置（存在文件引用或平台默认存储不可删除）
+      x-permission: files:storage:delete
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ======================= notice (optional: notice) =======================
+  /message/notices:
+    get:
+      tags: [notice]
+      operationId: listNotices
+      summary: 公告分页列表（管理端）
+      x-permission: message:notice:list
+      x-feature: notice
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: noticeType, in: query, schema: { $ref: '#/components/schemas/NoticeType' } }
+        - $ref: '#/components/parameters/Status'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/NoticePage' } }
+    post:
+      tags: [notice]
+      operationId: createNotice
+      summary: 新增公告
+      x-permission: message:notice:create
+      x-feature: notice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoticeSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+
+  /message/notices/published:
+    get:
+      tags: [notice]
+      operationId: listPublishedNotices
+      summary: 当前用户可见的已发布公告列表（含已读状态与未读总数）
+      x-permission: ''
+      x-feature: notice
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/PublishedNoticePage' } }
+
+  /message/notices/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    get:
+      tags: [notice]
+      operationId: getNotice
+      summary: 公告详情
+      x-permission: message:notice:query
+      x-feature: notice
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/Notice' } }
+    put:
+      tags: [notice]
+      operationId: updateNotice
+      summary: 修改公告
+      x-permission: message:notice:update
+      x-feature: notice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoticeSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [notice]
+      operationId: deleteNotice
+      summary: 删除公告
+      x-permission: message:notice:delete
+      x-feature: notice
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /message/notices/{id}/read:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [notice]
+      operationId: markNoticeRead
+      summary: 标记公告为已读
+      x-permission: ''
+      x-feature: notice
+      x-audit: false
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ======================= devtools (dev-only: devtools) =======================
+  /devtools/openapi:
+    get:
+      tags: [devtools]
+      operationId: getOpenAPIDocument
+      summary: 读取契约 OpenAPI 摘要与原始 YAML（仅开发环境可用）
+      x-permission: devtools:apidocs:view
+      x-feature: devtools
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/OpenAPIDocument' } }
+
+  # ======================= message (feature: message) =======================
+  /message/inbox:
+    get:
+      tags: [message]
+      operationId: listMessages
+      summary: 我的站内信列表（含未读数）
+      x-permission: message:inbox:list
+      x-feature: message
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: category, in: query, schema: { type: string, enum: [system, notice, security] } }
+        - { name: unreadOnly, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/MessagePage' } }
+    post:
+      tags: [message]
+      operationId: sendMessage
+      summary: 发送站内信（同步推送 SSE 事件）
+      x-permission: message:inbox:send
+      x-feature: message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageSendRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/MessageSendResult' } }
+
+  /message/inbox/unread-count:
+    get:
+      tags: [message]
+      operationId: getUnreadMessageCount
+      summary: 当前用户未读站内信数量（供拥有收件箱权限用户的顶栏角标使用）
+      x-permission: message:inbox:list
+      x-feature: message
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/UnreadCountResult' } }
+
+  /message/inbox/read-all:
+    post:
+      tags: [message]
+      operationId: markAllMessagesRead
+      summary: 全部站内信标为已读
+      x-permission: message:inbox:list
+      x-feature: message
+      x-audit: false
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /message/inbox/{id}/read:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [message]
+      operationId: markMessageRead
+      summary: 标记单条站内信已读
+      x-permission: message:inbox:list
+      x-feature: message
+      x-audit: false
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /message/inbox/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    delete:
+      tags: [message]
+      operationId: deleteMessage
+      summary: 删除站内信
+      x-permission: message:inbox:delete
+      x-feature: message
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /message/stream:
+    get:
+      tags: [message]
+      operationId: streamMessages
+      summary: 实时 SSE 事件流（站内信、公告发布、强退通知）
+      x-permission: ""
+      x-feature: message
+      responses:
+        '200':
+          description: Server-Sent Events stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+
+  # ======================= notify (feature: notify) =======================
+  /notify/channels:
+    get:
+      tags: [notify]
+      operationId: listNotifyChannels
+      summary: 通知渠道列表（租户自有优先，未配置渠道类型返回脱敏后的平台兜底项）
+      x-permission: message:channel:list
+      x-feature: notify
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/NotifyChannel' } }
+    post:
+      tags: [notify]
+      operationId: createNotifyChannel
+      summary: 新增通知渠道（归属当前租户）
+      x-permission: message:channel:create
+      x-feature: notify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotifyChannelSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+
+  /notify/channels/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [notify]
+      operationId: updateNotifyChannel
+      summary: 修改当前租户通知渠道
+      x-permission: message:channel:update
+      x-feature: notify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotifyChannelSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [notify]
+      operationId: deleteNotifyChannel
+      summary: 删除当前租户通知渠道
+      x-permission: message:channel:delete
+      x-feature: notify
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /notify/templates:
+    get:
+      tags: [notify]
+      operationId: listNotifyTemplates
+      summary: 消息模板列表（合并当前租户模板与未覆盖的平台默认模板）
+      x-permission: message:template:list
+      x-feature: notify
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: channelType, in: query, schema: { type: string, enum: [email, sms] } }
+        - { name: locale, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/NotifyTemplatePage' } }
+    post:
+      tags: [notify]
+      operationId: createNotifyTemplate
+      summary: 新增消息模板（归属当前租户，同编码语言覆盖平台默认）
+      x-permission: message:template:create
+      x-feature: notify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotifyTemplateSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Created' }
+
+  /notify/templates/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    put:
+      tags: [notify]
+      operationId: updateNotifyTemplate
+      summary: 修改当前租户消息模板
+      x-permission: message:template:update
+      x-feature: notify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotifyTemplateSave' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [notify]
+      operationId: deleteNotifyTemplate
+      summary: 删除当前租户消息模板（覆盖项删除后自动恢复继承平台默认）
+      x-permission: message:template:delete
+      x-feature: notify
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /notify/logs:
+    get:
+      tags: [notify]
+      operationId: listNotifyLogs
+      summary: 通知发送日志列表
+      x-permission: message:sendLog:list
+      x-feature: notify
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: channelType, in: query, schema: { type: string, enum: [email, sms] } }
+        - $ref: '#/components/parameters/ResultStatus'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/NotifyLogPage' } }
+
+  /notify/send:
+    post:
+      tags: [notify]
+      operationId: sendNotify
+      summary: 按模板发送邮件或短信
+      x-permission: message:sendLog:send
+      x-feature: notify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotifySendRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/NotifyLog' } }
+
+  # ======================= social (feature: social) =======================
+  /public/oauth/providers:
+    get:
+      tags: [social]
+      operationId: listOAuthProviders
+      summary: 获取已启用的三方登录提供商列表
+      security: []
+      x-feature: social
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/OAuthProviderBrief' } }
+
+  /public/oauth/{provider}/authorize:
+    parameters:
+      - { name: provider, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [social]
+      operationId: getOAuthAuthorizeUrl
+      summary: 生成 OAuth2/OIDC 授权链接（含 PKCE 与一次性 state）
+      security: []
+      x-feature: social
+      parameters:
+        - { name: tenantCode, in: query, schema: { type: string } }
+        - { name: redirectUri, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/OAuthAuthorizeResult' } }
+
+  /public/oauth/{provider}/callback:
+    parameters:
+      - { name: provider, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [social]
+      operationId: oauthCallback
+      summary: 处理 OAuth2/OIDC 授权回调并签发会话令牌
+      security: []
+      x-feature: social
+      x-audit: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OAuthCallbackRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/TokenPair' }
+
+  /auth/me/socials:
+    get:
+      tags: [social]
+      operationId: listMySocials
+      summary: 当前用户已绑定的三方账号列表
+      x-permission: ''
+      x-feature: social
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/UserSocial' } }
+
+  /auth/me/socials/{provider}/bind:
+    parameters:
+      - { name: provider, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [social]
+      operationId: bindMySocial
+      summary: 将三方账号绑定至当前登录用户
+      x-permission: ''
+      x-feature: social
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OAuthCallbackRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /auth/me/socials/{id}:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    delete:
+      tags: [social]
+      operationId: unbindMySocial
+      summary: 解绑本人指定的三方账号
+      x-permission: ''
+      x-feature: social
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ======================= mfa (feature: mfa) =======================
+  /auth/mfa/verify:
+    post:
+      tags: [auth]
+      operationId: verifyMFALogin
+      summary: 登录阶段提交 TOTP 或恢复码换取正式令牌
+      security: []
+      x-feature: mfa
+      x-audit: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MFAVerifyLoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/TokenPair' }
+
+  /auth/me/mfa:
+    get:
+      tags: [auth]
+      operationId: getMyMFAStatus
+      summary: 查询当前用户 MFA 状态
+      x-permission: ''
+      x-feature: mfa
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/MFAStatus' } }
+
+  /auth/me/mfa/setup:
+    post:
+      tags: [auth]
+      operationId: setupMyMFA
+      summary: 生成新的 TOTP 密钥与 otpauth URI
+      x-permission: ''
+      x-feature: mfa
+      x-audit: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/MFASetupResult' } }
+
+  /auth/me/mfa/enable:
+    post:
+      tags: [auth]
+      operationId: enableMyMFA
+      summary: 校验 TOTP 并启用 MFA，返回一次性恢复码
+      x-permission: ''
+      x-feature: mfa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MFACodeRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/MFAEnableResult' } }
+
+  /auth/me/mfa/disable:
+    post:
+      tags: [auth]
+      operationId: disableMyMFA
+      summary: 校验动态码或恢复码并解绑 MFA
+      x-permission: ''
+      x-feature: mfa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MFACodeRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /system/users/{id}/mfa/reset:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [user]
+      operationId: resetUserMFA
+      summary: 管理员重置指定用户的 MFA 绑定
+      x-permission: system:user:resetMfa
+      x-feature: mfa
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /tenant/tenants/{id}/impersonate:
+    parameters: [{ $ref: '#/components/parameters/IdPath' }]
+    post:
+      tags: [tenant]
+      operationId: impersonateTenant
+      summary: 平台管理员切换至指定租户视角（带审计记录）
+      x-permission: tenant:tenant:update
+      x-feature: tenant
+      responses:
+        '200': { $ref: '#/components/responses/TokenPair' }
+
+  /dashboard/stats:
+    get:
+      tags: [monitor]
+      operationId: getDashboardStats
+      summary: 工作台真实统计（用户/角色/部门/在线会话与近 7 日登录趋势）
+      x-permission: ''
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/DashboardStats' } }
+
+  /monitor/api-logs:
+    get:
+      tags: [monitor]
+      operationId: listApiLogs
+      summary: API 访问日志分页列表（需开启 audit.apiLog.enabled 参数）
+      x-permission: monitor:apiLog:list
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Keyword'
+        - { name: method, in: query, schema: { type: string } }
+        - { name: minStatus, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties: { data: { $ref: '#/components/schemas/APIAccessLogPage' } }
+
+  # @rbac-gen:paths
+
 components:
   securitySchemes:
     bearerAuth:
@@ -939,6 +2545,7 @@ components:
     PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 20 } }
     Keyword: { name: keyword, in: query, schema: { type: string } }
     Status: { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
+    ResultStatus: { name: status, in: query, schema: { $ref: '#/components/schemas/ResultStatus' } }
 
   responses:
     Ok:
@@ -1006,6 +2613,10 @@ components:
       type: integer
       enum: [1, 2]
       description: 1 启用 / 2 停用
+    ResultStatus:
+      type: integer
+      enum: [1, 2]
+      description: 1 成功 / 2 失败
     DataScope:
       type: string
       enum: [all, dept_and_child, dept, self, custom]
@@ -1039,6 +2650,40 @@ components:
       required: [id]
       properties:
         id: { $ref: '#/components/schemas/ID' }
+    BatchIdsRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: '#/components/schemas/ID' }
+    BatchStatusRequest:
+      type: object
+      required: [ids, status]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: '#/components/schemas/ID' }
+        status: { $ref: '#/components/schemas/Status' }
+    UserImportError:
+      type: object
+      required: [row, username, message]
+      properties:
+        row: { type: integer }
+        username: { type: string }
+        message: { type: string }
+    UserImportReport:
+      type: object
+      required: [total, succeeded, failed, errors]
+      properties:
+        total: { type: integer }
+        succeeded: { type: integer }
+        failed: { type: integer }
+        errors: { type: array, items: { $ref: '#/components/schemas/UserImportError' } }
     Option:
       type: object
       required: [id, label]
@@ -1054,11 +2699,25 @@ components:
     # ---------- public / auth ----------
     PublicConfig:
       type: object
-      required: [appName, version, tenantEnabled]
+      required: [appName, version, tenantEnabled, features, defaultLocale, supportedLocales, params]
       properties:
         appName: { type: string }
         version: { type: string }
-        tenantEnabled: { type: boolean }
+        tenantEnabled: { type: boolean, description: '是否开启多租户（与 features 中包含 "tenant" 等价，保留兼容）' }
+        features:
+          type: array
+          items: { type: string }
+          description: 当前已开启的功能开关列表（按字典序排序；未知开关默认关闭）
+        defaultLocale: { type: string, example: zh-CN, description: 系统默认语言 }
+        supportedLocales:
+          type: array
+          items: { type: string }
+          example: [zh-CN, en-US]
+          description: 系统支持的语言列表
+        params:
+          type: object
+          additionalProperties: { type: string }
+          description: 白名单公开参数（publicVisible=true，含租户有效覆盖值）
     TenantResolveResult:
       type: object
       required: [matched, source]
@@ -1067,26 +2726,45 @@ components:
         source: { type: string, enum: [disabled, subdomain, code, none] }
         tenantCode: { type: string }
         tenantName: { type: string }
+    CaptchaChallenge:
+      type: object
+      required: [captchaId, imageData, expiresIn]
+      properties:
+        captchaId: { type: string }
+        imageData: { type: string, description: 'Data URI（data:image/svg+xml;base64,...）' }
+        expiresIn: { type: integer, description: 有效期（秒） }
     LoginRequest:
       type: object
       required: [username, password]
       properties:
-        tenantCode: { type: string, description: 租户编码；留空表示平台租户；多租户关闭时忽略 }
+        tenantCode: { type: string, maxLength: 64, description: 租户编码；留空表示平台租户；多租户关闭时忽略 }
         username: { type: string, minLength: 1, maxLength: 64 }
-        password: { type: string, minLength: 1, maxLength: 64 }
+        password: { type: string, minLength: 1, maxLength: 72 }
+        captchaId: { type: string, maxLength: 128, description: 图形验证码 ID（需要验证码时必填） }
+        captchaCode: { type: string, maxLength: 2048, description: 验证码答案或 Turnstile token }
+    VerifyPasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 72 }
     RefreshRequest:
       type: object
       required: [refreshToken]
       properties:
-        refreshToken: { type: string }
+        refreshToken: { type: string, minLength: 1, maxLength: 512 }
     TokenPair:
       type: object
-      required: [accessToken, refreshToken, tokenType, expiresIn]
+      description: 令牌对。当 mfaRequired 为 true（MFA 第一阶段挑战）时，accessToken/refreshToken 为空字符串且 expiresIn 为 0，需调用 /auth/mfa/verify 换取正式令牌。
+      required: [accessToken, refreshToken, tokenType, expiresIn, mustChangePwd]
       properties:
-        accessToken: { type: string }
-        refreshToken: { type: string }
+        accessToken: { type: string, description: 访问令牌（MFA 第一阶段为空字符串） }
+        refreshToken: { type: string, description: 刷新令牌（MFA 第一阶段为空字符串） }
         tokenType: { type: string, example: Bearer }
-        expiresIn: { type: integer, description: 访问令牌有效期（秒） }
+        expiresIn: { type: integer, description: 访问令牌有效期（秒；MFA 第一阶段为 0） }
+        mustChangePwd: { type: boolean, description: 是否需要强制修改密码 }
+        mfaRequired: { type: boolean, description: 是否需要完成 MFA 二次校验 }
+        mfaSetupRequired: { type: boolean, description: 是否需要前往个人中心完成 MFA 绑定 }
+        mfaToken: { type: string, description: 一次性 MFA 登录挑战令牌 }
     TenantBrief:
       type: object
       required: [id, code, name, isPlatform]
@@ -1097,7 +2775,7 @@ components:
         isPlatform: { type: boolean }
     UserProfile:
       type: object
-      required: [id, username, nickname, email, phone, avatar, gender, deptId, deptName]
+      required: [id, username, nickname, email, phone, avatar, gender, locale, timezone, mustChangePwd, deptId, deptName]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         username: { type: string }
@@ -1106,6 +2784,10 @@ components:
         phone: { type: string }
         avatar: { type: string }
         gender: { type: integer, enum: [0, 1, 2] }
+        locale: { type: string, description: 语言偏好（空字符串表示跟随默认，如 zh-CN / en-US） }
+        timezone: { type: string, description: IANA 时区偏好（空字符串表示跟随浏览器，如 Asia/Shanghai / UTC） }
+        mustChangePwd: { type: boolean, description: 是否需先修改密码后方可继续操作 }
+        mfaSetupRequired: { type: boolean, description: 是否需先完成多因素认证（MFA）绑定后方可继续操作 }
         deptId: { $ref: '#/components/schemas/ID' }
         deptName: { type: string }
     CurrentUser:
@@ -1119,12 +2801,13 @@ components:
         isSuperAdmin: { type: boolean }
     MenuItem:
       type: object
-      required: [id, parentId, type, title, path, icon, sort, visible, keepAlive, children]
+      required: [id, parentId, type, title, i18nKey, path, icon, sort, visible, keepAlive, children]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         parentId: { $ref: '#/components/schemas/ID' }
         type: { type: string, enum: [dir, menu, link] }
         title: { type: string }
+        i18nKey: { type: string, description: 国际化翻译键，前端优先用该键翻译并回退 title }
         path: { type: string }
         icon: { type: string }
         sort: { type: integer }
@@ -1137,15 +2820,22 @@ components:
       properties:
         nickname: { type: string, maxLength: 64 }
         email: { type: string, maxLength: 128 }
-        phone: { type: string, maxLength: 32 }
+        phone: { type: string, maxLength: 32, description: 支持国际格式电话号码（不限国家区号） }
         avatar: { type: string, maxLength: 512 }
         gender: { type: integer, enum: [0, 1, 2] }
+        locale: { type: string, enum: ['', zh-CN, en-US], description: 语言偏好 }
+        timezone: { type: string, maxLength: 64, description: IANA 时区偏好 }
     ChangePasswordRequest:
       type: object
       required: [oldPassword, newPassword]
       properties:
-        oldPassword: { type: string }
+        oldPassword: { type: string, minLength: 1, maxLength: 72 }
         newPassword: { type: string, minLength: 6, maxLength: 64 }
+    AvatarUploadResult:
+      type: object
+      required: [avatar]
+      properties:
+        avatar: { type: string }
 
     # ---------- user ----------
     RoleOption:
@@ -1155,9 +2845,44 @@ components:
         id: { $ref: '#/components/schemas/ID' }
         code: { type: string }
         name: { type: string }
+    PostOption:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        code: { type: string }
+        name: { type: string }
+    Post:
+      type: object
+      required: [id, code, name, sort, status, remark, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        code: { type: string }
+        name: { type: string }
+        sort: { type: integer }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PostPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Post' } }
+    PostSave:
+      type: object
+      required: [code, name, status]
+      properties:
+        code: { type: string, minLength: 2, maxLength: 64, pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$' }
+        name: { type: string, minLength: 1, maxLength: 64 }
+        sort: { type: integer }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string, maxLength: 255 }
     User:
       type: object
-      required: [id, deptId, deptName, username, nickname, email, phone, avatar, gender, status, remark, roles, createdAt, updatedAt]
+      required: [id, deptId, deptName, username, nickname, email, phone, avatar, gender, locale, timezone, status, remark, roles, posts, lastLoginAt, lastLoginIp, createdAt, updatedAt]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         deptId: { $ref: '#/components/schemas/ID' }
@@ -1168,9 +2893,12 @@ components:
         phone: { type: string }
         avatar: { type: string }
         gender: { type: integer, enum: [0, 1, 2] }
+        locale: { type: string }
+        timezone: { type: string }
         status: { $ref: '#/components/schemas/Status' }
         remark: { type: string }
         roles: { type: array, items: { $ref: '#/components/schemas/RoleOption' } }
+        posts: { type: array, items: { $ref: '#/components/schemas/PostOption' } }
         lastLoginAt: { type: [string, 'null'], format: date-time }
         lastLoginIp: { type: string }
         createdAt: { type: string, format: date-time }
@@ -1189,11 +2917,14 @@ components:
         nickname: { type: string, maxLength: 64 }
         deptId: { $ref: '#/components/schemas/ID' }
         email: { type: string, maxLength: 128 }
-        phone: { type: string, maxLength: 32 }
+        phone: { type: string, maxLength: 32, description: 支持国际格式电话号码（不限国家区号） }
         gender: { type: integer, enum: [0, 1, 2] }
+        locale: { type: string, enum: ['', zh-CN, en-US] }
+        timezone: { type: string, maxLength: 64 }
         status: { $ref: '#/components/schemas/Status' }
         remark: { type: string, maxLength: 255 }
-        roleIds: { type: array, items: { $ref: '#/components/schemas/ID' } }
+        roleIds: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/ID' } }
+        postIds: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/ID' } }
     UserCreate:
       allOf:
         - $ref: '#/components/schemas/UserUpdate'
@@ -1211,7 +2942,7 @@ components:
     # ---------- role ----------
     Role:
       type: object
-      required: [id, code, name, dataScope, sort, status, builtin, remark, createdAt]
+      required: [id, code, name, dataScope, sort, status, builtin, requireMfa, remark, createdAt]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         code: { type: string }
@@ -1220,6 +2951,7 @@ components:
         sort: { type: integer }
         status: { $ref: '#/components/schemas/Status' }
         builtin: { type: boolean }
+        requireMfa: { type: boolean }
         remark: { type: string }
         createdAt: { type: string, format: date-time }
     RolePage:
@@ -1237,28 +2969,47 @@ components:
         name: { type: string, minLength: 1, maxLength: 64 }
         sort: { type: integer }
         status: { $ref: '#/components/schemas/Status' }
+        requireMfa: { type: boolean }
         remark: { type: string, maxLength: 255 }
     RolePermissionsUpdate:
       type: object
       required: [permissionIds]
       properties:
-        permissionIds: { type: array, items: { $ref: '#/components/schemas/ID' } }
+        permissionIds: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/ID' } }
     RoleDataScope:
       type: object
       required: [dataScope, deptIds]
       properties:
         dataScope: { $ref: '#/components/schemas/DataScope' }
         deptIds: { type: array, items: { $ref: '#/components/schemas/ID' }, description: 仅 custom 时有效 }
+    RoleUserItem:
+      type: object
+      required: [id, username, nickname, deptName, phone, status]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        username: { type: string }
+        nickname: { type: string }
+        deptName: { type: string }
+        phone: { type: string }
+        status: { $ref: '#/components/schemas/Status' }
+    RoleUserPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/RoleUserItem' } }
 
     # ---------- permission ----------
     Permission:
       type: object
-      required: [id, parentId, type, title, code, path, icon, sort, visible, keepAlive, platformOnly, feature, status]
+      required: [id, parentId, type, title, i18nKey, code, path, icon, sort, visible, keepAlive, platformOnly, feature, status, createdAt, children]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         parentId: { $ref: '#/components/schemas/ID' }
         type: { type: string, enum: [dir, menu, button, link] }
         title: { type: string }
+        i18nKey: { type: string }
         code: { type: string }
         path: { type: string }
         icon: { type: string }
@@ -1277,6 +3028,7 @@ components:
         parentId: { $ref: '#/components/schemas/ID' }
         type: { type: string, enum: [dir, menu, button, link] }
         title: { type: string, minLength: 1, maxLength: 64 }
+        i18nKey: { type: string, maxLength: 128 }
         code: { type: string, maxLength: 128 }
         path: { type: string, maxLength: 255 }
         icon: { type: string, maxLength: 64 }
@@ -1290,7 +3042,7 @@ components:
     # ---------- dept ----------
     Dept:
       type: object
-      required: [id, parentId, name, sort, leader, phone, email, status]
+      required: [id, parentId, name, sort, leader, phone, email, status, createdAt, children]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         parentId: { $ref: '#/components/schemas/ID' }
@@ -1317,12 +3069,16 @@ components:
     # ---------- dict ----------
     DictType:
       type: object
-      required: [id, code, name, status, remark, createdAt]
+      required: [id, code, name, status, builtin, overridable, inherited, overridden, remark, createdAt]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         code: { type: string }
         name: { type: string }
         status: { $ref: '#/components/schemas/Status' }
+        builtin: { type: boolean, description: true 表示系统内置字典（不可删除、不可改编码、不可开放租户覆盖） }
+        overridable: { type: boolean, description: true 表示平台允许普通租户一键克隆覆盖 }
+        inherited: { type: boolean, description: true 表示继承自平台默认字典（只读） }
+        overridden: { type: boolean, description: true 表示该租户字典覆盖了同编码平台字典 }
         remark: { type: string }
         createdAt: { type: string, format: date-time }
     DictTypePage:
@@ -1339,18 +3095,21 @@ components:
         code: { type: string, minLength: 2, maxLength: 64, pattern: '^[a-z][a-z0-9_]*$' }
         name: { type: string, minLength: 1, maxLength: 64 }
         status: { $ref: '#/components/schemas/Status' }
+        overridable: { type: boolean, description: 仅平台租户有效：是否允许租户克隆覆盖 }
         remark: { type: string, maxLength: 255 }
     DictData:
       type: object
-      required: [id, typeCode, label, value, tagType, sort, status, remark, createdAt]
+      required: [id, typeCode, label, i18nKey, value, tagType, sort, status, inherited, remark, createdAt]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         typeCode: { type: string }
         label: { type: string }
+        i18nKey: { type: string }
         value: { type: string }
         tagType: { type: string }
         sort: { type: integer }
         status: { $ref: '#/components/schemas/Status' }
+        inherited: { type: boolean, description: true 表示继承自平台默认字典项（只读） }
         remark: { type: string }
         createdAt: { type: string, format: date-time }
     DictDataPage:
@@ -1366,6 +3125,7 @@ components:
       properties:
         typeCode: { type: string, minLength: 1, maxLength: 64 }
         label: { type: string, minLength: 1, maxLength: 64 }
+        i18nKey: { type: string, maxLength: 128 }
         value: { type: string, minLength: 1, maxLength: 64 }
         tagType: { type: string, maxLength: 32 }
         sort: { type: integer }
@@ -1373,11 +3133,59 @@ components:
         remark: { type: string, maxLength: 255 }
     DictOption:
       type: object
-      required: [label, value, tagType]
+      required: [label, i18nKey, value, tagType]
       properties:
         label: { type: string }
+        i18nKey: { type: string }
         value: { type: string }
         tagType: { type: string }
+
+    # ---------- config ----------
+    ConfigValueType:
+      type: string
+      enum: [string, int, bool, json]
+    SysConfigItem:
+      type: object
+      required: [id, key, name, globalValue, overrideValue, effectiveValue, overridden, valueType, groupName, overridable, publicVisible, builtin, remark, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        key: { type: string }
+        name: { type: string }
+        globalValue: { type: string }
+        overrideValue: { type: [string, 'null'] }
+        effectiveValue: { type: string }
+        overridden: { type: boolean }
+        valueType: { $ref: '#/components/schemas/ConfigValueType' }
+        groupName: { type: string }
+        overridable: { type: boolean }
+        publicVisible: { type: boolean }
+        builtin: { type: boolean }
+        remark: { type: string }
+        updatedAt: { type: string, format: date-time }
+    SysConfigPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/SysConfigItem' } }
+    SysConfigSave:
+      type: object
+      required: [key, name, value, valueType]
+      properties:
+        key: { type: string, minLength: 2, maxLength: 128, pattern: '^[a-z][a-zA-Z0-9._-]*$' }
+        name: { type: string, minLength: 1, maxLength: 128 }
+        value: { type: string, maxLength: 16000 }
+        valueType: { $ref: '#/components/schemas/ConfigValueType' }
+        groupName: { type: string, maxLength: 64 }
+        overridable: { type: boolean }
+        publicVisible: { type: boolean }
+        remark: { type: string, maxLength: 255 }
+    TenantConfigOverrideRequest:
+      type: object
+      required: [value]
+      properties:
+        value: { type: string, maxLength: 16000 }
 
     # ---------- monitor ----------
     OnlineSession:
@@ -1408,7 +3216,7 @@ components:
         username: { type: string }
         ip: { type: string }
         userAgent: { type: string }
-        status: { type: integer, enum: [1, 2], description: 1 成功 / 2 失败 }
+        status: { $ref: '#/components/schemas/ResultStatus' }
         message: { type: string }
         createdAt: { type: string, format: date-time }
     LoginLogPage:
@@ -1420,7 +3228,7 @@ components:
             items: { type: array, items: { $ref: '#/components/schemas/LoginLog' } }
     OperationLog:
       type: object
-      required: [id, username, method, path, operation, permission, statusCode, bizCode, latencyMs, ip, userAgent, errorMessage, createdAt]
+      required: [id, username, method, path, operation, permission, statusCode, bizCode, latencyMs, ip, userAgent, requestBody, errorMessage, createdAt]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         username: { type: string }
@@ -1447,7 +3255,7 @@ components:
     # ---------- tenant ----------
     Tenant:
       type: object
-      required: [id, code, name, packageId, packageName, contactName, contactPhone, status, remark, createdAt, isPlatform]
+      required: [id, code, name, packageId, packageName, contactName, contactPhone, status, maxUsers, effectiveMaxUsers, userCount, expireAt, remark, createdAt, isPlatform]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         code: { type: string }
@@ -1457,6 +3265,9 @@ components:
         contactName: { type: string }
         contactPhone: { type: string }
         status: { $ref: '#/components/schemas/Status' }
+        maxUsers: { type: integer, minimum: 0, description: 租户级账号数上限覆盖（0 表示继承套餐或不限） }
+        effectiveMaxUsers: { type: integer, minimum: 0, description: 生效账号上限（0 表示不限） }
+        userCount: { type: integer, minimum: 0, description: 当前已有账号数 }
         expireAt: { type: [string, 'null'], format: date-time }
         remark: { type: string }
         isPlatform: { type: boolean }
@@ -1477,6 +3288,7 @@ components:
         contactName: { type: string, maxLength: 64 }
         contactPhone: { type: string, maxLength: 32 }
         status: { $ref: '#/components/schemas/Status' }
+        maxUsers: { type: integer, minimum: 0 }
         expireAt: { type: [string, 'null'], format: date-time }
         remark: { type: string, maxLength: 255 }
     TenantCreate:
@@ -1490,11 +3302,12 @@ components:
             adminPassword: { type: string, minLength: 6, maxLength: 64 }
     TenantPackage:
       type: object
-      required: [id, name, status, remark, permissionIds, createdAt]
+      required: [id, name, status, maxUsers, remark, permissionIds, createdAt]
       properties:
         id: { $ref: '#/components/schemas/ID' }
         name: { type: string }
         status: { $ref: '#/components/schemas/Status' }
+        maxUsers: { type: integer, minimum: 0, description: 套餐默认账号数上限（0 表示不限） }
         remark: { type: string }
         permissionIds: { type: array, items: { $ref: '#/components/schemas/ID' } }
         createdAt: { type: string, format: date-time }
@@ -1511,5 +3324,564 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 64 }
         status: { $ref: '#/components/schemas/Status' }
+        maxUsers: { type: integer, minimum: 0 }
         remark: { type: string, maxLength: 255 }
-        permissionIds: { type: array, items: { $ref: '#/components/schemas/ID' } }
+        permissionIds: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/ID' } }
+
+    # ---------- file ----------
+    StorageDriver:
+      type: string
+      enum: [local, s3]
+    FileItem:
+      type: object
+      required: [id, storageId, driver, objectKey, originalName, ext, mimeType, size, sha256, bizType, createdBy, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        storageId: { $ref: '#/components/schemas/ID' }
+        driver: { $ref: '#/components/schemas/StorageDriver' }
+        objectKey: { type: string }
+        originalName: { type: string }
+        ext: { type: string }
+        mimeType: { type: string }
+        size: { type: integer }
+        sha256: { type: string }
+        bizType: { type: string }
+        createdBy: { $ref: '#/components/schemas/ID' }
+        createdAt: { type: string, format: date-time }
+    FilePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/FileItem' } }
+    FileDownloadUrl:
+      type: object
+      required: [url, expiresIn]
+      properties:
+        url: { type: string }
+        expiresIn: { type: integer }
+    StorageConfig:
+      type: object
+      required: [id, name, driver, isDefault, inherited, basePath, endpoint, region, bucket, keyPrefix, accessKeyId, hasSecret, forcePathStyle, status, remark, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        name: { type: string }
+        driver: { $ref: '#/components/schemas/StorageDriver' }
+        isDefault: { type: boolean }
+        inherited: { type: boolean, description: true 表示继承的平台默认兜底存储（只读且脱敏隐藏路径/桶/凭证） }
+        basePath: { type: string }
+        endpoint: { type: string }
+        region: { type: string }
+        bucket: { type: string }
+        keyPrefix: { type: string, description: S3 桶内可选目录前缀（上传时固化至 objectKey） }
+        accessKeyId: { type: string }
+        hasSecret: { type: boolean }
+        forcePathStyle: { type: boolean }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string }
+        updatedAt: { type: string, format: date-time }
+    StorageConfigSave:
+      type: object
+      required: [name, driver, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        driver: { $ref: '#/components/schemas/StorageDriver' }
+        isDefault: { type: boolean }
+        basePath: { type: string, maxLength: 255 }
+        endpoint: { type: string, maxLength: 255 }
+        region: { type: string, maxLength: 64 }
+        bucket: { type: string, maxLength: 128 }
+        keyPrefix: { type: string, maxLength: 128, description: S3 桶内可选目录前缀（如 saas/uploads） }
+        accessKeyId: { type: string, maxLength: 128 }
+        secretAccessKey: { type: string, maxLength: 256, description: 留空则修改时保持原密钥不变 }
+        forcePathStyle: { type: boolean }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string, maxLength: 255 }
+
+    # ---------- notice ----------
+    NoticeType:
+      type: string
+      enum: [announcement, notice]
+    NoticeAttachment:
+      type: object
+      required: [id, originalName, size, mimeType]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        originalName: { type: string }
+        size: { type: integer }
+        mimeType: { type: string }
+    Notice:
+      type: object
+      required: [id, title, noticeType, content, attachmentIds, attachments, status, publishedAt, createdBy, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        title: { type: string }
+        noticeType: { $ref: '#/components/schemas/NoticeType' }
+        content: { type: string }
+        attachmentIds: { type: array, items: { $ref: '#/components/schemas/ID' } }
+        attachments: { type: array, items: { $ref: '#/components/schemas/NoticeAttachment' } }
+        status: { $ref: '#/components/schemas/Status', description: '1 已发布 / 2 草稿' }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        createdBy: { $ref: '#/components/schemas/ID' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    NoticePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Notice' } }
+    NoticeSave:
+      type: object
+      required: [title, noticeType, status]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 128 }
+        noticeType: { $ref: '#/components/schemas/NoticeType' }
+        content: { type: string, maxLength: 65536 }
+        attachmentIds: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/ID' } }
+        status: { $ref: '#/components/schemas/Status', description: '1 已发布 / 2 草稿' }
+    PublishedNotice:
+      allOf:
+        - $ref: '#/components/schemas/Notice'
+        - type: object
+          required: [read]
+          properties:
+            read: { type: boolean }
+    PublishedNoticePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items, unreadCount]
+          properties:
+            unreadCount: { type: integer }
+            items: { type: array, items: { $ref: '#/components/schemas/PublishedNotice' } }
+
+    # ---------- job ----------
+    JobHandlerOption:
+      type: object
+      required: [name, description]
+      properties:
+        name: { type: string }
+        description: { type: string }
+    Job:
+      type: object
+      required: [id, name, handler, cronExpr, param, status, remark, lastRunAt, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        name: { type: string }
+        handler: { type: string }
+        cronExpr: { type: string }
+        param: { type: string }
+        status: { $ref: '#/components/schemas/Status', description: '1 运行中 / 2 已暂停' }
+        remark: { type: string }
+        lastRunAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    JobPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Job' } }
+    JobSave:
+      type: object
+      required: [name, handler, cronExpr, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        handler: { type: string, minLength: 1, maxLength: 64 }
+        cronExpr: { type: string, minLength: 1, maxLength: 64 }
+        param: { type: string, maxLength: 512 }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string, maxLength: 255 }
+    JobLog:
+      type: object
+      required: [id, jobId, jobName, handler, param, triggerType, status, message, durationMs, startedAt, finishedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        jobId: { $ref: '#/components/schemas/ID' }
+        jobName: { type: string }
+        handler: { type: string }
+        param: { type: string }
+        triggerType: { type: string, enum: [cron, manual] }
+        status: { $ref: '#/components/schemas/ResultStatus' }
+        message: { type: string }
+        durationMs: { type: integer }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+    JobLogPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/JobLog' } }
+
+    # ---------- server & cache monitor ----------
+    ServerStats:
+      type: object
+      required: [hostname, os, arch, numCpu, goVersion, pid, startedAt, uptimeSec, goroutines, allocBytes, totalAllocBytes, sysBytes, heapInuseBytes, numGC, dbDriver, dbOpenConns, dbInUse, dbIdle, dbMaxOpenConns, dbWaitCount]
+      properties:
+        hostname: { type: string }
+        os: { type: string }
+        arch: { type: string }
+        numCpu: { type: integer }
+        goVersion: { type: string }
+        pid: { type: integer }
+        startedAt: { type: string, format: date-time }
+        uptimeSec: { type: integer }
+        goroutines: { type: integer }
+        allocBytes: { type: integer }
+        totalAllocBytes: { type: integer }
+        sysBytes: { type: integer }
+        heapInuseBytes: { type: integer }
+        numGC: { type: integer }
+        dbDriver: { type: string }
+        dbOpenConns: { type: integer }
+        dbInUse: { type: integer }
+        dbIdle: { type: integer }
+        dbMaxOpenConns: { type: integer }
+        dbWaitCount: { type: integer }
+    CacheStats:
+      type: object
+      required: [driver, keyCount, memoryUsed, version, uptimeSec, connectedClients, extra]
+      properties:
+        driver: { type: string, enum: [redis, memory] }
+        keyCount: { type: integer }
+        memoryUsed: { type: string }
+        version: { type: string }
+        uptimeSec: { type: integer }
+        connectedClients: { type: integer }
+        extra:
+          type: object
+          additionalProperties: { type: string }
+    CacheKeyItem:
+      type: object
+      required: [key, ttlSeconds, valueSize]
+      properties:
+        key: { type: string }
+        ttlSeconds: { type: integer }
+        valueSize: { type: integer }
+
+    # ---------- devtools ----------
+    OpenAPITag:
+      type: object
+      required: [name, description]
+      properties:
+        name: { type: string }
+        description: { type: string }
+    OpenAPIEndpoint:
+      type: object
+      required: [method, path, tag, operationId, summary, permission, feature, public]
+      properties:
+        method: { type: string }
+        path: { type: string }
+        tag: { type: string }
+        operationId: { type: string }
+        summary: { type: string }
+        permission: { type: string }
+        feature: { type: string }
+        public: { type: boolean }
+    OpenAPIDocument:
+      type: object
+      required: [title, version, serverUrl, tags, endpoints, rawYaml]
+      properties:
+        title: { type: string }
+        version: { type: string }
+        serverUrl: { type: string }
+        tags: { type: array, items: { $ref: '#/components/schemas/OpenAPITag' } }
+        endpoints: { type: array, items: { $ref: '#/components/schemas/OpenAPIEndpoint' } }
+        rawYaml: { type: string }
+    # ---------- message ----------
+    Message:
+      type: object
+      required: [id, userId, senderId, senderName, category, title, content, read, readAt, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        userId: { $ref: '#/components/schemas/ID' }
+        senderId: { $ref: '#/components/schemas/ID' }
+        senderName: { type: string }
+        category: { type: string, enum: [system, notice, security] }
+        title: { type: string }
+        content: { type: string }
+        read: { type: boolean }
+        readAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    MessagePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items, unreadCount]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Message' } }
+            unreadCount: { type: integer }
+    MessageSendRequest:
+      type: object
+      required: [userIds, title, content]
+      properties:
+        userIds: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/ID' } }
+        category: { type: string, enum: [system, notice, security] }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 10000 }
+    MessageSendResult:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer }
+    UnreadCountResult:
+      type: object
+      required: [unreadCount]
+      properties:
+        unreadCount: { type: integer }
+    # ---------- notify ----------
+    NotifyChannelType:
+      type: string
+      enum: [email, sms]
+    NotifyDriver:
+      type: string
+      enum: [console, smtp, twilio, aliyun, tencent]
+    NotifyChannel:
+      type: object
+      required: [id, code, name, channelType, driver, host, port, username, from, accountSid, endpoint, signName, hasSecret, isDefault, inherited, status, remark, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        code: { type: string }
+        name: { type: string }
+        channelType: { $ref: '#/components/schemas/NotifyChannelType' }
+        driver: { $ref: '#/components/schemas/NotifyDriver' }
+        host: { type: string }
+        port: { type: integer }
+        username: { type: string }
+        from: { type: string }
+        accountSid: { type: string }
+        endpoint: { type: string }
+        signName: { type: string }
+        hasSecret: { type: boolean }
+        isDefault: { type: boolean }
+        inherited: { type: boolean, description: true 表示继承的平台默认兜底渠道（只读且脱敏隐藏连接凭证） }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string }
+        createdAt: { type: string, format: date-time }
+    NotifyChannelSave:
+      type: object
+      required: [code, name, channelType, driver, status]
+      properties:
+        code: { type: string, minLength: 2, maxLength: 64, pattern: '^[a-z][a-z0-9_]*$' }
+        name: { type: string, minLength: 1, maxLength: 128 }
+        channelType: { $ref: '#/components/schemas/NotifyChannelType' }
+        driver: { $ref: '#/components/schemas/NotifyDriver' }
+        host: { type: string, maxLength: 255 }
+        port: { type: integer }
+        username: { type: string, maxLength: 128 }
+        password: { type: string, maxLength: 255, description: 编辑时留空保留原密码 }
+        from: { type: string, maxLength: 128 }
+        accountSid: { type: string, maxLength: 128 }
+        authToken: { type: string, maxLength: 255, description: 编辑时留空保留原密钥 }
+        endpoint: { type: string, maxLength: 255 }
+        signName: { type: string, maxLength: 64 }
+        isDefault: { type: boolean }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string, maxLength: 255 }
+    NotifyTemplate:
+      type: object
+      required: [id, code, locale, channelType, name, subject, content, signName, providerTemplateId, inherited, overridden, status, remark, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        code: { type: string }
+        locale: { type: string }
+        channelType: { $ref: '#/components/schemas/NotifyChannelType' }
+        name: { type: string }
+        subject: { type: string }
+        content: { type: string }
+        signName: { type: string, description: 模板级短信签名覆盖，留空继承通知渠道默认签名 }
+        providerTemplateId: { type: string, description: 云厂商审核通过的外部短信模板 ID（如阿里云 SMS_xxx / 腾讯云模板 ID） }
+        inherited: { type: boolean, description: true 表示继承自平台默认模板（只读，可通过同编码新增覆盖） }
+        overridden: { type: boolean, description: true 表示该租户模板覆盖了同编码语言的平台默认模板 }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string }
+        createdAt: { type: string, format: date-time }
+    NotifyTemplatePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/NotifyTemplate' } }
+    NotifyTemplateSave:
+      type: object
+      required: [code, locale, channelType, name, content, status]
+      properties:
+        code: { type: string, minLength: 2, maxLength: 64, pattern: '^[a-z][a-z0-9_]*$' }
+        locale: { type: string, enum: [zh-CN, en-US] }
+        channelType: { $ref: '#/components/schemas/NotifyChannelType' }
+        name: { type: string, minLength: 1, maxLength: 128 }
+        subject: { type: string, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 10000 }
+        signName: { type: string, maxLength: 64, description: 短信模板级签名覆盖（可选） }
+        providerTemplateId: { type: string, maxLength: 128, description: 云厂商外部短信模板 ID（可选，如阿里云 SMS_xxx） }
+        status: { $ref: '#/components/schemas/Status' }
+        remark: { type: string, maxLength: 255 }
+    NotifyLog:
+      type: object
+      required: [id, channelType, driver, templateCode, locale, recipient, subject, content, status, errorMessage, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        channelType: { $ref: '#/components/schemas/NotifyChannelType' }
+        driver: { type: string }
+        templateCode: { type: string }
+        locale: { type: string }
+        recipient: { type: string }
+        subject: { type: string }
+        content: { type: string }
+        status: { $ref: '#/components/schemas/ResultStatus' }
+        errorMessage: { type: string }
+        createdAt: { type: string, format: date-time }
+    NotifyLogPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/NotifyLog' } }
+    NotifySendRequest:
+      type: object
+      required: [templateCode, recipient]
+      properties:
+        templateCode: { type: string, minLength: 1, maxLength: 64 }
+        locale: { type: string, enum: ['', zh-CN, en-US] }
+        recipient: { type: string, minLength: 1, maxLength: 191 }
+        vars:
+          type: object
+          maxProperties: 50
+          additionalProperties: { type: string, maxLength: 1000 }
+    SendVerifyCodeRequest:
+      type: object
+      required: [purpose, channel, target]
+      properties:
+        tenantCode: { type: string, maxLength: 64 }
+        purpose: { type: string, enum: [register, reset_password] }
+        channel: { type: string, enum: [email, sms] }
+        target: { type: string, minLength: 3, maxLength: 191 }
+    RegisterRequest:
+      type: object
+      required: [username, password, verifyCode]
+      properties:
+        tenantCode: { type: string, maxLength: 64 }
+        username: { type: string, minLength: 2, maxLength: 64 }
+        password: { type: string, minLength: 6, maxLength: 64 }
+        nickname: { type: string, maxLength: 64 }
+        email: { type: string, maxLength: 128 }
+        phone: { type: string, maxLength: 32 }
+        verifyCode: { type: string, minLength: 4, maxLength: 12 }
+    SelfResetPasswordRequest:
+      type: object
+      required: [target, verifyCode, newPassword]
+      properties:
+        tenantCode: { type: string, maxLength: 64 }
+        target: { type: string, minLength: 3, maxLength: 191 }
+        verifyCode: { type: string, minLength: 4, maxLength: 12 }
+        newPassword: { type: string, minLength: 6, maxLength: 64 }
+    # ---------- social ----------
+    OAuthProviderBrief:
+      type: object
+      required: [key, type, label]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [oidc, github] }
+        label: { type: string }
+    OAuthAuthorizeResult:
+      type: object
+      required: [authorizeUrl, state]
+      properties:
+        authorizeUrl: { type: string }
+        state: { type: string }
+    OAuthCallbackRequest:
+      type: object
+      required: [code, state]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 1024 }
+        state: { type: string, minLength: 1, maxLength: 256 }
+    UserSocial:
+      type: object
+      required: [id, provider, openId, nickname, email, avatar, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        provider: { type: string }
+        openId: { type: string }
+        nickname: { type: string }
+        email: { type: string }
+        avatar: { type: string }
+        createdAt: { type: string, format: date-time }
+    # ---------- mfa ----------
+    MFAStatus:
+      type: object
+      required: [enabled, requiredByRole, recoveryCodesRemaining]
+      properties:
+        enabled: { type: boolean }
+        requiredByRole: { type: boolean }
+        recoveryCodesRemaining: { type: integer }
+    MFASetupResult:
+      type: object
+      required: [secret, otpauthUri]
+      properties:
+        secret: { type: string }
+        otpauthUri: { type: string }
+    MFACodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, minLength: 6, maxLength: 32 }
+    MFAVerifyLoginRequest:
+      type: object
+      required: [mfaToken, code]
+      properties:
+        mfaToken: { type: string, minLength: 1, maxLength: 256 }
+        code: { type: string, minLength: 6, maxLength: 32 }
+    MFAEnableResult:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes: { type: array, items: { type: string } }
+    # ---------- dashboard & observability ----------
+    LoginTrendPoint:
+      type: object
+      required: [date, success, failed]
+      properties:
+        date: { type: string }
+        success: { type: integer }
+        failed: { type: integer }
+    DashboardStats:
+      type: object
+      required: [userCount, roleCount, deptCount, onlineCount, loginTrend]
+      properties:
+        userCount: { type: integer }
+        roleCount: { type: integer }
+        deptCount: { type: integer }
+        onlineCount: { type: integer }
+        loginTrend: { type: array, items: { $ref: '#/components/schemas/LoginTrendPoint' } }
+    APIAccessLog:
+      type: object
+      required: [id, username, method, path, statusCode, latencyMs, ip, userAgent, requestId, traceId, errorMessage, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        username: { type: string }
+        method: { type: string }
+        path: { type: string }
+        statusCode: { type: integer }
+        latencyMs: { type: integer }
+        ip: { type: string }
+        userAgent: { type: string }
+        requestId: { type: string }
+        traceId: { type: string }
+        errorMessage: { type: string }
+        createdAt: { type: string, format: date-time }
+    APIAccessLogPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/APIAccessLog' } }
+    # @rbac-gen:schemas
