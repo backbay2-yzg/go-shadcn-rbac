@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import { playwright } from '@vitest/browser-playwright'
+import { rbacCodegenPlugin } from './vite-plugin-codegen.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,6 +16,7 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    rbacCodegenPlugin(),
   ],
   resolve: {
     alias: {
@@ -29,6 +31,17 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+  },
+  optimizeDeps: {
+    include: [
+      '@radix-ui/react-avatar',
+      '@radix-ui/react-select',
+      '@radix-ui/react-switch',
+      '@hookform/resolvers/zod',
+      'sonner',
+      'zod',
+      'zustand',
+    ],
   },
   test: {
     silent: 'passed-only',
