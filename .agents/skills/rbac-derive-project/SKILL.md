@@ -36,10 +36,10 @@ Work through Section 1 of [derive-checklist.md](./references/derive-checklist.md
 ### Step 3: Rebrand Web Frontend & Browser Storage Keys
 Work through Section 2 of [derive-checklist.md](./references/derive-checklist.md):
 1. Update `web/package.json` (`"name"`), `web/index.html` (`<title>`, meta description), and `web/public/images/favicon*`.
-2. Update fallback brand strings (`'RBAC Admin'`, `'欢迎使用 RBAC 管理系统'`) in `app-sidebar.tsx`, `auth-layout.tsx`, and `dashboard/index.tsx`.
+2. Update fallback brand strings (`'RBAC Admin'`) in `app-sidebar.tsx` and `auth-layout.tsx`, and update localized brand/welcome strings (`common.appName`, `dashboard.welcome`: `'欢迎使用 RBAC 管理系统'` / `'Welcome to RBAC Admin System'`) in `web/src/i18n/locales/{zh-CN,en-US}.ts`.
 3. Namespace **all** `rbac.*` browser storage keys so local development on `localhost` never collides across derived projects:
-   - `localStorage`: `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`, `rbac.sessionIdentity` (`web/src/lib/token.ts`), `rbac.tabs` (`web/src/stores/tabs-store.ts`), `rbac.locale` (`web/src/i18n/index.ts`), `rbac.uiPrefs` (`web/src/stores/ui-prefs-store.ts`).
-   - `sessionStorage`: `rbac.impersonate.returnTokens`, `rbac.oauth.redirect`, `rbac.oauth.provider`, `rbac.oauth.mode` (`web/src/lib/session.ts`).
+   - `localStorage`: `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`, `rbac.sessionIdentity` (`web/src/lib/token.ts`), `rbac.locale` (`web/src/i18n/index.ts`), `rbac.uiPrefs` (`web/src/stores/ui-prefs-store.ts`).
+   - `sessionStorage`: `rbac.tabs` (`web/src/stores/tabs-store.ts`), `rbac.impersonate.returnTokens`, `rbac.oauth.redirect`, `rbac.oauth.provider`, `rbac.oauth.mode` (`web/src/lib/session.ts`).
 
 ### Step 4: Update Contract, Seed Data, Deploy & CI
 Work through Section 3 of [derive-checklist.md](./references/derive-checklist.md):

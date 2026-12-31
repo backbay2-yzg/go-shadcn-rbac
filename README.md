@@ -19,8 +19,8 @@
 | **安全认证与自助服务** | 双令牌轮换与会话吊销、跨标签页隔离锁屏；**MFA / TOTP**（`mfa`，RFC 6238、恢复码、角色 `requireMfa` + `40304` 强制绑定守卫、管理员重置）；**OAuth2 / OIDC 三方登录与绑定**（`social`，PKCE + 一次性哈希 `state`）；自助注册与找回密码、图形验证码 / Turnstile、密码复杂度/历史/过期策略（`40303` 守卫） |
 | **参数、字典与文件存储** | 运行时动态参数（`sys_config` 全局定义 + `sys_tenant_config` 租户覆盖 + 版本化缓存）；租户化字典（系统内置保护、整字典原子克隆覆盖、平台兜底）；文件中心与租户化 **BYOS 存储**（`local` / `s3` + `keyPrefix`、AES-256-GCM 密文配置、双源历史读取、短时哈希票据 / 预签名下载） |
 | **公告、站内信与通知** | 通知公告（`notice`，Markdown 正文、受 `DataScope` 校验的附件、已读回执与顶栏铃铛）；站内信与全局持久 **SSE 实时推送**（`message`，`/api/v1/message/stream`）；多渠道邮件 / 短信通知与多语言模板（`notify`，租户覆盖 + 平台兜底、发送日志） |
-| **任务调度与可观测性** | 平台专属定时任务（`job`，处理器白名单、Cron 调度、分布式锁、执行日志）；在线会话与强踢、登录 / 操作 / API 访问日志、工作台实时统计、服务与缓存监控（`server-monitor`）；**Prometheus `/metrics`**（生产环境需 Bearer Token）与 **W3C Trace Context**（`traceparent`） |
-| **开发工具与代码生成** | 仅 `app.env=dev` 可开启（`devtools`）：在线 API 文档摘要（`/devtools/openapi`）与纯 Node 22+ 全栈 **Codegen Studio**（单表 / 树表一键生成 OpenAPI、双库迁移、Go 模块、React Pro CRUD 页面、双语字典并支持带哈希校验的一键撤销） |
+| **任务调度与可观测性** | 平台专属定时任务（`job`，处理器白名单、Cron 调度、分布式锁、执行日志）；在线会话与强踢、登录 / 操作 / API 访问日志、工作台实时统计、服务与缓存监控（`server-monitor`）；**Prometheus `/metrics`**（生产环境需携带 `Authorization: Bearer <token>` 或 `X-Metrics-Token`）与 **W3C Trace Context**（`traceparent`） |
+| **开发工具与代码生成** | 仅 `app.env=dev` 可开启（`devtools`）：在线 API 文档页（`/devtools/api-docs`，后端契约接口 `/api/v1/devtools/openapi`）与纯 Node 22+ 全栈 **Codegen Studio**（单表 / 树表一键生成 OpenAPI、双库迁移、Go 模块、React Pro CRUD 页面、双语字典并支持带哈希校验的一键撤销） |
 
 ### 安全亮点
 - **多租户硬隔离**：GORM 租户插件对未显式放行的裸 `.Table()` 查询默认 Fail-Closed；租户级敏感字段与存储/通知密钥使用 AES-256-GCM 加密落库（建议生产独立配置 `security.encryptionKey`）。
@@ -96,15 +96,19 @@ TENANT_ENABLED=true TENANT_BASE_DOMAIN=app.example.com \
 
 ```bash
 cd backends/go
+# 选项一（devpg）：直接加载默认 config.yaml
+go run ./cmd/server serve
+
+# 选项二（自有 PostgreSQL / MySQL）：指定本地覆盖配置 config.local.yaml
 go run ./cmd/server -c config.local.yaml serve
 ```
 
-也可手动管理迁移：
+也可手动管理迁移（使用默认 `config.yaml` 时可省略 `-c config.local.yaml`）：
 
 ```bash
-go run ./cmd/server -c config.local.yaml migrate up
-go run ./cmd/server -c config.local.yaml migrate version
-go run ./cmd/server -c config.local.yaml migrate down 1
+go run ./cmd/server [-c config.local.yaml] migrate up
+go run ./cmd/server [-c config.local.yaml] migrate version
+go run ./cmd/server [-c config.local.yaml] migrate down 1
 ```
 
 3. **启动前端**：

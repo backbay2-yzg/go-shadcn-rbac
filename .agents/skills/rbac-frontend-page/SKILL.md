@@ -227,9 +227,9 @@ Follow `web/src/features/system/roles/role-form-dialog.tsx` and `users/user-form
      component: OrdersPage,
    })
    ```
-2. **403 Route Guard & Multi-Tab Bar Rule**:
-   - `src/routes/_authenticated/route.tsx` enforces `useAuthStore.getState().canAccess(location.pathname)`.
-   - Any path outside `PUBLIC_AUTHED_PATHS` (`['/', '/profile']`) **redirects to `/403` (even for `super_admin`)** and fails to open a tab in `TabsBar` unless `sys_permission` contains an enabled `type = 'menu'` row whose `path` matches the route (e.g. `'/biz/orders'`) or parent prefix (`menu.path + '/'`).
+2. **403 Route Guard, Restricted-State Guard & Multi-Tab Bar Rule**:
+   - `src/routes/_authenticated/route.tsx` enforces `useAuthStore.getState().canAccess(location.pathname)` and uniformly checks `mustChangePwd || mfaSetupRequired` (`40303` / `40304`): when either flag is `true`, any path other than `'/profile'` redirects to `'/profile'` (and restricted-state views gate non-whitelist requests to avoid toast storms).
+   - Any path outside `PUBLIC_AUTHED_PATHS` (`['/', '/profile', '/embed']`) **redirects to `/403` (even for `super_admin`)** and fails to open a tab in `TabsBar` unless `sys_permission` contains an enabled `type = 'menu'` row whose `path` matches the route (e.g. `'/biz/orders'`) or parent prefix (`menu.path + '/'`).
    - Non-platform tenants also require that menu's ID in `sys_tenant_package_permission` (`package_id = 1`).
 3. **Icon Registry (`web/src/lib/icons.ts`)**:
    - Sidebar menus and `IconPicker` resolve icons from `iconRegistry` in `web/src/lib/icons.ts` (avoiding full `lucide-react` barrel imports). Register any new menu icon name there.

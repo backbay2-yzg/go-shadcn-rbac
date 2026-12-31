@@ -59,10 +59,10 @@ All fields share `BaseProps<T extends FieldValues>`:
 | Component | Extra Props | Behavior & Notes |
 | :--- | :--- | :--- |
 | **`TextField`** | `placeholder?: string; disabled?: boolean; type?: string` | Controlled `<Input>`, defaults `value` to `''`, `type` to `'text'` (supports `'date'`, etc.). |
-| **`NumberField`** | `min?: number; max?: number; step?: number \| 'any'` | `<Input type='number'>` (defaults `step='any'`) with local string draft state while typing so clearing or entering decimals does not trigger premature Zod `z.number()` errors. |
+| **`NumberField`** | `step?: string \| number` | `<Input type='number'>` (defaults `step='any'`) with local string draft state while typing so clearing or entering decimals does not trigger premature Zod `z.number()` errors. |
 | **`PasswordField`** | `placeholder?: string` | Wraps `@/components/password-input` (`autoComplete='new-password'`). |
 | **`TextareaField`** | `placeholder?: string` | Controlled `<Textarea>`, defaults `value` to `''`. |
-| **`SelectField`** | `options: SelectOption[]; numeric?: boolean; placeholder?: string` | Single-select Radix `<Select>`. Set `numeric` when form field is `number` (converts selected string via `Number(v)`). **Never pass `value: ''` in `options`** (use `'__none__'` sentinel if needed). |
+| **`SelectField`** | `options: SelectOption[]; numeric?: boolean; placeholder?: string; disabled?: boolean` | Single-select Radix `<Select>`. Set `numeric` when form field is `number` (converts selected string via `Number(v)`). **Never pass `value: ''` in `options`** (use `'__none__'` sentinel if needed). |
 | **`StatusField`** | `label?: ReactNode` | Preset `<SelectField numeric>` with `[{ label: '启用', value: '1' }, { label: '停用', value: '2' }]`. |
 | **`SwitchField`** | *(none)* | Bordered horizontal card with `label`, optional `description`, `<Switch>`, and `<FormMessage />`. |
 | **`TreeSelectField`** | `options: TreeOption[]; allowRoot?: string; placeholder?: string` | Wraps `TreeSelect`. Pass `allowRoot='顶级...'` when root `'0'` is selectable. |

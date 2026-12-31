@@ -12,7 +12,7 @@ Use `<slug>` (e.g., `erp`) for lowercase technical identifiers and `<Brand Name>
 | `deploy/Dockerfile.go` & `.github/workflows/ci.yml` | `FROM golang:1.26-alpine` (`GOTOOLCHAIN=local`) & `ci.yml` `go-version-file: backends/go/go.mod` (`go 1.26.0`) | **Toolchain alignment**: Keep `deploy/Dockerfile.go` base image tag aligned whenever bumping `backends/go/go.mod`. |
 | `backends/go/{cmd,internal,test}/**/*.go` | `"rbac/server/internal/..."` | Bulk-replace import prefix `"rbac/server/` with `"<new-module>/`. |
 | `backends/go/config.yaml` & `backends/go/internal/config/config.go` | `app.name: "RBAC Admin"`, `jwt.issuer: "rbac-base"`, `dbname=rbac`, env prefix `APP_*` | Update `app.name` (`"<Brand Name>"`), `jwt.issuer` (`"<slug>"`), and DSN `dbname=<slug>`. Keep `APP_*` env override convention (or update `applyEnv` + `deploy/` + `ci.yml` together). |
-| `backends/go/internal/infra/cache/cache.go` (line 34) | Redis key prefix `"rbac:"` | Change to `"<slug>:"` so shared Redis instances never collide. |
+| `backends/go/internal/infra/cache/cache.go` (`New`, line 65) | Redis key prefix `"rbac:"` | Change to `"<slug>:"` so shared Redis instances never collide. |
 | `backends/go/cmd/devpg/main.go` | `~/.rbac-dev-pg`, database `rbac`, env `RBAC_PG_REPO` | Change local embedded PG data dir to `~/.<slug>-dev-pg` and DB name to `<slug>` (keep or rename `RBAC_PG_REPO` in docs/Makefile). |
 | `backends/go/test/integration/setup_test.go` | DB `rbac_test`, port `54329`, temp dir `rbac-embedded-pg`, `RBAC_TEST_*` env vars | Update test DB name (`<slug>_test`) and temp runtime folder if running parallel CI runners; if keeping `rbac-verify` scripts unchanged, retain `RBAC_TEST_EMBEDDED_PG` / `RBAC_TEST_DRIVER` / `RBAC_TEST_DSN` / `RBAC_TEST_PG_REPO`. |
 | `internal/model/base.go` & `internal/module/role/service.go` | Reserved role codes: `super_admin`, `tenant_admin` | **Keep unchanged** (coupled with `000002_seed_data`, permission calculation, and integration tests). |
@@ -28,9 +28,9 @@ Use `<slug>` (e.g., `erp`) for lowercase technical identifiers and `<Brand Name>
 | `web/index.html` & `web/public/images/` | `<title>RBAC Admin</title>`, meta description, `public/images/favicon*` | Replace HTML title, meta description, and favicon assets. |
 | `web/src/components/layout/app-sidebar.tsx` | Fallback brand `'RBAC Admin'` | Replace fallback string with `'<Brand Name>'` (runtime value comes from `GET /public/config` `appName` when loaded). |
 | `web/src/features/auth/auth-layout.tsx` | Fallback brand `'RBAC Admin'` | Replace fallback string with `'<Brand Name>'`. |
-| `web/src/features/dashboard/index.tsx` | Greeting / copy `'欢迎使用 RBAC 管理系统'` / `'RBAC Admin'` | Replace dashboard welcome copy with new product branding. |
+| `web/src/i18n/locales/{zh-CN,en-US}.ts` | `common.appName` (`'RBAC Admin'`) & `dashboard.welcome` (`'欢迎使用 RBAC 管理系统'` / `'Welcome to RBAC Admin System'`) | Replace localized app name and dashboard welcome copy with new product branding (`dashboard/index.tsx` reads `t('dashboard.welcome')`). |
 | `web/src/lib/token.ts` | `rbac.accessToken`, `rbac.refreshToken`, `rbac.lastTenantCode`, `rbac.sessionIdentity` | Rename `localStorage` keys to `<slug>.accessToken`, `<slug>.refreshToken`, `<slug>.lastTenantCode`, `<slug>.sessionIdentity`. |
-| `web/src/stores/tabs-store.ts` | `rbac.tabs` | Rename persisted multi-tab `localStorage` key to `<slug>.tabs`. |
+| `web/src/stores/tabs-store.ts` | `rbac.tabs` | Rename persisted multi-tab `sessionStorage` key to `<slug>.tabs`. |
 | `web/src/i18n/index.ts` | `rbac.locale` | Rename persisted locale `localStorage` key to `<slug>.locale`. |
 | `web/src/stores/ui-prefs-store.ts` | `rbac.uiPrefs` | Rename persisted UI preferences / lock-screen `localStorage` key to `<slug>.uiPrefs`. |
 | `web/src/lib/session.ts` | `rbac.impersonate.returnTokens`, `rbac.oauth.redirect`, `rbac.oauth.provider`, `rbac.oauth.mode` | Rename `sessionStorage` keys to `<slug>.impersonate.returnTokens`, `<slug>.oauth.redirect`, `<slug>.oauth.provider`, `<slug>.oauth.mode`. |
@@ -67,7 +67,7 @@ Every replacement or parallel backend (`backends/java/`, `backends/python/`, `ba
 ### B. Exact `401xx` / `403xx` / `40400` Semantics (Frontend Interceptor Contract)
 - [ ] **`40101` vs `40100` vs `40102` (Critical!)**:
   - `40101` (`HTTP 401`): Access token JWT is well-formed & signed with valid secret/issuer, **only expired** -> `web/src/api/client.ts` catches `40101`, calls `POST /api/v1/auth/refresh` once (queuing concurrent requests), rotates both tokens, and retries transparently.
-  - `40100` (`HTTP 401`): Missing `Authorization: Bearer <token>`, malformed token, or invalid signature -> frontend clears auth and redirects to `/login` without attempting refresh.
+  - `40100` (`HTTP 401`): Missing `Authorization: Bearer <token>`, malformed token, or invalid signature -> frontend clears auth and redirects to `/sign-in` without attempting refresh.
   - `40102` (`HTTP 401`): Server-side `sys_user_session` is revoked (`revoked_at IS NOT NULL`) or expired, user no longer exists, or `POST /auth/refresh` receives an unknown/reused refresh token hash -> frontend immediately aborts and logs out.
 - [ ] **Login & Account Status Codes**:
   - `40103` (`HTTP 401`): Unknown, disabled, or expired `tenantCode`, unknown username, or wrong password on `POST /auth/login` (unified message `"租户、账号或密码错误"` to prevent enumeration — explicitly asserted by `TestMultiTenant`), incrementing per-`tenantId:username` failure counter when tenant resolves.

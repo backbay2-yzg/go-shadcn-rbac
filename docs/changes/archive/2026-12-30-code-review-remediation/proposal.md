@@ -1,7 +1,7 @@
 # Proposal: 未提交代码全量审查问题闭环整改
 
 - **Tier**: L
-- **Status**: Active
+- **Status**: Archived
 - **Created**: 2026-12-30
 - **Target Living Spec**: `docs/specs/core-rbac.md`（并同步 `docs/specs/{mfa,notice,notify,job,dict,file-storage,social,message,codegen}.md`）
 

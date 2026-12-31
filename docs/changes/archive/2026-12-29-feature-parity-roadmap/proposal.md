@@ -1,7 +1,7 @@
 # Proposal: 对标主流开源 RBAC / 快速开发框架的功能补齐路线图
 
 - **Tier**: Roadmap（总控路线图，拆分为多个独立的 M / L 子迭代执行；本文件不直接对应代码改动）
-- **Status**: Active <!-- Active | Verified | Archived -->
+- **Status**: Archived <!-- Active | Verified | Archived -->
 - **Created**: 2026-12-29
 - **Last Updated**: 2026-12-29（关键决策已拍板，见 `docs/decisions.md` D11–D17 与 [decision-analysis.md](./decision-analysis.md)）
 - **Target Living Spec**: `docs/specs/core-rbac.md`（各子迭代完成后另建 `docs/specs/<domain>.md`）

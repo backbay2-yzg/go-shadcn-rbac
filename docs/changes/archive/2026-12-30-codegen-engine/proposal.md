@@ -1,7 +1,7 @@
 # 2.7 代码生成引擎与 CLI 提案
 
 - **Tier**: L
-- **Status**: Active
+- **Status**: Archived
 - **Created**: 2026-12-30
 - **Roadmap Ref**: `docs/changes/2026-12-29-feature-parity-roadmap/proposal.md` (§6.2 2.7) & `docs/decisions.md` (D13)
 

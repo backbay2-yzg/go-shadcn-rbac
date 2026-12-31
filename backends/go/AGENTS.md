@@ -7,10 +7,10 @@
 ```text
 cmd/server/             服务与迁移入口（serve / migrate）
 cmd/devpg/              本地零依赖内嵌 PostgreSQL（开发用）
-internal/app/           依赖容器 *app.App（Cfg, Cache, JWT, Features, Tenants, Perm, Session；数据库统一走 db.From(ctx)）
+internal/app/           依赖容器 *app.App（Cfg, Cache, JWT, Captcha, Features, Tenants, Configs, Perm, Session, SSE, APILogs, OperLogs；数据库统一走 db.From(ctx)）
 internal/model/         GORM 模型（与 db/migrations 一一对应）
 internal/middleware/    RequestID, Trace, Locale, Metrics, Logger, Recovery, CORS, IPBlacklist, RateLimit, APIAccessLog, Feature, Auth, Audit, TenantGuard, Permission, PasswordGuard, MFAGuard
-internal/service/       跨模块核心服务：featuresvc（通用功能开关，未知默认关闭）、perm（权限快照与 DataScope）、session（会话轮换）、tenantsvc
+internal/service/       跨模块核心服务：apilog（异步 API/操作日志写入）、configsvc（动态参数与密码策略）、featuresvc（通用功能开关，未知默认关闭）、perm（权限快照与 DataScope）、session（会话轮换与吊销）、sse（站内信 SSE 推送）、tenantsvc（租户解析与配额锁）
 internal/module/<x>/    业务模块：标准三件套 dto.go + service.go + handler.go（以 internal/module/role/ 为基准范式；轻量模块如 dept/dict/monitor/permission 可合并为单文件 <x>.go）
 internal/router/        唯一路由注册表 router.go + 契约一致性测试 contract_test.go
 ```
