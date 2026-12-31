@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { copyToClipboard, formatDateTime } from '@/lib/format'
+import { copyToClipboard, formatDateTime, formatNumber } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -1301,7 +1301,9 @@ function CodegenStudioWorkspace() {
                         {st.label}
                       </span>
                       <span className='text-xs text-muted-foreground'>
-                        {st.durationMs > 0 ? `${st.durationMs} ms` : st.status}
+                        {st.durationMs > 0
+                          ? `${formatNumber(st.durationMs)} ms`
+                          : st.status}
                       </span>
                     </button>
                     {(expandedStep === st.id || st.status === 'failed') &&
@@ -1474,7 +1476,10 @@ function CodegenStudioWorkspace() {
                             <Button
                               size='sm'
                               variant='destructive'
-                              disabled={undoMut.isPending}
+                              disabled={
+                                undoMut.isPending ||
+                                Boolean(revertedRunIds[item.runId])
+                              }
                             >
                               <RotateCcw className='size-3.5' />
                               {t('devtools.codegen.undoRun')}

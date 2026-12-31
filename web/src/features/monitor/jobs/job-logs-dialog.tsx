@@ -1,7 +1,7 @@
 import { jobApi, type JobLogQuery } from '@/api'
 import { useTranslation } from 'react-i18next'
 import type { Job, JobLog } from '@/api/types'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import { useListQuery } from '@/hooks/use-list-query'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -52,7 +52,7 @@ export function JobLogsDialog({
     {
       key: 'durationMs',
       title: t('jobs.duration'),
-      render: (r) => `${r.durationMs} ms`,
+      render: (r) => `${formatNumber(r.durationMs)} ms`,
     },
     {
       key: 'message',

@@ -6,7 +6,7 @@ import { LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { Status, Tenant } from '@/api/types'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { impersonateSession } from '@/lib/session'
 import { useListQuery } from '@/hooks/use-list-query'
 import { Badge } from '@/components/ui/badge'
@@ -95,9 +95,9 @@ export function TenantsPage() {
       title: t('tenant.tenants.userQuota'),
       render: (item) => (
         <span className='font-mono text-xs'>
-          {item.userCount} /{' '}
+          {formatNumber(item.userCount)} /{' '}
           {item.effectiveMaxUsers > 0
-            ? item.effectiveMaxUsers
+            ? formatNumber(item.effectiveMaxUsers)
             : t('tenant.unlimited')}
         </span>
       ),

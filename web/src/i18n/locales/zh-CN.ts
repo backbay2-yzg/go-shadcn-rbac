@@ -985,7 +985,6 @@ export const zhCN = {
         '基于 contracts/openapi.yaml 实时渲染的开发环境交互式接口文档（生产环境自动关闭）',
       copyYaml: '复制 YAML',
       downloadYaml: '下载 YAML',
-      copied: '已复制到剪贴板',
       endpoints: '接口列表',
       rawYaml: '原始 OpenAPI YAML',
       searchPlaceholder: '搜索路径 / 摘要 / 权限码 / operationId',

@@ -3,7 +3,7 @@ import { monitorApi } from '@/api'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { APIAccessLog } from '@/api/types'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import { useListQuery } from '@/hooks/use-list-query'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -62,7 +62,7 @@ export function ApiLogsPage() {
     {
       key: 'latencyMs',
       title: t('monitor.operationLogs.latency'),
-      render: (r) => `${r.latencyMs} ms`,
+      render: (r) => `${formatNumber(r.latencyMs)} ms`,
     },
     { key: 'username', title: t('monitor.operationLogs.operator') },
     { key: 'ip', title: t('monitor.operationLogs.ip') },

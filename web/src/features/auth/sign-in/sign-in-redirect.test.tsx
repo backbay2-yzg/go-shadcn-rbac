@@ -101,9 +101,10 @@ function createTestRouter(initialEntry: string, queryClient: QueryClient) {
     beforeLoad: ({ search }) => {
       const store = useAuthStore.getState()
       if (store.loaded && tokenStorage.getAccess()) {
-        const target = store.me?.user.mustChangePwd
-          ? '/profile'
-          : (sanitizeRedirect(search.redirect) ?? '/')
+        const target =
+          store.me?.user.mustChangePwd || store.me?.user.mfaSetupRequired
+            ? '/profile'
+            : (sanitizeRedirect(search.redirect) ?? '/')
         throw redirect({ href: target, replace: true })
       }
     },

@@ -5,7 +5,7 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { TenantPackage } from '@/api/types'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import { useListQuery } from '@/hooks/use-list-query'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -66,7 +66,8 @@ export function TenantPackagesPage() {
     {
       key: 'maxUsers',
       title: t('tenant.packages.maxUsers'),
-      render: (p) => (p.maxUsers > 0 ? p.maxUsers : t('tenant.unlimited')),
+      render: (p) =>
+        p.maxUsers > 0 ? formatNumber(p.maxUsers) : t('tenant.unlimited'),
     },
     {
       key: 'status',

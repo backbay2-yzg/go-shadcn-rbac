@@ -1022,7 +1022,6 @@ export const enUS = {
         'Interactive OpenAPI reference rendered from contracts/openapi.yaml (dev environment only)',
       copyYaml: 'Copy YAML',
       downloadYaml: 'Download YAML',
-      copied: 'Copied to clipboard',
       endpoints: 'Endpoints',
       rawYaml: 'Raw OpenAPI YAML',
       searchPlaceholder: 'Search path / summary / permission / operationId',

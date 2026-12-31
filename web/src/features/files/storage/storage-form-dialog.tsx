@@ -229,7 +229,7 @@ export function StorageFormDialog({
                     ? t('storages.secretKeepPlaceholder')
                     : ''
                 }
-                required={!isEdit}
+                required={!isEdit || !item?.hasSecret}
               />
               <SwitchField
                 control={form.control}

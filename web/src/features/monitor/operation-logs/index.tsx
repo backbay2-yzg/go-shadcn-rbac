@@ -5,7 +5,7 @@ import { Download, Eye, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { OperationLog } from '@/api/types'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { useListQuery } from '@/hooks/use-list-query'
 import { usePermission } from '@/hooks/use-permission'
@@ -119,7 +119,7 @@ export function OperationLogsPage() {
       key: 'latencyMs',
       title: t('monitor.operationLogs.latency'),
       width: 'w-20',
-      render: (l) => `${l.latencyMs} ms`,
+      render: (l) => `${formatNumber(l.latencyMs)} ms`,
     },
     { key: 'ip', title: t('monitor.operationLogs.ip') },
     {
@@ -270,7 +270,7 @@ export function OperationLogsPage() {
                 />
                 <Info
                   label={t('monitor.operationLogs.statusLatency')}
-                  value={`HTTP ${detail.statusCode} / code ${detail.bizCode} / ${detail.latencyMs}ms`}
+                  value={`HTTP ${detail.statusCode} / code ${detail.bizCode} / ${formatNumber(detail.latencyMs)} ms`}
                 />
                 <Info label={t('monitor.operationLogs.ip')} value={detail.ip} />
                 <Info
