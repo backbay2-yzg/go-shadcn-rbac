@@ -354,4 +354,123 @@ describe('LockScreenOverlay & AuthenticatedLayout lock/impersonation UX', () => 
     expect(useAuthStore.getState().me).toBeNull()
     expect(tokenStorage.getAccess()).toBe('other-tenant-access')
   })
+
+  it('hides password form and shows Sign Out when me.impersonated is true without return tokens', async () => {
+    useAuthStore.setState({
+      me: { ...makeMe(), impersonated: true },
+      menus: [],
+      menuByPath: {},
+      loaded: true,
+    })
+    useUIPrefsStore.setState({ locked: true })
+    const qc = new QueryClient()
+
+    const screen = await render(
+      <QueryClientProvider client={qc}>
+        <LockScreenOverlay />
+      </QueryClientProvider>
+    )
+
+    await expect
+      .element(screen.getByText(/currently impersonating a tenant/i))
+      .toBeInTheDocument()
+    await expect
+      .element(screen.getByPlaceholder('Enter password'))
+      .not.toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: 'Return to Platform' }))
+      .not.toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: 'Sign Out' }))
+      .toBeInTheDocument()
+  })
+
+  it('AuthenticatedLayout shows impersonation banner with Sign Out and hides Lock Screen button on sibling impersonated tab', async () => {
+    useAuthStore.setState({
+      me: { ...makeMe('Beta Corp'), impersonated: true },
+      menus: [],
+      menuByPath: {},
+      loaded: true,
+    })
+    const qc = new QueryClient()
+
+    const screen = await render(
+      <QueryClientProvider client={qc}>
+        <ThemeProvider>
+          <DirectionProvider>
+            <AuthenticatedLayout>
+              <div>Sibling Tab Content</div>
+            </AuthenticatedLayout>
+          </DirectionProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    )
+
+    await expect
+      .element(screen.getByText(/Viewing as tenant "Beta Corp"/i))
+      .toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: 'Lock Screen' }))
+      .not.toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: 'Return to Platform' }))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign Out' }))
+    await vi.waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({
+        to: '/sign-in',
+        replace: true,
+      })
+    )
+    expect(mocks.logout).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores initial SESSION_IDENTITY_KEY backfill (oldValue === null) on locked sibling tab but kicks on real re-login', async () => {
+    useUIPrefsStore.setState({ locked: true })
+    const qc = new QueryClient()
+
+    await render(
+      <QueryClientProvider client={qc}>
+        <ThemeProvider>
+          <DirectionProvider>
+            <AuthenticatedLayout>
+              <div>Locked Sibling Content</div>
+            </AuthenticatedLayout>
+          </DirectionProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    )
+
+    // Initial legacy backfill from another tab with the exact same identity must not kick this locked tab
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: SESSION_IDENTITY_KEY,
+        oldValue: null,
+        newValue: '2:200:1735550000002',
+      })
+    )
+
+    await new Promise((r) => setTimeout(r, 30))
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    expect(useAuthStore.getState().me).not.toBeNull()
+    expect(useUIPrefsStore.getState().locked).toBe(true)
+
+    // A real re-login in another tab (oldValue !== null) must still redirect locked tab to /sign-in
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: SESSION_IDENTITY_KEY,
+        oldValue: '2:200:1735550000002',
+        newValue: '2:200:1735550000009',
+      })
+    )
+
+    await vi.waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({
+        to: '/sign-in',
+        replace: true,
+      })
+    )
+    expect(useAuthStore.getState().me).toBeNull()
+  })
 })

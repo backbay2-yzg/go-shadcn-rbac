@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { authApi } from '@/api'
 import { translateMenu } from '@/i18n'
 import { Lock, Maximize2, Minimize2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -162,7 +163,9 @@ function ImpersonateBanner() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const me = useAuthStore((s) => s.me)
-  if (!hasImpersonateReturnTokens() || !me) return null
+  const hasReturnTokens = hasImpersonateReturnTokens()
+  const isImpersonated = Boolean(me?.impersonated || hasReturnTokens)
+  if (!isImpersonated || !me) return null
 
   const exitImpersonate = async () => {
     const ok = await exitImpersonation(qc)
@@ -175,19 +178,40 @@ function ImpersonateBanner() {
     }
   }
 
+  const signOut = async () => {
+    try {
+      await authApi.logout()
+    } catch {
+      // 会话可能已失效，忽略
+    }
+    clearSessionState(qc)
+    void navigate({ to: '/sign-in', replace: true })
+  }
+
   return (
     <div className='flex items-center justify-between gap-2 bg-amber-500/15 px-4 py-1.5 text-xs text-amber-900 dark:text-amber-200'>
       <span>
         {t('tenant.tenants.impersonatingBanner', { name: me.tenant.name })}
       </span>
-      <Button
-        size='sm'
-        variant='outline'
-        className='h-6 px-2 text-xs'
-        onClick={() => void exitImpersonate()}
-      >
-        {t('tenant.tenants.exitImpersonate')}
-      </Button>
+      {hasReturnTokens ? (
+        <Button
+          size='sm'
+          variant='outline'
+          className='h-6 px-2 text-xs'
+          onClick={() => void exitImpersonate()}
+        >
+          {t('tenant.tenants.exitImpersonate')}
+        </Button>
+      ) : (
+        <Button
+          size='sm'
+          variant='outline'
+          className='h-6 px-2 text-xs'
+          onClick={() => void signOut()}
+        >
+          {t('nav.signOut')}
+        </Button>
+      )}
     </div>
   )
 }
@@ -200,7 +224,9 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const me = useAuthStore((s) => s.me)
   const { data: publicConfig } = usePublicConfig()
   const defaultOpen = getCookie('sidebar_state') !== 'false'
-  const isImpersonating = hasImpersonateReturnTokens()
+  const isImpersonated = Boolean(
+    me?.impersonated || hasImpersonateReturnTokens()
+  )
   const navigateRef = useRef(navigate)
   useEffect(() => {
     navigateRef.current = navigate
@@ -248,6 +274,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
             currentMe.tenant.id,
             currentMe.user.id
           )
+        if (e.oldValue === null && sameIdentity) return
         const wasLocked = useUIPrefsStore.getState().locked
         if (!sameIdentity || wasLocked) {
           resetInMemorySessionState(qc)
@@ -325,7 +352,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
                     <Search placeholder={t('nav.searchMenu')} />
                     <NoticeBell />
                     <InboxUnreadButton />
-                    {!isImpersonating && (
+                    {!isImpersonated && (
                       <Button
                         variant='ghost'
                         size='icon'

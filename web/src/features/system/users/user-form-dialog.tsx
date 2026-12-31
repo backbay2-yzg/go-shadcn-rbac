@@ -197,6 +197,7 @@ export function UserFormDialog({ user, onClose, onSaved }: Props) {
             name='deptId'
             label={t('users.dept')}
             options={deptToOptions(depts)}
+            allowRoot={t('common.none')}
           />
           <MultiSelectField
             control={form.control}

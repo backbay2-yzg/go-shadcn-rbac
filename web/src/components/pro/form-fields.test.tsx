@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { z } from 'zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import '@/i18n'
 import '@/styles/index.css'
@@ -199,6 +199,64 @@ describe('Pro FormFields layout', () => {
 
     await userEvent.clear(input)
     await userEvent.tab()
+    await expect.element(input).toHaveValue(0)
+  })
+
+  it('NumberField resyncs on external form.reset while focused and commits 0 on Enter after clearing', async () => {
+    function FocusedResetFixture() {
+      const [submitted, setSubmitted] = useState<number | null>(null)
+      const schema = z.object({ amount: z.number() })
+      const form = useForm<{ amount: number }>({
+        resolver: zodResolver(schema),
+        defaultValues: { amount: 10 },
+      })
+      const watchedAmount = useWatch({ control: form.control, name: 'amount' })
+      return (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((v) => setSubmitted(v.amount))}>
+            <NumberField control={form.control} name='amount' label='Amount' />
+            <button
+              type='button'
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => form.reset({ amount: 42 })}
+            >
+              External Reset
+            </button>
+            <button type='submit'>Submit</button>
+            <div data-testid='submitted'>
+              {submitted === null ? '' : String(submitted)}
+            </div>
+            <div data-testid='watched'>{String(watchedAmount)}</div>
+          </form>
+        </Form>
+      )
+    }
+
+    const screen = await render(<FocusedResetFixture />)
+    const input = screen.getByLabelText('Amount')
+
+    // 1. Focus and edit value, then trigger external form.reset while input stays focused
+    await userEvent.click(input)
+    await userEvent.clear(input)
+    await userEvent.fill(input, '99')
+    await expect.element(input).toHaveValue(99)
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'External Reset' })
+    )
+    expect(document.activeElement).toBe(input.element())
+    await expect.element(input).toHaveValue(42)
+
+    // Blurring afterwards must not overwrite the reset value with stale draft
+    await userEvent.tab()
+    await expect.element(input).toHaveValue(42)
+    await expect.element(screen.getByTestId('watched')).toHaveTextContent('42')
+
+    // 2. Clear input and press Enter without blurring -> commits & submits 0
+    await userEvent.click(input)
+    await userEvent.clear(input)
+    await userEvent.keyboard('{Enter}')
+    await expect.element(screen.getByTestId('submitted')).toHaveTextContent('0')
     await expect.element(input).toHaveValue(0)
   })
 })

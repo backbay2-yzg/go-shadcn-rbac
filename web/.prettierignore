@@ -15,5 +15,6 @@
 !postcss.config.js
 !.vscode/
 
-# Ignore auto generated routeTree.gen.ts
+# Ignore auto generated files
 /src/routeTree.gen.ts
+/src/api/schema.d.ts

@@ -72,6 +72,7 @@ export function UserImportDialog({
             options={deptToOptions(depts)}
             value={deptId}
             onChange={setDeptId}
+            allowRoot={t('users.importDeptPlaceholder')}
             placeholder={t('users.importDeptPlaceholder')}
           />
         </div>

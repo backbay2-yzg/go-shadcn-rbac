@@ -88,6 +88,7 @@ function NumberInputControl({
   onChange,
   onBlur,
   onFocus,
+  onKeyDown,
   step = 'any',
   ...rest
 }: Omit<
@@ -102,34 +103,69 @@ function NumberInputControl({
   const numericValue =
     typeof value === 'number' && Number.isFinite(value) ? value : 0
   const [focused, setFocused] = useState(false)
-  const [draft, setDraft] = useState(() => String(numericValue))
+  const [draftState, setDraftState] = useState(() => ({
+    text: String(numericValue),
+    syncedValue: numericValue,
+  }))
+
+  // 外部 form.reset() / form.setValue() 更新字段值时，即便仍处于聚焦态也同步回显，避免失焦写回旧草稿
+  const activeDraft =
+    draftState.syncedValue === numericValue
+      ? draftState.text
+      : String(numericValue)
 
   return (
     <Input
       {...rest}
       type='number'
       step={step}
-      value={focused ? draft : String(numericValue)}
+      value={focused ? activeDraft : String(numericValue)}
       onFocus={(e) => {
-        setDraft(String(numericValue))
+        setDraftState({
+          text: String(numericValue),
+          syncedValue: numericValue,
+        })
         setFocused(true)
         onFocus?.(e)
       }}
       onChange={(e) => {
         const raw = e.target.value
-        setDraft(raw)
-        if (raw.trim() === '' || raw === '-' || raw.endsWith('.')) return
+        if (raw.trim() === '' || raw === '-' || raw.endsWith('.')) {
+          setDraftState({ text: raw, syncedValue: numericValue })
+          return
+        }
         const parsed = Number(raw)
         if (Number.isFinite(parsed)) {
+          setDraftState({ text: raw, syncedValue: parsed })
           onChange(parsed)
+        } else {
+          setDraftState({ text: raw, syncedValue: numericValue })
         }
       }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          const trimmed = activeDraft.trim()
+          if (trimmed === '') {
+            setDraftState({ text: '0', syncedValue: 0 })
+            onChange(0)
+          } else {
+            const parsed = Number(trimmed)
+            if (Number.isFinite(parsed) && parsed !== numericValue) {
+              setDraftState({ text: String(parsed), syncedValue: parsed })
+              onChange(parsed)
+            }
+          }
+        }
+        onKeyDown?.(e)
+      }}
       onBlur={() => {
-        const trimmed = draft.trim()
+        const trimmed = activeDraft.trim()
         const parsed = trimmed === '' ? 0 : Number(trimmed)
         const committed = Number.isFinite(parsed) ? parsed : numericValue
-        onChange(committed)
-        setDraft(String(committed))
+        if (committed !== value) {
+          onChange(committed)
+        }
+        setDraftState({ text: String(committed), syncedValue: committed })
         setFocused(false)
         onBlur()
       }}

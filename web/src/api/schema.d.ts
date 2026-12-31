@@ -4,6482 +4,6484 @@
  */
 
 export interface paths {
-  '/health': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 健康检查 */
-    get: operations['health']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/config': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 前端启动所需的公开配置 */
-    get: operations['getPublicConfig']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/tenant/resolve': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * 登录前识别租户（子域名 / 租户编码）
-     * @description 前端传入 `location.host`；未匹配时返回 `matched=false`。为防枚举，不存在与已停用返回相同结果。
-     */
-    get: operations['resolveTenant']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/captcha': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 获取登录图形验证码 */
-    get: operations['getCaptcha']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/login': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 登录 */
-    post: operations['login']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/refresh': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 刷新令牌（刷新令牌轮换） */
-    post: operations['refreshToken']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/logout': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 登出（吊销当前会话） */
-    post: operations['logout']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/send-code': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 发送邮箱或短信验证码（注册 / 找回密码，依赖可选模块 notify） */
-    post: operations['sendVerifyCode']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/register': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 用户自助注册（受 security.register.enabled 与可选模块 notify 控制） */
-    post: operations['register']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/reset-password': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 通过验证码重置密码（依赖可选模块 notify） */
-    post: operations['resetPassword']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/verify-password': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * 校验当前登录用户密码（锁屏解锁等二次确认，密码错误返回 40103）
-     * @description 校验已登录用户的当前密码；密码错误返回 HTTP 401 / code `40103`（`BadCredentials`），不返回 `40101`（避免触发令牌刷新或强制登出）。
-     */
-    post: operations['verifyPassword']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户、租户、角色与权限码 */
-    get: operations['getCurrentUser']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/menus': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户可见的菜单树（dir / menu / link） */
-    get: operations['getCurrentMenus']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/profile': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /** 修改个人资料 */
-    put: operations['updateProfile']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/password': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /** 修改个人密码（成功后其他会话下线） */
-    put: operations['changePassword']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/avatar': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 上传本人头像（依赖文件存储，仅允许图片） */
-    post: operations['uploadMyAvatar']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/sessions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户的活跃会话列表 */
-    get: operations['listMySessions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/sessions/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 自助下线本人其他会话 */
-    delete: operations['revokeMySession']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/login-logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户的登录记录分页列表 */
-    get: operations['listMyLoginLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 用户分页列表（受数据权限约束） */
-    get: operations['listUsers']
-    put?: never
-    /** 新增用户 */
-    post: operations['createUser']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/import-template': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 下载用户导入 CSV 模板（表头随 Accept-Language 切换） */
-    get: operations['downloadUserImportTemplate']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/import': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 批量导入用户 CSV（返回逐行校验报告） */
-    post: operations['importUsers']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/export': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 导出用户 CSV（遵循数据权限与筛选条件） */
-    get: operations['exportUsers']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/batch-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 批量删除用户 */
-    post: operations['batchDeleteUsers']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/batch-status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /** 批量启用/停用用户 */
-    put: operations['batchUpdateUserStatus']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 用户详情 */
-    get: operations['getUser']
-    /** 修改用户 */
-    put: operations['updateUser']
-    post?: never
-    /** 删除用户 */
-    delete: operations['deleteUser']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/{id}/password': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 重置用户密码（该用户所有会话下线） */
-    put: operations['resetUserPassword']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/{id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 启用 / 停用用户 */
-    put: operations['updateUserStatus']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/{id}/unlock': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 解除账号登录失败锁定 */
-    post: operations['unlockUser']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 角色分页列表 */
-    get: operations['listRoles']
-    put?: never
-    /** 新增角色 */
-    post: operations['createRole']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/options': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 启用角色的下拉选项 */
-    get: operations['listRoleOptions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/export': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 导出角色 CSV */
-    get: operations['exportRoles']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 角色详情 */
-    get: operations['getRole']
-    /** 修改角色 */
-    put: operations['updateRole']
-    post?: never
-    /** 删除角色（内置角色不可删除） */
-    delete: operations['deleteRole']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/{id}/permissions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 角色已分配的权限 ID */
-    get: operations['getRolePermissions']
-    /** 分配角色权限（必须在租户套餐范围内） */
-    put: operations['updateRolePermissions']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/{id}/data-scope': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 角色数据权限 */
-    get: operations['getRoleDataScope']
-    /** 设置角色数据权限 */
-    put: operations['updateRoleDataScope']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/{id}/users': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 查询角色已分配或未分配的用户分页列表 */
-    get: operations['listRoleUsers']
-    put?: never
-    /** 批量为角色分配用户 */
-    post: operations['assignRoleUsers']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/roles/{id}/users/unassign': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 批量取消角色下的用户授权 */
-    post: operations['unassignRoleUsers']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/permissions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 全部菜单与权限（树） */
-    get: operations['listPermissions']
-    put?: never
-    /** 新增菜单 / 按钮 */
-    post: operations['createPermission']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/permissions/options': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前租户可分配的权限树（受套餐限制） */
-    get: operations['listAssignablePermissions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/permissions/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改菜单 / 按钮 */
-    put: operations['updatePermission']
-    post?: never
-    /** 删除菜单 / 按钮（存在子节点时不可删除） */
-    delete: operations['deletePermission']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/depts': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 部门树 */
-    get: operations['listDepts']
-    put?: never
-    /** 新增部门 */
-    post: operations['createDept']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/depts/options': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 启用部门树（下拉选择用） */
-    get: operations['listDeptOptions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/depts/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改部门 */
-    put: operations['updateDept']
-    post?: never
-    /** 删除部门（存在下级或用户时不可删除） */
-    delete: operations['deleteDept']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/posts': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 岗位分页列表 */
-    get: operations['listPosts']
-    put?: never
-    /** 新增岗位 */
-    post: operations['createPost']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/posts/options': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 启用岗位选项（用于用户表单选择） */
-    get: operations['listPostOptions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/posts/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 岗位详情 */
-    get: operations['getPost']
-    /** 修改岗位 */
-    put: operations['updatePost']
-    post?: never
-    /** 删除岗位（已分配给用户时不可删除） */
-    delete: operations['deletePost']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/dict-types': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 字典类型分页列表（普通租户合并本租户字典与未覆盖的平台启用字典） */
-    get: operations['listDictTypes']
-    put?: never
-    /** 新增字典类型（归属当前租户） */
-    post: operations['createDictType']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/dict-types/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改当前租户字典类型 */
-    put: operations['updateDictType']
-    post?: never
-    /** 删除当前租户字典类型及字典项（覆盖项删除后自动恢复继承平台默认） */
-    delete: operations['deleteDictType']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/dict-types/{id}/override': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 租户原子克隆覆盖平台可覆盖字典类型及全部启用字典项 */
-    post: operations['overrideDictType']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/dict-data': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 字典数据分页列表 */
-    get: operations['listDictData']
-    put?: never
-    /** 新增字典数据 */
-    post: operations['createDictData']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/dict-data/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改字典数据 */
-    put: operations['updateDictData']
-    post?: never
-    /** 删除字典数据 */
-    delete: operations['deleteDictData']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/dicts/{typeCode}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 按类型获取启用的字典项（前端下拉 / 标签用） */
-    get: operations['getDictOptions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/configs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 参数配置列表（平台返回全部定义；租户仅返回可覆盖项及覆盖状态） */
-    get: operations['listConfigs']
-    put?: never
-    /** 新增全局参数定义（仅平台租户） */
-    post: operations['createConfig']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/configs/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改全局参数定义与默认值（仅平台租户） */
-    put: operations['updateConfig']
-    post?: never
-    /** 删除非内置全局参数定义（仅平台租户） */
-    delete: operations['deleteConfig']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/configs/{id}/override': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 设置当前租户对可覆盖参数的覆盖值 */
-    put: operations['setTenantConfigOverride']
-    post?: never
-    /** 删除当前租户覆盖值，恢复全局默认 */
-    delete: operations['resetTenantConfigOverride']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/online-sessions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 在线会话 */
-    get: operations['listOnlineSessions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/online-sessions/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 强制下线 */
-    delete: operations['kickSession']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/login-logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 登录日志 */
-    get: operations['listLoginLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/login-logs/export': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 导出登录日志 CSV（表头按 Accept-Language 本地化） */
-    get: operations['exportLoginLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/login-logs/batch-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 批量删除登录日志 */
-    post: operations['batchDeleteLoginLogs']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/login-logs/clear': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 清空当前租户登录日志（高危操作） */
-    delete: operations['clearLoginLogs']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/operation-logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 操作日志 */
-    get: operations['listOperationLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/operation-logs/export': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 导出操作日志 CSV（表头按 Accept-Language 本地化） */
-    get: operations['exportOperationLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/operation-logs/batch-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 批量删除操作日志 */
-    post: operations['batchDeleteOperationLogs']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/operation-logs/clear': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 清空当前租户操作日志（高危操作） */
-    delete: operations['clearOperationLogs']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/jobs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 定时任务分页列表（平台专属） */
-    get: operations['listJobs']
-    put?: never
-    /** 新增定时任务（平台专属，仅允许已注册处理器） */
-    post: operations['createJob']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/jobs/handlers': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 已注册的安全任务处理器白名单 */
-    get: operations['listJobHandlers']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/jobs/logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 定时任务执行日志分页列表 */
-    get: operations['listJobLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/jobs/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改定时任务 */
-    put: operations['updateJob']
-    post?: never
-    /** 删除定时任务 */
-    delete: operations['deleteJob']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/jobs/{id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 暂停 / 恢复定时任务 */
-    put: operations['updateJobStatus']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/jobs/{id}/run': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 立即执行一次定时任务并返回执行日志 */
-    post: operations['runJobNow']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/server': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 主机、Go Runtime 与数据库连接池状态（平台专属） */
-    get: operations['getServerStats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/cache': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 缓存运行状态（Redis INFO 或内存缓存降级展示，平台专属） */
-    get: operations['getCacheStats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/cache/keys': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 按前缀浏览缓存键列表（平台专属） */
-    get: operations['listCacheKeys']
-    put?: never
-    post?: never
-    /** 删除指定缓存键（平台专属） */
-    delete: operations['deleteCacheKey']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/tenants': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 租户分页列表 */
-    get: operations['listTenants']
-    put?: never
-    /** 新增租户（同时初始化管理员角色、账号与根部门） */
-    post: operations['createTenant']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/tenants/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 租户详情 */
-    get: operations['getTenant']
-    /** 修改租户 */
-    put: operations['updateTenant']
-    post?: never
-    /** 删除租户（平台租户不可删除） */
-    delete: operations['deleteTenant']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/packages': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 套餐分页列表 */
-    get: operations['listTenantPackages']
-    put?: never
-    /** 新增套餐 */
-    post: operations['createTenantPackage']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/packages/options': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 启用套餐的下拉选项 */
-    get: operations['listTenantPackageOptions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/packages/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 套餐详情（含权限 ID） */
-    get: operations['getTenantPackage']
-    /** 修改套餐（同步收缩各租户角色权限） */
-    put: operations['updateTenantPackage']
-    post?: never
-    /** 删除套餐（被租户使用时不可删除） */
-    delete: operations['deleteTenantPackage']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/files/ticket/{token}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 通过短时签名票据下载文件（本地存储专用） */
-    get: operations['downloadFileByTicket']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/files': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 文件分页列表（受数据权限过滤） */
-    get: operations['listFiles']
-    put?: never
-    /** 上传文件（multipart/form-data） */
-    post: operations['uploadFile']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/files/{id}/url': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 获取文件短时访问/下载链接（本地票据或 S3 预签名） */
-    get: operations['getFileDownloadUrl']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/files/{id}/download': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 鉴权下载文件（本地流式 / S3 302 跳转预签名） */
-    get: operations['downloadFile']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/files/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 删除文件（逻辑删除记录并清理底层对象） */
-    delete: operations['deleteFile']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/storages': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 存储配置列表（普通租户无自有默认存储时附加脱敏后的平台兜底项） */
-    get: operations['listStorageConfigs']
-    put?: never
-    /** 新增存储配置（平台支持 local/s3，普通租户仅支持 s3） */
-    post: operations['createStorageConfig']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/storages/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改当前租户存储配置（空密钥保留原密钥；普通租户允许取消默认以回退平台存储） */
-    put: operations['updateStorageConfig']
-    post?: never
-    /** 删除当前租户存储配置（存在文件引用或平台默认存储不可删除） */
-    delete: operations['deleteStorageConfig']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/notices': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 公告分页列表（管理端） */
-    get: operations['listNotices']
-    put?: never
-    /** 新增公告 */
-    post: operations['createNotice']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/notices/published': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户可见的已发布公告列表（含已读状态与未读总数） */
-    get: operations['listPublishedNotices']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/notices/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    /** 公告详情 */
-    get: operations['getNotice']
-    /** 修改公告 */
-    put: operations['updateNotice']
-    post?: never
-    /** 删除公告 */
-    delete: operations['deleteNotice']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/notices/{id}/read': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 标记公告为已读 */
-    post: operations['markNoticeRead']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/devtools/openapi': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 读取契约 OpenAPI 摘要与原始 YAML（仅开发环境可用） */
-    get: operations['getOpenAPIDocument']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/inbox': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 我的站内信列表（含未读数） */
-    get: operations['listMessages']
-    put?: never
-    /** 发送站内信（同步推送 SSE 事件） */
-    post: operations['sendMessage']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/inbox/unread-count': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户未读站内信数量（供拥有收件箱权限用户的顶栏角标使用） */
-    get: operations['getUnreadMessageCount']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/inbox/read-all': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 全部站内信标为已读 */
-    post: operations['markAllMessagesRead']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/inbox/{id}/read': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 标记单条站内信已读 */
-    put: operations['markMessageRead']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/inbox/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 删除站内信 */
-    delete: operations['deleteMessage']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/message/stream': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 实时 SSE 事件流（站内信、公告发布、强退通知） */
-    get: operations['streamMessages']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/notify/channels': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 通知渠道列表（租户自有优先，未配置渠道类型返回脱敏后的平台兜底项） */
-    get: operations['listNotifyChannels']
-    put?: never
-    /** 新增通知渠道（归属当前租户） */
-    post: operations['createNotifyChannel']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/notify/channels/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改当前租户通知渠道 */
-    put: operations['updateNotifyChannel']
-    post?: never
-    /** 删除当前租户通知渠道 */
-    delete: operations['deleteNotifyChannel']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/notify/templates': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 消息模板列表（合并当前租户模板与未覆盖的平台默认模板） */
-    get: operations['listNotifyTemplates']
-    put?: never
-    /** 新增消息模板（归属当前租户，同编码语言覆盖平台默认） */
-    post: operations['createNotifyTemplate']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/notify/templates/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    /** 修改当前租户消息模板 */
-    put: operations['updateNotifyTemplate']
-    post?: never
-    /** 删除当前租户消息模板（覆盖项删除后自动恢复继承平台默认） */
-    delete: operations['deleteNotifyTemplate']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/notify/logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 通知发送日志列表 */
-    get: operations['listNotifyLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/notify/send': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 按模板发送邮件或短信 */
-    post: operations['sendNotify']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/oauth/providers': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 获取已启用的三方登录提供商列表 */
-    get: operations['listOAuthProviders']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/oauth/{provider}/authorize': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        provider: string
-      }
-      cookie?: never
-    }
-    /** 生成 OAuth2/OIDC 授权链接（含 PKCE 与一次性 state） */
-    get: operations['getOAuthAuthorizeUrl']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/oauth/{provider}/callback': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        provider: string
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 处理 OAuth2/OIDC 授权回调并签发会话令牌 */
-    post: operations['oauthCallback']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/socials': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 当前用户已绑定的三方账号列表 */
-    get: operations['listMySocials']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/socials/{provider}/bind': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        provider: string
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 将三方账号绑定至当前登录用户 */
-    post: operations['bindMySocial']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/socials/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** 解绑本人指定的三方账号 */
-    delete: operations['unbindMySocial']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/mfa/verify': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 登录阶段提交 TOTP 或恢复码换取正式令牌 */
-    post: operations['verifyMFALogin']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/mfa': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 查询当前用户 MFA 状态 */
-    get: operations['getMyMFAStatus']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/mfa/setup': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 生成新的 TOTP 密钥与 otpauth URI */
-    post: operations['setupMyMFA']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/mfa/enable': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 校验 TOTP 并启用 MFA，返回一次性恢复码 */
-    post: operations['enableMyMFA']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/auth/me/mfa/disable': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 校验动态码或恢复码并解绑 MFA */
-    post: operations['disableMyMFA']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/system/users/{id}/mfa/reset': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 管理员重置指定用户的 MFA 绑定 */
-    post: operations['resetUserMFA']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/tenants/{id}/impersonate': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** 平台管理员切换至指定租户视角（带审计记录） */
-    post: operations['impersonateTenant']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/dashboard/stats': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** 工作台真实统计（用户/角色/部门/在线会话与近 7 日登录趋势） */
-    get: operations['getDashboardStats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/monitor/api-logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** API 访问日志分页列表（需开启 audit.apiLog.enabled 参数） */
-    get: operations['listApiLogs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 健康检查 */
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 前端启动所需的公开配置 */
+        get: operations["getPublicConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tenant/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 登录前识别租户（子域名 / 租户编码）
+         * @description 前端传入 `location.host`；未匹配时返回 `matched=false`。为防枚举，不存在与已停用返回相同结果。
+         */
+        get: operations["resolveTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/captcha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取登录图形验证码 */
+        get: operations["getCaptcha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 登录 */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 刷新令牌（刷新令牌轮换） */
+        post: operations["refreshToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 登出（吊销当前会话） */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/send-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发送邮箱或短信验证码（注册 / 找回密码，依赖可选模块 notify） */
+        post: operations["sendVerifyCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 用户自助注册（受 security.register.enabled 与可选模块 notify 控制） */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 通过验证码重置密码（依赖可选模块 notify） */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 校验当前登录用户密码（锁屏解锁等二次确认，密码错误返回 40103）
+         * @description 校验已登录用户的当前密码；密码错误返回 HTTP 401 / code `40103`（`BadCredentials`），不返回 `40101`（避免触发令牌刷新或强制登出）。
+         */
+        post: operations["verifyPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户、租户、角色与权限码 */
+        get: operations["getCurrentUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/menus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户可见的菜单树（dir / menu / link） */
+        get: operations["getCurrentMenus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改个人资料 */
+        put: operations["updateProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改个人密码（成功后其他会话下线） */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上传本人头像（依赖文件存储，仅允许图片） */
+        post: operations["uploadMyAvatar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户的活跃会话列表 */
+        get: operations["listMySessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 自助下线本人其他会话 */
+        delete: operations["revokeMySession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/login-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户的登录记录分页列表 */
+        get: operations["listMyLoginLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 用户分页列表（受数据权限约束） */
+        get: operations["listUsers"];
+        put?: never;
+        /** 新增用户 */
+        post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载用户导入 CSV 模板（表头随 Accept-Language 切换） */
+        get: operations["downloadUserImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量导入用户 CSV（返回逐行校验报告） */
+        post: operations["importUsers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出用户 CSV（遵循数据权限与筛选条件） */
+        get: operations["exportUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/batch-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量删除用户 */
+        post: operations["batchDeleteUsers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/batch-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量启用/停用用户 */
+        put: operations["batchUpdateUserStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 用户详情 */
+        get: operations["getUser"];
+        /** 修改用户 */
+        put: operations["updateUser"];
+        post?: never;
+        /** 删除用户 */
+        delete: operations["deleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 重置用户密码（该用户所有会话下线） */
+        put: operations["resetUserPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 启用 / 停用用户 */
+        put: operations["updateUserStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 解除账号登录失败锁定 */
+        post: operations["unlockUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 角色分页列表 */
+        get: operations["listRoles"];
+        put?: never;
+        /** 新增角色 */
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 启用角色的下拉选项 */
+        get: operations["listRoleOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出角色 CSV */
+        get: operations["exportRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 角色详情 */
+        get: operations["getRole"];
+        /** 修改角色 */
+        put: operations["updateRole"];
+        post?: never;
+        /** 删除角色（内置角色不可删除） */
+        delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/{id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 角色已分配的权限 ID */
+        get: operations["getRolePermissions"];
+        /** 分配角色权限（必须在租户套餐范围内） */
+        put: operations["updateRolePermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/{id}/data-scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 角色数据权限 */
+        get: operations["getRoleDataScope"];
+        /** 设置角色数据权限 */
+        put: operations["updateRoleDataScope"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/{id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 查询角色已分配或未分配的用户分页列表 */
+        get: operations["listRoleUsers"];
+        put?: never;
+        /** 批量为角色分配用户 */
+        post: operations["assignRoleUsers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/roles/{id}/users/unassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量取消角色下的用户授权 */
+        post: operations["unassignRoleUsers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 全部菜单与权限（树） */
+        get: operations["listPermissions"];
+        put?: never;
+        /** 新增菜单 / 按钮 */
+        post: operations["createPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/permissions/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前租户可分配的权限树（受套餐限制） */
+        get: operations["listAssignablePermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/permissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改菜单 / 按钮 */
+        put: operations["updatePermission"];
+        post?: never;
+        /** 删除菜单 / 按钮（存在子节点时不可删除） */
+        delete: operations["deletePermission"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/depts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 部门树 */
+        get: operations["listDepts"];
+        put?: never;
+        /** 新增部门 */
+        post: operations["createDept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/depts/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 启用部门树（下拉选择用） */
+        get: operations["listDeptOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/depts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改部门 */
+        put: operations["updateDept"];
+        post?: never;
+        /** 删除部门（存在下级或用户时不可删除） */
+        delete: operations["deleteDept"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 岗位分页列表 */
+        get: operations["listPosts"];
+        put?: never;
+        /** 新增岗位 */
+        post: operations["createPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/posts/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 启用岗位选项（用于用户表单选择） */
+        get: operations["listPostOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 岗位详情 */
+        get: operations["getPost"];
+        /** 修改岗位 */
+        put: operations["updatePost"];
+        post?: never;
+        /** 删除岗位（已分配给用户时不可删除） */
+        delete: operations["deletePost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/dict-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 字典类型分页列表（普通租户合并本租户字典与未覆盖的平台启用字典） */
+        get: operations["listDictTypes"];
+        put?: never;
+        /** 新增字典类型（归属当前租户） */
+        post: operations["createDictType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/dict-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改当前租户字典类型 */
+        put: operations["updateDictType"];
+        post?: never;
+        /** 删除当前租户字典类型及字典项（覆盖项删除后自动恢复继承平台默认） */
+        delete: operations["deleteDictType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/dict-types/{id}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 租户原子克隆覆盖平台可覆盖字典类型及全部启用字典项 */
+        post: operations["overrideDictType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/dict-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 字典数据分页列表 */
+        get: operations["listDictData"];
+        put?: never;
+        /** 新增字典数据 */
+        post: operations["createDictData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/dict-data/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改字典数据 */
+        put: operations["updateDictData"];
+        post?: never;
+        /** 删除字典数据 */
+        delete: operations["deleteDictData"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/dicts/{typeCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按类型获取启用的字典项（前端下拉 / 标签用） */
+        get: operations["getDictOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 参数配置列表（平台返回全部定义；租户仅返回可覆盖项及覆盖状态） */
+        get: operations["listConfigs"];
+        put?: never;
+        /** 新增全局参数定义（仅平台租户） */
+        post: operations["createConfig"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/configs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改全局参数定义与默认值（仅平台租户） */
+        put: operations["updateConfig"];
+        post?: never;
+        /** 删除非内置全局参数定义（仅平台租户） */
+        delete: operations["deleteConfig"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/configs/{id}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 设置当前租户对可覆盖参数的覆盖值 */
+        put: operations["setTenantConfigOverride"];
+        post?: never;
+        /** 删除当前租户覆盖值，恢复全局默认 */
+        delete: operations["resetTenantConfigOverride"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/online-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 在线会话 */
+        get: operations["listOnlineSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/online-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 强制下线 */
+        delete: operations["kickSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/login-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 登录日志 */
+        get: operations["listLoginLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/login-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出登录日志 CSV（表头按 Accept-Language 本地化） */
+        get: operations["exportLoginLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/login-logs/batch-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量删除登录日志 */
+        post: operations["batchDeleteLoginLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/login-logs/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 清空当前租户登录日志（高危操作） */
+        delete: operations["clearLoginLogs"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/operation-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 操作日志 */
+        get: operations["listOperationLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/operation-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出操作日志 CSV（表头按 Accept-Language 本地化） */
+        get: operations["exportOperationLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/operation-logs/batch-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量删除操作日志 */
+        post: operations["batchDeleteOperationLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/operation-logs/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 清空当前租户操作日志（高危操作） */
+        delete: operations["clearOperationLogs"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 定时任务分页列表（平台专属） */
+        get: operations["listJobs"];
+        put?: never;
+        /** 新增定时任务（平台专属，仅允许已注册处理器） */
+        post: operations["createJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/jobs/handlers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已注册的安全任务处理器白名单 */
+        get: operations["listJobHandlers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/jobs/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 定时任务执行日志分页列表 */
+        get: operations["listJobLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改定时任务 */
+        put: operations["updateJob"];
+        post?: never;
+        /** 删除定时任务 */
+        delete: operations["deleteJob"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/jobs/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 暂停 / 恢复定时任务 */
+        put: operations["updateJobStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/jobs/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 立即执行一次定时任务并返回执行日志 */
+        post: operations["runJobNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 主机、Go Runtime 与数据库连接池状态（平台专属） */
+        get: operations["getServerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 缓存运行状态（Redis INFO 或内存缓存降级展示，平台专属） */
+        get: operations["getCacheStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/cache/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按前缀浏览缓存键列表（平台专属） */
+        get: operations["listCacheKeys"];
+        put?: never;
+        post?: never;
+        /** 删除指定缓存键（平台专属） */
+        delete: operations["deleteCacheKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 租户分页列表 */
+        get: operations["listTenants"];
+        put?: never;
+        /** 新增租户（同时初始化管理员角色、账号与根部门） */
+        post: operations["createTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 租户详情 */
+        get: operations["getTenant"];
+        /** 修改租户 */
+        put: operations["updateTenant"];
+        post?: never;
+        /** 删除租户（平台租户不可删除） */
+        delete: operations["deleteTenant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 套餐分页列表 */
+        get: operations["listTenantPackages"];
+        put?: never;
+        /** 新增套餐 */
+        post: operations["createTenantPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/packages/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 启用套餐的下拉选项 */
+        get: operations["listTenantPackageOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/packages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 套餐详情（含权限 ID） */
+        get: operations["getTenantPackage"];
+        /** 修改套餐（同步收缩各租户角色权限） */
+        put: operations["updateTenantPackage"];
+        post?: never;
+        /** 删除套餐（被租户使用时不可删除） */
+        delete: operations["deleteTenantPackage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/files/ticket/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通过短时签名票据下载文件（本地存储专用） */
+        get: operations["downloadFileByTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 文件分页列表（受数据权限过滤） */
+        get: operations["listFiles"];
+        put?: never;
+        /** 上传文件（multipart/form-data） */
+        post: operations["uploadFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{id}/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 获取文件短时访问/下载链接（本地票据或 S3 预签名） */
+        get: operations["getFileDownloadUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 鉴权下载文件（本地流式 / S3 302 跳转预签名） */
+        get: operations["downloadFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除文件（逻辑删除记录并清理底层对象） */
+        delete: operations["deleteFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 存储配置列表（普通租户无自有默认存储时附加脱敏后的平台兜底项） */
+        get: operations["listStorageConfigs"];
+        put?: never;
+        /** 新增存储配置（平台支持 local/s3，普通租户仅支持 s3） */
+        post: operations["createStorageConfig"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改当前租户存储配置（空密钥保留原密钥；普通租户允许取消默认以回退平台存储） */
+        put: operations["updateStorageConfig"];
+        post?: never;
+        /** 删除当前租户存储配置（存在文件引用或平台默认存储不可删除） */
+        delete: operations["deleteStorageConfig"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 公告分页列表（管理端） */
+        get: operations["listNotices"];
+        put?: never;
+        /** 新增公告 */
+        post: operations["createNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/notices/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户可见的已发布公告列表（含已读状态与未读总数） */
+        get: operations["listPublishedNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** 公告详情 */
+        get: operations["getNotice"];
+        /** 修改公告 */
+        put: operations["updateNotice"];
+        post?: never;
+        /** 删除公告 */
+        delete: operations["deleteNotice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/notices/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 标记公告为已读 */
+        post: operations["markNoticeRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devtools/openapi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取契约 OpenAPI 摘要与原始 YAML（仅开发环境可用） */
+        get: operations["getOpenAPIDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 我的站内信列表（含未读数） */
+        get: operations["listMessages"];
+        put?: never;
+        /** 发送站内信（同步推送 SSE 事件） */
+        post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/inbox/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户未读站内信数量（供拥有收件箱权限用户的顶栏角标使用） */
+        get: operations["getUnreadMessageCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/inbox/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 全部站内信标为已读 */
+        post: operations["markAllMessagesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/inbox/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 标记单条站内信已读 */
+        put: operations["markMessageRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/inbox/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除站内信 */
+        delete: operations["deleteMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/message/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 实时 SSE 事件流（站内信、公告发布、强退通知） */
+        get: operations["streamMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notify/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通知渠道列表（租户自有优先，未配置渠道类型返回脱敏后的平台兜底项） */
+        get: operations["listNotifyChannels"];
+        put?: never;
+        /** 新增通知渠道（归属当前租户） */
+        post: operations["createNotifyChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notify/channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改当前租户通知渠道 */
+        put: operations["updateNotifyChannel"];
+        post?: never;
+        /** 删除当前租户通知渠道 */
+        delete: operations["deleteNotifyChannel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notify/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 消息模板列表（合并当前租户模板与未覆盖的平台默认模板） */
+        get: operations["listNotifyTemplates"];
+        put?: never;
+        /** 新增消息模板（归属当前租户，同编码语言覆盖平台默认） */
+        post: operations["createNotifyTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notify/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改当前租户消息模板 */
+        put: operations["updateNotifyTemplate"];
+        post?: never;
+        /** 删除当前租户消息模板（覆盖项删除后自动恢复继承平台默认） */
+        delete: operations["deleteNotifyTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notify/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通知发送日志列表 */
+        get: operations["listNotifyLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notify/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 按模板发送邮件或短信 */
+        post: operations["sendNotify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/oauth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取已启用的三方登录提供商列表 */
+        get: operations["listOAuthProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/oauth/{provider}/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        /** 生成 OAuth2/OIDC 授权链接（含 PKCE 与一次性 state） */
+        get: operations["getOAuthAuthorizeUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/oauth/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 处理 OAuth2/OIDC 授权回调并签发会话令牌 */
+        post: operations["oauthCallback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/socials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前用户已绑定的三方账号列表 */
+        get: operations["listMySocials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/socials/{provider}/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将三方账号绑定至当前登录用户 */
+        post: operations["bindMySocial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/socials/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 解绑本人指定的三方账号 */
+        delete: operations["unbindMySocial"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 登录阶段提交 TOTP 或恢复码换取正式令牌 */
+        post: operations["verifyMFALogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询当前用户 MFA 状态 */
+        get: operations["getMyMFAStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/mfa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 生成新的 TOTP 密钥与 otpauth URI */
+        post: operations["setupMyMFA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/mfa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 校验 TOTP 并启用 MFA，返回一次性恢复码 */
+        post: operations["enableMyMFA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 校验动态码或恢复码并解绑 MFA */
+        post: operations["disableMyMFA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/users/{id}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理员重置指定用户的 MFA 绑定 */
+        post: operations["resetUserMFA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/tenants/{id}/impersonate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 平台管理员切换至指定租户视角（带审计记录） */
+        post: operations["impersonateTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboard/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工作台真实统计（用户/角色/部门/在线会话与近 7 日登录趋势） */
+        get: operations["getDashboardStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitor/api-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API 访问日志分页列表（需开启 audit.apiLog.enabled 参数） */
+        get: operations["listApiLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /**
-     * @description 雪花 ID，字符串形式
-     * @example 1873465123456789504
-     */
-    ID: string
-    /**
-     * @description 1 启用 / 2 停用
-     * @enum {integer}
-     */
-    Status: 1 | 2
-    /**
-     * @description 1 成功 / 2 失败
-     * @enum {integer}
-     */
-    ResultStatus: 1 | 2
-    /** @enum {string} */
-    DataScope: 'all' | 'dept_and_child' | 'dept' | 'self' | 'custom'
-    Envelope: {
-      /**
-       * @description 0 成功；其他见 x-error-codes
-       * @example 0
-       */
-      code: number
-      /** @example ok */
-      message: string
-      /** @description 业务数据，失败时为 null */
-      data: unknown
-      requestId: string
-      /** @description 参数校验失败时的字段错误 */
-      errors?: components['schemas']['FieldError'][]
-    }
-    FieldError: {
-      field: string
-      message: string
-    }
-    PageMeta: {
-      total: number
-      page: number
-      pageSize: number
-    }
-    IdResult: {
-      id: components['schemas']['ID']
-    }
-    BatchIdsRequest: {
-      ids: components['schemas']['ID'][]
-    }
-    BatchStatusRequest: {
-      ids: components['schemas']['ID'][]
-      status: components['schemas']['Status']
-    }
-    UserImportError: {
-      row: number
-      username: string
-      message: string
-    }
-    UserImportReport: {
-      total: number
-      succeeded: number
-      failed: number
-      errors: components['schemas']['UserImportError'][]
-    }
-    Option: {
-      id: components['schemas']['ID']
-      label: string
-    }
-    StatusUpdate: {
-      status: components['schemas']['Status']
-    }
-    PublicConfig: {
-      appName: string
-      version: string
-      /** @description 是否开启多租户（与 features 中包含 "tenant" 等价，保留兼容） */
-      tenantEnabled: boolean
-      /** @description 当前已开启的功能开关列表（按字典序排序；未知开关默认关闭） */
-      features: string[]
-      /**
-       * @description 系统默认语言
-       * @example zh-CN
-       */
-      defaultLocale: string
-      /**
-       * @description 系统支持的语言列表
-       * @example [
-       *       "zh-CN",
-       *       "en-US"
-       *     ]
-       */
-      supportedLocales: string[]
-      /** @description 白名单公开参数（publicVisible=true，含租户有效覆盖值） */
-      params: {
-        [key: string]: string
-      }
-    }
-    TenantResolveResult: {
-      matched: boolean
-      /** @enum {string} */
-      source: 'disabled' | 'subdomain' | 'code' | 'none'
-      tenantCode?: string
-      tenantName?: string
-    }
-    CaptchaChallenge: {
-      captchaId: string
-      /** @description Data URI（data:image/svg+xml;base64,...） */
-      imageData: string
-      /** @description 有效期（秒） */
-      expiresIn: number
-    }
-    LoginRequest: {
-      /** @description 租户编码；留空表示平台租户；多租户关闭时忽略 */
-      tenantCode?: string
-      username: string
-      password: string
-      /** @description 图形验证码 ID（需要验证码时必填） */
-      captchaId?: string
-      /** @description 验证码答案或 Turnstile token */
-      captchaCode?: string
-    }
-    VerifyPasswordRequest: {
-      password: string
-    }
-    RefreshRequest: {
-      refreshToken: string
-    }
-    /** @description 令牌对。当 mfaRequired 为 true（MFA 第一阶段挑战）时，accessToken/refreshToken 为空字符串且 expiresIn 为 0，需调用 /auth/mfa/verify 换取正式令牌。 */
-    TokenPair: {
-      /** @description 访问令牌（MFA 第一阶段为空字符串） */
-      accessToken: string
-      /** @description 刷新令牌（MFA 第一阶段为空字符串） */
-      refreshToken: string
-      /** @example Bearer */
-      tokenType: string
-      /** @description 访问令牌有效期（秒；MFA 第一阶段为 0） */
-      expiresIn: number
-      /** @description 是否需要强制修改密码 */
-      mustChangePwd: boolean
-      /** @description 是否需要完成 MFA 二次校验 */
-      mfaRequired?: boolean
-      /** @description 是否需要前往个人中心完成 MFA 绑定 */
-      mfaSetupRequired?: boolean
-      /** @description 一次性 MFA 登录挑战令牌 */
-      mfaToken?: string
-    }
-    TenantBrief: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-      isPlatform: boolean
-    }
-    UserProfile: {
-      id: components['schemas']['ID']
-      username: string
-      nickname: string
-      email: string
-      phone: string
-      avatar: string
-      /** @enum {integer} */
-      gender: 0 | 1 | 2
-      /** @description 语言偏好（空字符串表示跟随默认，如 zh-CN / en-US） */
-      locale: string
-      /** @description IANA 时区偏好（空字符串表示跟随浏览器，如 Asia/Shanghai / UTC） */
-      timezone: string
-      /** @description 是否需先修改密码后方可继续操作 */
-      mustChangePwd: boolean
-      /** @description 是否需先完成多因素认证（MFA）绑定后方可继续操作 */
-      mfaSetupRequired?: boolean
-      deptId: components['schemas']['ID']
-      deptName: string
-    }
-    CurrentUser: {
-      user: components['schemas']['UserProfile']
-      tenant: components['schemas']['TenantBrief']
-      /** @description 角色编码 */
-      roles: string[]
-      /** @description 权限码；超级管理员为 ["*"] */
-      permissions: string[]
-      isSuperAdmin: boolean
-    }
-    MenuItem: {
-      id: components['schemas']['ID']
-      parentId: components['schemas']['ID']
-      /** @enum {string} */
-      type: 'dir' | 'menu' | 'link'
-      title: string
-      /** @description 国际化翻译键，前端优先用该键翻译并回退 title */
-      i18nKey: string
-      path: string
-      icon: string
-      sort: number
-      visible: boolean
-      keepAlive: boolean
-      children: components['schemas']['MenuItem'][]
-    }
-    UpdateProfileRequest: {
-      nickname: string
-      email?: string
-      /** @description 支持国际格式电话号码（不限国家区号） */
-      phone?: string
-      avatar?: string
-      /** @enum {integer} */
-      gender?: 0 | 1 | 2
-      /**
-       * @description 语言偏好
-       * @enum {string}
-       */
-      locale?: '' | 'zh-CN' | 'en-US'
-      /** @description IANA 时区偏好 */
-      timezone?: string
-    }
-    ChangePasswordRequest: {
-      oldPassword: string
-      newPassword: string
-    }
-    AvatarUploadResult: {
-      avatar: string
-    }
-    RoleOption: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-    }
-    PostOption: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-    }
-    Post: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-      sort: number
-      status: components['schemas']['Status']
-      remark: string
-      /** Format: date-time */
-      createdAt: string
-      /** Format: date-time */
-      updatedAt: string
-    }
-    PostPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['Post'][]
-    }
-    PostSave: {
-      code: string
-      name: string
-      sort?: number
-      status: components['schemas']['Status']
-      remark?: string
-    }
-    User: {
-      id: components['schemas']['ID']
-      deptId: components['schemas']['ID']
-      deptName: string
-      username: string
-      nickname: string
-      email: string
-      phone: string
-      avatar: string
-      /** @enum {integer} */
-      gender: 0 | 1 | 2
-      locale: string
-      timezone: string
-      status: components['schemas']['Status']
-      remark: string
-      roles: components['schemas']['RoleOption'][]
-      posts: components['schemas']['PostOption'][]
-      /** Format: date-time */
-      lastLoginAt: string | null
-      lastLoginIp: string
-      /** Format: date-time */
-      createdAt: string
-      /** Format: date-time */
-      updatedAt: string
-    }
-    UserPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['User'][]
-    }
-    UserUpdate: {
-      nickname: string
-      deptId: components['schemas']['ID']
-      email?: string
-      /** @description 支持国际格式电话号码（不限国家区号） */
-      phone?: string
-      /** @enum {integer} */
-      gender?: 0 | 1 | 2
-      /** @enum {string} */
-      locale?: '' | 'zh-CN' | 'en-US'
-      timezone?: string
-      status: components['schemas']['Status']
-      remark?: string
-      roleIds: components['schemas']['ID'][]
-      postIds?: components['schemas']['ID'][]
-    }
-    UserCreate: components['schemas']['UserUpdate'] & {
-      username: string
-      password: string
-    }
-    ResetPasswordRequest: {
-      password: string
-    }
-    Role: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-      dataScope: components['schemas']['DataScope']
-      sort: number
-      status: components['schemas']['Status']
-      builtin: boolean
-      requireMfa: boolean
-      remark: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    RolePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['Role'][]
-    }
-    RoleSave: {
-      code: string
-      name: string
-      sort?: number
-      status: components['schemas']['Status']
-      requireMfa?: boolean
-      remark?: string
-    }
-    RolePermissionsUpdate: {
-      permissionIds: components['schemas']['ID'][]
-    }
-    RoleDataScope: {
-      dataScope: components['schemas']['DataScope']
-      /** @description 仅 custom 时有效 */
-      deptIds: components['schemas']['ID'][]
-    }
-    RoleUserItem: {
-      id: components['schemas']['ID']
-      username: string
-      nickname: string
-      deptName: string
-      phone: string
-      status: components['schemas']['Status']
-    }
-    RoleUserPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['RoleUserItem'][]
-    }
-    Permission: {
-      id: components['schemas']['ID']
-      parentId: components['schemas']['ID']
-      /** @enum {string} */
-      type: 'dir' | 'menu' | 'button' | 'link'
-      title: string
-      i18nKey: string
-      code: string
-      path: string
-      icon: string
-      sort: number
-      visible: boolean
-      keepAlive: boolean
-      platformOnly: boolean
-      feature: string
-      status: components['schemas']['Status']
-      /** Format: date-time */
-      createdAt: string
-      children: components['schemas']['Permission'][]
-    }
-    PermissionSave: {
-      parentId: components['schemas']['ID']
-      /** @enum {string} */
-      type: 'dir' | 'menu' | 'button' | 'link'
-      title: string
-      i18nKey?: string
-      code?: string
-      path?: string
-      icon?: string
-      sort?: number
-      visible?: boolean
-      keepAlive?: boolean
-      platformOnly?: boolean
-      feature?: string
-      status: components['schemas']['Status']
-    }
-    Dept: {
-      id: components['schemas']['ID']
-      parentId: components['schemas']['ID']
-      name: string
-      sort: number
-      leader: string
-      phone: string
-      email: string
-      status: components['schemas']['Status']
-      /** Format: date-time */
-      createdAt: string
-      children: components['schemas']['Dept'][]
-    }
-    DeptSave: {
-      parentId: components['schemas']['ID']
-      name: string
-      sort?: number
-      leader?: string
-      phone?: string
-      email?: string
-      status: components['schemas']['Status']
-    }
-    DictType: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-      status: components['schemas']['Status']
-      /** @description true 表示系统内置字典（不可删除、不可改编码、不可开放租户覆盖） */
-      builtin: boolean
-      /** @description true 表示平台允许普通租户一键克隆覆盖 */
-      overridable: boolean
-      /** @description true 表示继承自平台默认字典（只读） */
-      inherited: boolean
-      /** @description true 表示该租户字典覆盖了同编码平台字典 */
-      overridden: boolean
-      remark: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    DictTypePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['DictType'][]
-    }
-    DictTypeSave: {
-      code: string
-      name: string
-      status: components['schemas']['Status']
-      /** @description 仅平台租户有效：是否允许租户克隆覆盖 */
-      overridable?: boolean
-      remark?: string
-    }
-    DictData: {
-      id: components['schemas']['ID']
-      typeCode: string
-      label: string
-      i18nKey: string
-      value: string
-      tagType: string
-      sort: number
-      status: components['schemas']['Status']
-      /** @description true 表示继承自平台默认字典项（只读） */
-      inherited: boolean
-      remark: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    DictDataPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['DictData'][]
-    }
-    DictDataSave: {
-      typeCode: string
-      label: string
-      i18nKey?: string
-      value: string
-      tagType?: string
-      sort?: number
-      status: components['schemas']['Status']
-      remark?: string
-    }
-    DictOption: {
-      label: string
-      i18nKey: string
-      value: string
-      tagType: string
-    }
-    /** @enum {string} */
-    ConfigValueType: 'string' | 'int' | 'bool' | 'json'
-    SysConfigItem: {
-      id: components['schemas']['ID']
-      key: string
-      name: string
-      globalValue: string
-      overrideValue: string | null
-      effectiveValue: string
-      overridden: boolean
-      valueType: components['schemas']['ConfigValueType']
-      groupName: string
-      overridable: boolean
-      publicVisible: boolean
-      builtin: boolean
-      remark: string
-      /** Format: date-time */
-      updatedAt: string
-    }
-    SysConfigPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['SysConfigItem'][]
-    }
-    SysConfigSave: {
-      key: string
-      name: string
-      value: string
-      valueType: components['schemas']['ConfigValueType']
-      groupName?: string
-      overridable?: boolean
-      publicVisible?: boolean
-      remark?: string
-    }
-    TenantConfigOverrideRequest: {
-      value: string
-    }
-    OnlineSession: {
-      id: components['schemas']['ID']
-      userId: components['schemas']['ID']
-      username: string
-      ip: string
-      userAgent: string
-      /** Format: date-time */
-      createdAt: string
-      /** Format: date-time */
-      lastActiveAt: string
-      /** Format: date-time */
-      expiresAt: string
-      /** @description 是否为发起请求的会话 */
-      current: boolean
-    }
-    OnlineSessionPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['OnlineSession'][]
-    }
-    LoginLog: {
-      id: components['schemas']['ID']
-      username: string
-      ip: string
-      userAgent: string
-      status: components['schemas']['ResultStatus']
-      message: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    LoginLogPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['LoginLog'][]
-    }
-    OperationLog: {
-      id: components['schemas']['ID']
-      username: string
-      method: string
-      path: string
-      /** @description operationId */
-      operation: string
-      permission: string
-      statusCode: number
-      bizCode: number
-      latencyMs: number
-      ip: string
-      userAgent: string
-      requestBody: string | null
-      errorMessage: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    OperationLogPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['OperationLog'][]
-    }
-    Tenant: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-      packageId: components['schemas']['ID']
-      packageName: string
-      contactName: string
-      contactPhone: string
-      status: components['schemas']['Status']
-      /** @description 租户级账号数上限覆盖（0 表示继承套餐或不限） */
-      maxUsers: number
-      /** @description 生效账号上限（0 表示不限） */
-      effectiveMaxUsers: number
-      /** @description 当前已有账号数 */
-      userCount: number
-      /** Format: date-time */
-      expireAt: string | null
-      remark: string
-      isPlatform: boolean
-      /** Format: date-time */
-      createdAt: string
-    }
-    TenantPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['Tenant'][]
-    }
-    TenantUpdate: {
-      name: string
-      packageId: components['schemas']['ID']
-      contactName?: string
-      contactPhone?: string
-      status: components['schemas']['Status']
-      maxUsers?: number
-      /** Format: date-time */
-      expireAt?: string | null
-      remark?: string
-    }
-    TenantCreate: components['schemas']['TenantUpdate'] & {
-      /** @description 同时作为子域名 */
-      code: string
-      adminUsername: string
-      adminPassword: string
-    }
-    TenantPackage: {
-      id: components['schemas']['ID']
-      name: string
-      status: components['schemas']['Status']
-      /** @description 套餐默认账号数上限（0 表示不限） */
-      maxUsers: number
-      remark: string
-      permissionIds: components['schemas']['ID'][]
-      /** Format: date-time */
-      createdAt: string
-    }
-    TenantPackagePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['TenantPackage'][]
-    }
-    TenantPackageSave: {
-      name: string
-      status: components['schemas']['Status']
-      maxUsers?: number
-      remark?: string
-      permissionIds: components['schemas']['ID'][]
-    }
-    /** @enum {string} */
-    StorageDriver: 'local' | 's3'
-    FileItem: {
-      id: components['schemas']['ID']
-      storageId: components['schemas']['ID']
-      driver: components['schemas']['StorageDriver']
-      objectKey: string
-      originalName: string
-      ext: string
-      mimeType: string
-      size: number
-      sha256: string
-      bizType: string
-      createdBy: components['schemas']['ID']
-      /** Format: date-time */
-      createdAt: string
-    }
-    FilePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['FileItem'][]
-    }
-    FileDownloadUrl: {
-      url: string
-      expiresIn: number
-    }
-    StorageConfig: {
-      id: components['schemas']['ID']
-      name: string
-      driver: components['schemas']['StorageDriver']
-      isDefault: boolean
-      /** @description true 表示继承的平台默认兜底存储（只读且脱敏隐藏路径/桶/凭证） */
-      inherited: boolean
-      basePath: string
-      endpoint: string
-      region: string
-      bucket: string
-      /** @description S3 桶内可选目录前缀（上传时固化至 objectKey） */
-      keyPrefix: string
-      accessKeyId: string
-      hasSecret: boolean
-      forcePathStyle: boolean
-      status: components['schemas']['Status']
-      remark: string
-      /** Format: date-time */
-      updatedAt: string
-    }
-    StorageConfigSave: {
-      name: string
-      driver: components['schemas']['StorageDriver']
-      isDefault?: boolean
-      basePath?: string
-      endpoint?: string
-      region?: string
-      bucket?: string
-      /** @description S3 桶内可选目录前缀（如 saas/uploads） */
-      keyPrefix?: string
-      accessKeyId?: string
-      /** @description 留空则修改时保持原密钥不变 */
-      secretAccessKey?: string
-      forcePathStyle?: boolean
-      status: components['schemas']['Status']
-      remark?: string
-    }
-    /** @enum {string} */
-    NoticeType: 'announcement' | 'notice'
-    NoticeAttachment: {
-      id: components['schemas']['ID']
-      originalName: string
-      size: number
-      mimeType: string
-    }
-    Notice: {
-      id: components['schemas']['ID']
-      title: string
-      noticeType: components['schemas']['NoticeType']
-      content: string
-      attachmentIds: components['schemas']['ID'][]
-      attachments: components['schemas']['NoticeAttachment'][]
-      /** @description 1 已发布 / 2 草稿 */
-      status: components['schemas']['Status']
-      /** Format: date-time */
-      publishedAt: string | null
-      createdBy: components['schemas']['ID']
-      /** Format: date-time */
-      createdAt: string
-      /** Format: date-time */
-      updatedAt: string
-    }
-    NoticePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['Notice'][]
-    }
-    NoticeSave: {
-      title: string
-      noticeType: components['schemas']['NoticeType']
-      content?: string
-      attachmentIds?: components['schemas']['ID'][]
-      /** @description 1 已发布 / 2 草稿 */
-      status: components['schemas']['Status']
-    }
-    PublishedNotice: components['schemas']['Notice'] & {
-      read: boolean
-    }
-    PublishedNoticePage: components['schemas']['PageMeta'] & {
-      unreadCount: number
-      items: components['schemas']['PublishedNotice'][]
-    }
-    JobHandlerOption: {
-      name: string
-      description: string
-    }
-    Job: {
-      id: components['schemas']['ID']
-      name: string
-      handler: string
-      cronExpr: string
-      param: string
-      /** @description 1 运行中 / 2 已暂停 */
-      status: components['schemas']['Status']
-      remark: string
-      /** Format: date-time */
-      lastRunAt: string | null
-      /** Format: date-time */
-      createdAt: string
-      /** Format: date-time */
-      updatedAt: string
-    }
-    JobPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['Job'][]
-    }
-    JobSave: {
-      name: string
-      handler: string
-      cronExpr: string
-      param?: string
-      status: components['schemas']['Status']
-      remark?: string
-    }
-    JobLog: {
-      id: components['schemas']['ID']
-      jobId: components['schemas']['ID']
-      jobName: string
-      handler: string
-      param: string
-      /** @enum {string} */
-      triggerType: 'cron' | 'manual'
-      status: components['schemas']['ResultStatus']
-      message: string
-      durationMs: number
-      /** Format: date-time */
-      startedAt: string
-      /** Format: date-time */
-      finishedAt: string | null
-    }
-    JobLogPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['JobLog'][]
-    }
-    ServerStats: {
-      hostname: string
-      os: string
-      arch: string
-      numCpu: number
-      goVersion: string
-      pid: number
-      /** Format: date-time */
-      startedAt: string
-      uptimeSec: number
-      goroutines: number
-      allocBytes: number
-      totalAllocBytes: number
-      sysBytes: number
-      heapInuseBytes: number
-      numGC: number
-      dbDriver: string
-      dbOpenConns: number
-      dbInUse: number
-      dbIdle: number
-      dbMaxOpenConns: number
-      dbWaitCount: number
-    }
-    CacheStats: {
-      /** @enum {string} */
-      driver: 'redis' | 'memory'
-      keyCount: number
-      memoryUsed: string
-      version: string
-      uptimeSec: number
-      connectedClients: number
-      extra: {
-        [key: string]: string
-      }
-    }
-    CacheKeyItem: {
-      key: string
-      ttlSeconds: number
-      valueSize: number
-    }
-    OpenAPITag: {
-      name: string
-      description: string
-    }
-    OpenAPIEndpoint: {
-      method: string
-      path: string
-      tag: string
-      operationId: string
-      summary: string
-      permission: string
-      feature: string
-      public: boolean
-    }
-    OpenAPIDocument: {
-      title: string
-      version: string
-      serverUrl: string
-      tags: components['schemas']['OpenAPITag'][]
-      endpoints: components['schemas']['OpenAPIEndpoint'][]
-      rawYaml: string
-    }
-    Message: {
-      id: components['schemas']['ID']
-      userId: components['schemas']['ID']
-      senderId: components['schemas']['ID']
-      senderName: string
-      /** @enum {string} */
-      category: 'system' | 'notice' | 'security'
-      title: string
-      content: string
-      read: boolean
-      /** Format: date-time */
-      readAt: string | null
-      /** Format: date-time */
-      createdAt: string
-    }
-    MessagePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['Message'][]
-      unreadCount: number
-    }
-    MessageSendRequest: {
-      userIds: components['schemas']['ID'][]
-      /** @enum {string} */
-      category?: 'system' | 'notice' | 'security'
-      title: string
-      content: string
-    }
-    MessageSendResult: {
-      count: number
-    }
-    UnreadCountResult: {
-      unreadCount: number
-    }
-    /** @enum {string} */
-    NotifyChannelType: 'email' | 'sms'
-    /** @enum {string} */
-    NotifyDriver: 'console' | 'smtp' | 'twilio' | 'aliyun' | 'tencent'
-    NotifyChannel: {
-      id: components['schemas']['ID']
-      code: string
-      name: string
-      channelType: components['schemas']['NotifyChannelType']
-      driver: components['schemas']['NotifyDriver']
-      host: string
-      port: number
-      username: string
-      from: string
-      accountSid: string
-      endpoint: string
-      signName: string
-      hasSecret: boolean
-      isDefault: boolean
-      /** @description true 表示继承的平台默认兜底渠道（只读且脱敏隐藏连接凭证） */
-      inherited: boolean
-      status: components['schemas']['Status']
-      remark: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    NotifyChannelSave: {
-      code: string
-      name: string
-      channelType: components['schemas']['NotifyChannelType']
-      driver: components['schemas']['NotifyDriver']
-      host?: string
-      port?: number
-      username?: string
-      /** @description 编辑时留空保留原密码 */
-      password?: string
-      from?: string
-      accountSid?: string
-      /** @description 编辑时留空保留原密钥 */
-      authToken?: string
-      endpoint?: string
-      signName?: string
-      isDefault?: boolean
-      status: components['schemas']['Status']
-      remark?: string
-    }
-    NotifyTemplate: {
-      id: components['schemas']['ID']
-      code: string
-      locale: string
-      channelType: components['schemas']['NotifyChannelType']
-      name: string
-      subject: string
-      content: string
-      /** @description 模板级短信签名覆盖，留空继承通知渠道默认签名 */
-      signName: string
-      /** @description 云厂商审核通过的外部短信模板 ID（如阿里云 SMS_xxx / 腾讯云模板 ID） */
-      providerTemplateId: string
-      /** @description true 表示继承自平台默认模板（只读，可通过同编码新增覆盖） */
-      inherited: boolean
-      /** @description true 表示该租户模板覆盖了同编码语言的平台默认模板 */
-      overridden: boolean
-      status: components['schemas']['Status']
-      remark: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    NotifyTemplatePage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['NotifyTemplate'][]
-    }
-    NotifyTemplateSave: {
-      code: string
-      /** @enum {string} */
-      locale: 'zh-CN' | 'en-US'
-      channelType: components['schemas']['NotifyChannelType']
-      name: string
-      subject?: string
-      content: string
-      /** @description 短信模板级签名覆盖（可选） */
-      signName?: string
-      /** @description 云厂商外部短信模板 ID（可选，如阿里云 SMS_xxx） */
-      providerTemplateId?: string
-      status: components['schemas']['Status']
-      remark?: string
-    }
-    NotifyLog: {
-      id: components['schemas']['ID']
-      channelType: components['schemas']['NotifyChannelType']
-      driver: string
-      templateCode: string
-      locale: string
-      recipient: string
-      subject: string
-      content: string
-      status: components['schemas']['ResultStatus']
-      errorMessage: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    NotifyLogPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['NotifyLog'][]
-    }
-    NotifySendRequest: {
-      templateCode: string
-      /** @enum {string} */
-      locale?: '' | 'zh-CN' | 'en-US'
-      recipient: string
-      vars?: {
-        [key: string]: string
-      }
-    }
-    SendVerifyCodeRequest: {
-      tenantCode?: string
-      /** @enum {string} */
-      purpose: 'register' | 'reset_password'
-      /** @enum {string} */
-      channel: 'email' | 'sms'
-      target: string
-    }
-    RegisterRequest: {
-      tenantCode?: string
-      username: string
-      password: string
-      nickname?: string
-      email?: string
-      phone?: string
-      verifyCode: string
-    }
-    SelfResetPasswordRequest: {
-      tenantCode?: string
-      target: string
-      verifyCode: string
-      newPassword: string
-    }
-    OAuthProviderBrief: {
-      key: string
-      /** @enum {string} */
-      type: 'oidc' | 'github'
-      label: string
-    }
-    OAuthAuthorizeResult: {
-      authorizeUrl: string
-      state: string
-    }
-    OAuthCallbackRequest: {
-      code: string
-      state: string
-    }
-    UserSocial: {
-      id: components['schemas']['ID']
-      provider: string
-      openId: string
-      nickname: string
-      email: string
-      avatar: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    MFAStatus: {
-      enabled: boolean
-      requiredByRole: boolean
-      recoveryCodesRemaining: number
-    }
-    MFASetupResult: {
-      secret: string
-      otpauthUri: string
-    }
-    MFACodeRequest: {
-      code: string
-    }
-    MFAVerifyLoginRequest: {
-      mfaToken: string
-      code: string
-    }
-    MFAEnableResult: {
-      recoveryCodes: string[]
-    }
-    LoginTrendPoint: {
-      date: string
-      success: number
-      failed: number
-    }
-    DashboardStats: {
-      userCount: number
-      roleCount: number
-      deptCount: number
-      onlineCount: number
-      loginTrend: components['schemas']['LoginTrendPoint'][]
-    }
-    APIAccessLog: {
-      id: components['schemas']['ID']
-      username: string
-      method: string
-      path: string
-      statusCode: number
-      latencyMs: number
-      ip: string
-      userAgent: string
-      requestId: string
-      traceId: string
-      errorMessage: string
-      /** Format: date-time */
-      createdAt: string
-    }
-    APIAccessLogPage: components['schemas']['PageMeta'] & {
-      items: components['schemas']['APIAccessLog'][]
-    }
-  }
-  responses: {
-    /** @description 成功（data 为 null） */
-    Ok: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope']
-      }
-    }
-    /** @description 失败 */
-    Error: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope']
-      }
-    }
-    /** @description 创建成功，返回新 ID */
-    Created: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope'] & {
-          data?: components['schemas']['IdResult']
-        }
-      }
-    }
-    /** @description ID 列表 */
-    IdList: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope'] & {
-          data?: components['schemas']['ID'][]
-        }
-      }
-    }
-    /** @description 令牌 */
-    TokenPair: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope'] & {
-          data?: components['schemas']['TokenPair']
-        }
-      }
-    }
-    /** @description 权限树 */
-    PermissionTree: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope'] & {
-          data?: components['schemas']['Permission'][]
-        }
-      }
-    }
-    /** @description 部门树 */
-    DeptTree: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['Envelope'] & {
-          data?: components['schemas']['Dept'][]
-        }
-      }
-    }
-  }
-  parameters: {
-    IdPath: components['schemas']['ID']
-    Page: number
-    PageSize: number
-    Keyword: string
-    Status: components['schemas']['Status']
-    ResultStatus: components['schemas']['ResultStatus']
-  }
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        /**
+         * @description 雪花 ID，字符串形式
+         * @example 1873465123456789504
+         */
+        ID: string;
+        /**
+         * @description 1 启用 / 2 停用
+         * @enum {integer}
+         */
+        Status: 1 | 2;
+        /**
+         * @description 1 成功 / 2 失败
+         * @enum {integer}
+         */
+        ResultStatus: 1 | 2;
+        /** @enum {string} */
+        DataScope: "all" | "dept_and_child" | "dept" | "self" | "custom";
+        Envelope: {
+            /**
+             * @description 0 成功；其他见 x-error-codes
+             * @example 0
+             */
+            code: number;
+            /** @example ok */
+            message: string;
+            /** @description 业务数据，失败时为 null */
+            data: unknown;
+            requestId: string;
+            /** @description 参数校验失败时的字段错误 */
+            errors?: components["schemas"]["FieldError"][];
+        };
+        FieldError: {
+            field: string;
+            message: string;
+        };
+        PageMeta: {
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        IdResult: {
+            id: components["schemas"]["ID"];
+        };
+        BatchIdsRequest: {
+            ids: components["schemas"]["ID"][];
+        };
+        BatchStatusRequest: {
+            ids: components["schemas"]["ID"][];
+            status: components["schemas"]["Status"];
+        };
+        UserImportError: {
+            row: number;
+            username: string;
+            message: string;
+        };
+        UserImportReport: {
+            total: number;
+            succeeded: number;
+            failed: number;
+            errors: components["schemas"]["UserImportError"][];
+        };
+        Option: {
+            id: components["schemas"]["ID"];
+            label: string;
+        };
+        StatusUpdate: {
+            status: components["schemas"]["Status"];
+        };
+        PublicConfig: {
+            appName: string;
+            version: string;
+            /** @description 是否开启多租户（与 features 中包含 "tenant" 等价，保留兼容） */
+            tenantEnabled: boolean;
+            /** @description 当前已开启的功能开关列表（按字典序排序；未知开关默认关闭） */
+            features: string[];
+            /**
+             * @description 系统默认语言
+             * @example zh-CN
+             */
+            defaultLocale: string;
+            /**
+             * @description 系统支持的语言列表
+             * @example [
+             *       "zh-CN",
+             *       "en-US"
+             *     ]
+             */
+            supportedLocales: string[];
+            /** @description 白名单公开参数（publicVisible=true，含租户有效覆盖值） */
+            params: {
+                [key: string]: string;
+            };
+        };
+        TenantResolveResult: {
+            matched: boolean;
+            /** @enum {string} */
+            source: "disabled" | "subdomain" | "code" | "none";
+            tenantCode?: string;
+            tenantName?: string;
+        };
+        CaptchaChallenge: {
+            captchaId: string;
+            /** @description Data URI（data:image/svg+xml;base64,...） */
+            imageData: string;
+            /** @description 有效期（秒） */
+            expiresIn: number;
+        };
+        LoginRequest: {
+            /** @description 租户编码；留空表示平台租户；多租户关闭时忽略 */
+            tenantCode?: string;
+            username: string;
+            password: string;
+            /** @description 图形验证码 ID（需要验证码时必填） */
+            captchaId?: string;
+            /** @description 验证码答案或 Turnstile token */
+            captchaCode?: string;
+        };
+        VerifyPasswordRequest: {
+            password: string;
+        };
+        RefreshRequest: {
+            refreshToken: string;
+        };
+        /** @description 令牌对。当 mfaRequired 为 true（MFA 第一阶段挑战）时，accessToken/refreshToken 为空字符串且 expiresIn 为 0，需调用 /auth/mfa/verify 换取正式令牌。 */
+        TokenPair: {
+            /** @description 访问令牌（MFA 第一阶段为空字符串） */
+            accessToken: string;
+            /** @description 刷新令牌（MFA 第一阶段为空字符串） */
+            refreshToken: string;
+            /** @example Bearer */
+            tokenType: string;
+            /** @description 访问令牌有效期（秒；MFA 第一阶段为 0） */
+            expiresIn: number;
+            /** @description 是否需要强制修改密码 */
+            mustChangePwd: boolean;
+            /** @description 是否需要完成 MFA 二次校验 */
+            mfaRequired?: boolean;
+            /** @description 是否需要前往个人中心完成 MFA 绑定 */
+            mfaSetupRequired?: boolean;
+            /** @description 一次性 MFA 登录挑战令牌 */
+            mfaToken?: string;
+        };
+        TenantBrief: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+            isPlatform: boolean;
+        };
+        UserProfile: {
+            id: components["schemas"]["ID"];
+            username: string;
+            nickname: string;
+            email: string;
+            phone: string;
+            avatar: string;
+            /** @enum {integer} */
+            gender: 0 | 1 | 2;
+            /** @description 语言偏好（空字符串表示跟随默认，如 zh-CN / en-US） */
+            locale: string;
+            /** @description IANA 时区偏好（空字符串表示跟随浏览器，如 Asia/Shanghai / UTC） */
+            timezone: string;
+            /** @description 是否需先修改密码后方可继续操作 */
+            mustChangePwd: boolean;
+            /** @description 是否需先完成多因素认证（MFA）绑定后方可继续操作 */
+            mfaSetupRequired?: boolean;
+            deptId: components["schemas"]["ID"];
+            deptName: string;
+        };
+        CurrentUser: {
+            user: components["schemas"]["UserProfile"];
+            tenant: components["schemas"]["TenantBrief"];
+            /** @description 角色编码 */
+            roles: string[];
+            /** @description 权限码；超级管理员为 ["*"] */
+            permissions: string[];
+            isSuperAdmin: boolean;
+            /** @description 当前会话是否为平台管理员模拟租户视角 */
+            impersonated?: boolean;
+        };
+        MenuItem: {
+            id: components["schemas"]["ID"];
+            parentId: components["schemas"]["ID"];
+            /** @enum {string} */
+            type: "dir" | "menu" | "link";
+            title: string;
+            /** @description 国际化翻译键，前端优先用该键翻译并回退 title */
+            i18nKey: string;
+            path: string;
+            icon: string;
+            sort: number;
+            visible: boolean;
+            keepAlive: boolean;
+            children: components["schemas"]["MenuItem"][];
+        };
+        UpdateProfileRequest: {
+            nickname: string;
+            email?: string;
+            /** @description 支持国际格式电话号码（不限国家区号） */
+            phone?: string;
+            avatar?: string;
+            /** @enum {integer} */
+            gender?: 0 | 1 | 2;
+            /**
+             * @description 语言偏好
+             * @enum {string}
+             */
+            locale?: "" | "zh-CN" | "en-US";
+            /** @description IANA 时区偏好 */
+            timezone?: string;
+        };
+        ChangePasswordRequest: {
+            oldPassword: string;
+            newPassword: string;
+        };
+        AvatarUploadResult: {
+            avatar: string;
+        };
+        RoleOption: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+        };
+        PostOption: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+        };
+        Post: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+            sort: number;
+            status: components["schemas"]["Status"];
+            remark: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PostPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Post"][];
+        };
+        PostSave: {
+            code: string;
+            name: string;
+            sort?: number;
+            status: components["schemas"]["Status"];
+            remark?: string;
+        };
+        User: {
+            id: components["schemas"]["ID"];
+            deptId: components["schemas"]["ID"];
+            deptName: string;
+            username: string;
+            nickname: string;
+            email: string;
+            phone: string;
+            avatar: string;
+            /** @enum {integer} */
+            gender: 0 | 1 | 2;
+            locale: string;
+            timezone: string;
+            status: components["schemas"]["Status"];
+            remark: string;
+            roles: components["schemas"]["RoleOption"][];
+            posts: components["schemas"]["PostOption"][];
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            lastLoginIp: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UserPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["User"][];
+        };
+        UserUpdate: {
+            nickname: string;
+            deptId: components["schemas"]["ID"];
+            email?: string;
+            /** @description 支持国际格式电话号码（不限国家区号） */
+            phone?: string;
+            /** @enum {integer} */
+            gender?: 0 | 1 | 2;
+            /** @enum {string} */
+            locale?: "" | "zh-CN" | "en-US";
+            timezone?: string;
+            status: components["schemas"]["Status"];
+            remark?: string;
+            roleIds: components["schemas"]["ID"][];
+            postIds?: components["schemas"]["ID"][];
+        };
+        UserCreate: components["schemas"]["UserUpdate"] & {
+            username: string;
+            password: string;
+        };
+        ResetPasswordRequest: {
+            password: string;
+        };
+        Role: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+            dataScope: components["schemas"]["DataScope"];
+            sort: number;
+            status: components["schemas"]["Status"];
+            builtin: boolean;
+            requireMfa: boolean;
+            remark: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RolePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Role"][];
+        };
+        RoleSave: {
+            code: string;
+            name: string;
+            sort?: number;
+            status: components["schemas"]["Status"];
+            requireMfa?: boolean;
+            remark?: string;
+        };
+        RolePermissionsUpdate: {
+            permissionIds: components["schemas"]["ID"][];
+        };
+        RoleDataScope: {
+            dataScope: components["schemas"]["DataScope"];
+            /** @description 仅 custom 时有效 */
+            deptIds: components["schemas"]["ID"][];
+        };
+        RoleUserItem: {
+            id: components["schemas"]["ID"];
+            username: string;
+            nickname: string;
+            deptName: string;
+            phone: string;
+            status: components["schemas"]["Status"];
+        };
+        RoleUserPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["RoleUserItem"][];
+        };
+        Permission: {
+            id: components["schemas"]["ID"];
+            parentId: components["schemas"]["ID"];
+            /** @enum {string} */
+            type: "dir" | "menu" | "button" | "link";
+            title: string;
+            i18nKey: string;
+            code: string;
+            path: string;
+            icon: string;
+            sort: number;
+            visible: boolean;
+            keepAlive: boolean;
+            platformOnly: boolean;
+            feature: string;
+            status: components["schemas"]["Status"];
+            /** Format: date-time */
+            createdAt: string;
+            children: components["schemas"]["Permission"][];
+        };
+        PermissionSave: {
+            parentId: components["schemas"]["ID"];
+            /** @enum {string} */
+            type: "dir" | "menu" | "button" | "link";
+            title: string;
+            i18nKey?: string;
+            code?: string;
+            path?: string;
+            icon?: string;
+            sort?: number;
+            visible?: boolean;
+            keepAlive?: boolean;
+            platformOnly?: boolean;
+            feature?: string;
+            status: components["schemas"]["Status"];
+        };
+        Dept: {
+            id: components["schemas"]["ID"];
+            parentId: components["schemas"]["ID"];
+            name: string;
+            sort: number;
+            leader: string;
+            phone: string;
+            email: string;
+            status: components["schemas"]["Status"];
+            /** Format: date-time */
+            createdAt: string;
+            children: components["schemas"]["Dept"][];
+        };
+        DeptSave: {
+            parentId: components["schemas"]["ID"];
+            name: string;
+            sort?: number;
+            leader?: string;
+            phone?: string;
+            email?: string;
+            status: components["schemas"]["Status"];
+        };
+        DictType: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+            status: components["schemas"]["Status"];
+            /** @description true 表示系统内置字典（不可删除、不可改编码、不可开放租户覆盖） */
+            builtin: boolean;
+            /** @description true 表示平台允许普通租户一键克隆覆盖 */
+            overridable: boolean;
+            /** @description true 表示继承自平台默认字典（只读） */
+            inherited: boolean;
+            /** @description true 表示该租户字典覆盖了同编码平台字典 */
+            overridden: boolean;
+            remark: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DictTypePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["DictType"][];
+        };
+        DictTypeSave: {
+            code: string;
+            name: string;
+            status: components["schemas"]["Status"];
+            /** @description 仅平台租户有效：是否允许租户克隆覆盖 */
+            overridable?: boolean;
+            remark?: string;
+        };
+        DictData: {
+            id: components["schemas"]["ID"];
+            typeCode: string;
+            label: string;
+            i18nKey: string;
+            value: string;
+            tagType: string;
+            sort: number;
+            status: components["schemas"]["Status"];
+            /** @description true 表示继承自平台默认字典项（只读） */
+            inherited: boolean;
+            remark: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DictDataPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["DictData"][];
+        };
+        DictDataSave: {
+            typeCode: string;
+            label: string;
+            i18nKey?: string;
+            value: string;
+            tagType?: string;
+            sort?: number;
+            status: components["schemas"]["Status"];
+            remark?: string;
+        };
+        DictOption: {
+            label: string;
+            i18nKey: string;
+            value: string;
+            tagType: string;
+        };
+        /** @enum {string} */
+        ConfigValueType: "string" | "int" | "bool" | "json";
+        SysConfigItem: {
+            id: components["schemas"]["ID"];
+            key: string;
+            name: string;
+            globalValue: string;
+            overrideValue: string | null;
+            effectiveValue: string;
+            overridden: boolean;
+            valueType: components["schemas"]["ConfigValueType"];
+            groupName: string;
+            overridable: boolean;
+            publicVisible: boolean;
+            builtin: boolean;
+            remark: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SysConfigPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["SysConfigItem"][];
+        };
+        SysConfigSave: {
+            key: string;
+            name: string;
+            value: string;
+            valueType: components["schemas"]["ConfigValueType"];
+            groupName?: string;
+            overridable?: boolean;
+            publicVisible?: boolean;
+            remark?: string;
+        };
+        TenantConfigOverrideRequest: {
+            value: string;
+        };
+        OnlineSession: {
+            id: components["schemas"]["ID"];
+            userId: components["schemas"]["ID"];
+            username: string;
+            ip: string;
+            userAgent: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastActiveAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description 是否为发起请求的会话 */
+            current: boolean;
+        };
+        OnlineSessionPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["OnlineSession"][];
+        };
+        LoginLog: {
+            id: components["schemas"]["ID"];
+            username: string;
+            ip: string;
+            userAgent: string;
+            status: components["schemas"]["ResultStatus"];
+            message: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        LoginLogPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["LoginLog"][];
+        };
+        OperationLog: {
+            id: components["schemas"]["ID"];
+            username: string;
+            method: string;
+            path: string;
+            /** @description operationId */
+            operation: string;
+            permission: string;
+            statusCode: number;
+            bizCode: number;
+            latencyMs: number;
+            ip: string;
+            userAgent: string;
+            requestBody: string | null;
+            errorMessage: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OperationLogPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["OperationLog"][];
+        };
+        Tenant: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+            packageId: components["schemas"]["ID"];
+            packageName: string;
+            contactName: string;
+            contactPhone: string;
+            status: components["schemas"]["Status"];
+            /** @description 租户级账号数上限覆盖（0 表示继承套餐或不限） */
+            maxUsers: number;
+            /** @description 生效账号上限（0 表示不限） */
+            effectiveMaxUsers: number;
+            /** @description 当前已有账号数 */
+            userCount: number;
+            /** Format: date-time */
+            expireAt: string | null;
+            remark: string;
+            isPlatform: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TenantPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Tenant"][];
+        };
+        TenantUpdate: {
+            name: string;
+            packageId: components["schemas"]["ID"];
+            contactName?: string;
+            contactPhone?: string;
+            status: components["schemas"]["Status"];
+            maxUsers?: number;
+            /** Format: date-time */
+            expireAt?: string | null;
+            remark?: string;
+        };
+        TenantCreate: components["schemas"]["TenantUpdate"] & {
+            /** @description 同时作为子域名 */
+            code: string;
+            adminUsername: string;
+            adminPassword: string;
+        };
+        TenantPackage: {
+            id: components["schemas"]["ID"];
+            name: string;
+            status: components["schemas"]["Status"];
+            /** @description 套餐默认账号数上限（0 表示不限） */
+            maxUsers: number;
+            remark: string;
+            permissionIds: components["schemas"]["ID"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TenantPackagePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["TenantPackage"][];
+        };
+        TenantPackageSave: {
+            name: string;
+            status: components["schemas"]["Status"];
+            maxUsers?: number;
+            remark?: string;
+            permissionIds: components["schemas"]["ID"][];
+        };
+        /** @enum {string} */
+        StorageDriver: "local" | "s3";
+        FileItem: {
+            id: components["schemas"]["ID"];
+            storageId: components["schemas"]["ID"];
+            driver: components["schemas"]["StorageDriver"];
+            objectKey: string;
+            originalName: string;
+            ext: string;
+            mimeType: string;
+            size: number;
+            sha256: string;
+            bizType: string;
+            createdBy: components["schemas"]["ID"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FilePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["FileItem"][];
+        };
+        FileDownloadUrl: {
+            url: string;
+            expiresIn: number;
+        };
+        StorageConfig: {
+            id: components["schemas"]["ID"];
+            name: string;
+            driver: components["schemas"]["StorageDriver"];
+            isDefault: boolean;
+            /** @description true 表示继承的平台默认兜底存储（只读且脱敏隐藏路径/桶/凭证） */
+            inherited: boolean;
+            basePath: string;
+            endpoint: string;
+            region: string;
+            bucket: string;
+            /** @description S3 桶内可选目录前缀（上传时固化至 objectKey） */
+            keyPrefix: string;
+            accessKeyId: string;
+            hasSecret: boolean;
+            forcePathStyle: boolean;
+            status: components["schemas"]["Status"];
+            remark: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        StorageConfigSave: {
+            name: string;
+            driver: components["schemas"]["StorageDriver"];
+            isDefault?: boolean;
+            basePath?: string;
+            endpoint?: string;
+            region?: string;
+            bucket?: string;
+            /** @description S3 桶内可选目录前缀（如 saas/uploads） */
+            keyPrefix?: string;
+            accessKeyId?: string;
+            /** @description 留空则修改时保持原密钥不变 */
+            secretAccessKey?: string;
+            forcePathStyle?: boolean;
+            status: components["schemas"]["Status"];
+            remark?: string;
+        };
+        /** @enum {string} */
+        NoticeType: "announcement" | "notice";
+        NoticeAttachment: {
+            id: components["schemas"]["ID"];
+            originalName: string;
+            size: number;
+            mimeType: string;
+        };
+        Notice: {
+            id: components["schemas"]["ID"];
+            title: string;
+            noticeType: components["schemas"]["NoticeType"];
+            content: string;
+            attachmentIds: components["schemas"]["ID"][];
+            attachments: components["schemas"]["NoticeAttachment"][];
+            /** @description 1 已发布 / 2 草稿 */
+            status: components["schemas"]["Status"];
+            /** Format: date-time */
+            publishedAt: string | null;
+            createdBy: components["schemas"]["ID"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        NoticePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Notice"][];
+        };
+        NoticeSave: {
+            title: string;
+            noticeType: components["schemas"]["NoticeType"];
+            content?: string;
+            attachmentIds?: components["schemas"]["ID"][];
+            /** @description 1 已发布 / 2 草稿 */
+            status: components["schemas"]["Status"];
+        };
+        PublishedNotice: components["schemas"]["Notice"] & {
+            read: boolean;
+        };
+        PublishedNoticePage: components["schemas"]["PageMeta"] & {
+            unreadCount: number;
+            items: components["schemas"]["PublishedNotice"][];
+        };
+        JobHandlerOption: {
+            name: string;
+            description: string;
+        };
+        Job: {
+            id: components["schemas"]["ID"];
+            name: string;
+            handler: string;
+            cronExpr: string;
+            param: string;
+            /** @description 1 运行中 / 2 已暂停 */
+            status: components["schemas"]["Status"];
+            remark: string;
+            /** Format: date-time */
+            lastRunAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        JobPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Job"][];
+        };
+        JobSave: {
+            name: string;
+            handler: string;
+            cronExpr: string;
+            param?: string;
+            status: components["schemas"]["Status"];
+            remark?: string;
+        };
+        JobLog: {
+            id: components["schemas"]["ID"];
+            jobId: components["schemas"]["ID"];
+            jobName: string;
+            handler: string;
+            param: string;
+            /** @enum {string} */
+            triggerType: "cron" | "manual";
+            status: components["schemas"]["ResultStatus"];
+            message: string;
+            durationMs: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        JobLogPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["JobLog"][];
+        };
+        ServerStats: {
+            hostname: string;
+            os: string;
+            arch: string;
+            numCpu: number;
+            goVersion: string;
+            pid: number;
+            /** Format: date-time */
+            startedAt: string;
+            uptimeSec: number;
+            goroutines: number;
+            allocBytes: number;
+            totalAllocBytes: number;
+            sysBytes: number;
+            heapInuseBytes: number;
+            numGC: number;
+            dbDriver: string;
+            dbOpenConns: number;
+            dbInUse: number;
+            dbIdle: number;
+            dbMaxOpenConns: number;
+            dbWaitCount: number;
+        };
+        CacheStats: {
+            /** @enum {string} */
+            driver: "redis" | "memory";
+            keyCount: number;
+            memoryUsed: string;
+            version: string;
+            uptimeSec: number;
+            connectedClients: number;
+            extra: {
+                [key: string]: string;
+            };
+        };
+        CacheKeyItem: {
+            key: string;
+            ttlSeconds: number;
+            valueSize: number;
+        };
+        OpenAPITag: {
+            name: string;
+            description: string;
+        };
+        OpenAPIEndpoint: {
+            method: string;
+            path: string;
+            tag: string;
+            operationId: string;
+            summary: string;
+            permission: string;
+            feature: string;
+            public: boolean;
+        };
+        OpenAPIDocument: {
+            title: string;
+            version: string;
+            serverUrl: string;
+            tags: components["schemas"]["OpenAPITag"][];
+            endpoints: components["schemas"]["OpenAPIEndpoint"][];
+            rawYaml: string;
+        };
+        Message: {
+            id: components["schemas"]["ID"];
+            userId: components["schemas"]["ID"];
+            senderId: components["schemas"]["ID"];
+            senderName: string;
+            /** @enum {string} */
+            category: "system" | "notice" | "security";
+            title: string;
+            content: string;
+            read: boolean;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MessagePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["Message"][];
+            unreadCount: number;
+        };
+        MessageSendRequest: {
+            userIds: components["schemas"]["ID"][];
+            /** @enum {string} */
+            category?: "system" | "notice" | "security";
+            title: string;
+            content: string;
+        };
+        MessageSendResult: {
+            count: number;
+        };
+        UnreadCountResult: {
+            unreadCount: number;
+        };
+        /** @enum {string} */
+        NotifyChannelType: "email" | "sms";
+        /** @enum {string} */
+        NotifyDriver: "console" | "smtp" | "twilio" | "aliyun" | "tencent";
+        NotifyChannel: {
+            id: components["schemas"]["ID"];
+            code: string;
+            name: string;
+            channelType: components["schemas"]["NotifyChannelType"];
+            driver: components["schemas"]["NotifyDriver"];
+            host: string;
+            port: number;
+            username: string;
+            from: string;
+            accountSid: string;
+            endpoint: string;
+            signName: string;
+            hasSecret: boolean;
+            isDefault: boolean;
+            /** @description true 表示继承的平台默认兜底渠道（只读且脱敏隐藏连接凭证） */
+            inherited: boolean;
+            status: components["schemas"]["Status"];
+            remark: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotifyChannelSave: {
+            code: string;
+            name: string;
+            channelType: components["schemas"]["NotifyChannelType"];
+            driver: components["schemas"]["NotifyDriver"];
+            host?: string;
+            port?: number;
+            username?: string;
+            /** @description 编辑时留空保留原密码 */
+            password?: string;
+            from?: string;
+            accountSid?: string;
+            /** @description 编辑时留空保留原密钥 */
+            authToken?: string;
+            endpoint?: string;
+            signName?: string;
+            isDefault?: boolean;
+            status: components["schemas"]["Status"];
+            remark?: string;
+        };
+        NotifyTemplate: {
+            id: components["schemas"]["ID"];
+            code: string;
+            locale: string;
+            channelType: components["schemas"]["NotifyChannelType"];
+            name: string;
+            subject: string;
+            content: string;
+            /** @description 模板级短信签名覆盖，留空继承通知渠道默认签名 */
+            signName: string;
+            /** @description 云厂商审核通过的外部短信模板 ID（如阿里云 SMS_xxx / 腾讯云模板 ID） */
+            providerTemplateId: string;
+            /** @description true 表示继承自平台默认模板（只读，可通过同编码新增覆盖） */
+            inherited: boolean;
+            /** @description true 表示该租户模板覆盖了同编码语言的平台默认模板 */
+            overridden: boolean;
+            status: components["schemas"]["Status"];
+            remark: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotifyTemplatePage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["NotifyTemplate"][];
+        };
+        NotifyTemplateSave: {
+            code: string;
+            /** @enum {string} */
+            locale: "zh-CN" | "en-US";
+            channelType: components["schemas"]["NotifyChannelType"];
+            name: string;
+            subject?: string;
+            content: string;
+            /** @description 短信模板级签名覆盖（可选） */
+            signName?: string;
+            /** @description 云厂商外部短信模板 ID（可选，如阿里云 SMS_xxx） */
+            providerTemplateId?: string;
+            status: components["schemas"]["Status"];
+            remark?: string;
+        };
+        NotifyLog: {
+            id: components["schemas"]["ID"];
+            channelType: components["schemas"]["NotifyChannelType"];
+            driver: string;
+            templateCode: string;
+            locale: string;
+            recipient: string;
+            subject: string;
+            content: string;
+            status: components["schemas"]["ResultStatus"];
+            errorMessage: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotifyLogPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["NotifyLog"][];
+        };
+        NotifySendRequest: {
+            templateCode: string;
+            /** @enum {string} */
+            locale?: "" | "zh-CN" | "en-US";
+            recipient: string;
+            vars?: {
+                [key: string]: string;
+            };
+        };
+        SendVerifyCodeRequest: {
+            tenantCode?: string;
+            /** @enum {string} */
+            purpose: "register" | "reset_password";
+            /** @enum {string} */
+            channel: "email" | "sms";
+            target: string;
+        };
+        RegisterRequest: {
+            tenantCode?: string;
+            username: string;
+            password: string;
+            nickname?: string;
+            email?: string;
+            phone?: string;
+            verifyCode: string;
+        };
+        SelfResetPasswordRequest: {
+            tenantCode?: string;
+            target: string;
+            verifyCode: string;
+            newPassword: string;
+        };
+        OAuthProviderBrief: {
+            key: string;
+            /** @enum {string} */
+            type: "oidc" | "github";
+            label: string;
+        };
+        OAuthAuthorizeResult: {
+            authorizeUrl: string;
+            state: string;
+        };
+        OAuthCallbackRequest: {
+            code: string;
+            state: string;
+        };
+        UserSocial: {
+            id: components["schemas"]["ID"];
+            provider: string;
+            openId: string;
+            nickname: string;
+            email: string;
+            avatar: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MFAStatus: {
+            enabled: boolean;
+            requiredByRole: boolean;
+            recoveryCodesRemaining: number;
+        };
+        MFASetupResult: {
+            secret: string;
+            otpauthUri: string;
+        };
+        MFACodeRequest: {
+            code: string;
+        };
+        MFAVerifyLoginRequest: {
+            mfaToken: string;
+            code: string;
+        };
+        MFAEnableResult: {
+            recoveryCodes: string[];
+        };
+        LoginTrendPoint: {
+            date: string;
+            success: number;
+            failed: number;
+        };
+        DashboardStats: {
+            userCount: number;
+            roleCount: number;
+            deptCount: number;
+            onlineCount: number;
+            loginTrend: components["schemas"]["LoginTrendPoint"][];
+        };
+        APIAccessLog: {
+            id: components["schemas"]["ID"];
+            username: string;
+            method: string;
+            path: string;
+            statusCode: number;
+            latencyMs: number;
+            ip: string;
+            userAgent: string;
+            requestId: string;
+            traceId: string;
+            errorMessage: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        APIAccessLogPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["APIAccessLog"][];
+        };
+    };
+    responses: {
+        /** @description 成功（data 为 null） */
+        Ok: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
+        /** @description 失败 */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
+        /** @description 创建成功，返回新 ID */
+        Created: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"] & {
+                    data?: components["schemas"]["IdResult"];
+                };
+            };
+        };
+        /** @description ID 列表 */
+        IdList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"] & {
+                    data?: components["schemas"]["ID"][];
+                };
+            };
+        };
+        /** @description 令牌 */
+        TokenPair: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"] & {
+                    data?: components["schemas"]["TokenPair"];
+                };
+            };
+        };
+        /** @description 权限树 */
+        PermissionTree: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"] & {
+                    data?: components["schemas"]["Permission"][];
+                };
+            };
+        };
+        /** @description 部门树 */
+        DeptTree: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"] & {
+                    data?: components["schemas"]["Dept"][];
+                };
+            };
+        };
+    };
+    parameters: {
+        IdPath: components["schemas"]["ID"];
+        Page: number;
+        PageSize: number;
+        Keyword: string;
+        Status: components["schemas"]["Status"];
+        ResultStatus: components["schemas"]["ResultStatus"];
+    };
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  health: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  getPublicConfig: {
-    parameters: {
-      query?: {
-        /** @description 可选，用于登录前按子域名识别租户覆盖的公开参数 */
-        host?: string
-        /** @description 可选，用于登录前按租户编码识别租户覆盖的公开参数 */
-        code?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['PublicConfig']
-          }
-        }
-      }
-    }
-  }
-  resolveTenant: {
-    parameters: {
-      query?: {
-        host?: string
-        code?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['TenantResolveResult']
-          }
-        }
-      }
-    }
-  }
-  getCaptcha: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['CaptchaChallenge']
-          }
-        }
-      }
-    }
-  }
-  login: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['LoginRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['TokenPair']
-      400: components['responses']['Error']
-      401: components['responses']['Error']
-      403: components['responses']['Error']
-      429: components['responses']['Error']
-    }
-  }
-  refreshToken: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['RefreshRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['TokenPair']
-      401: components['responses']['Error']
-    }
-  }
-  logout: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  sendVerifyCode: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SendVerifyCodeRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  register: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['RegisterRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['TokenPair']
-    }
-  }
-  resetPassword: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SelfResetPasswordRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  verifyPassword: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['VerifyPasswordRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-      401: components['responses']['Error']
-      429: components['responses']['Error']
-    }
-  }
-  getCurrentUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['CurrentUser']
-          }
-        }
-      }
-      401: components['responses']['Error']
-    }
-  }
-  getCurrentMenus: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['MenuItem'][]
-          }
-        }
-      }
-    }
-  }
-  updateProfile: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateProfileRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-    }
-  }
-  changePassword: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ChangePasswordRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-    }
-  }
-  uploadMyAvatar: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-        }
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['AvatarUploadResult']
-          }
-        }
-      }
-    }
-  }
-  listMySessions: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['OnlineSession'][]
-          }
-        }
-      }
-    }
-  }
-  revokeMySession: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listMyLoginLogs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['LoginLogPage']
-          }
-        }
-      }
-    }
-  }
-  listUsers: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-        /** @description 含下级部门 */
-        deptId?: components['schemas']['ID']
-        /** @description 按岗位筛选 */
-        postId?: components['schemas']['ID']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['UserPage']
-          }
-        }
-      }
-    }
-  }
-  createUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UserCreate']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-      400: components['responses']['Error']
-      409: components['responses']['Error']
-    }
-  }
-  downloadUserImportTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description CSV 模板文件 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/csv': string
-        }
-      }
-    }
-  }
-  importUsers: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-          /** @description 可选，导入用户的默认部门 ID */
-          deptId?: string
-        }
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['UserImportReport']
-          }
-        }
-      }
-    }
-  }
-  exportUsers: {
-    parameters: {
-      query?: {
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-        deptId?: components['schemas']['ID']
-        /** @description 按岗位筛选 */
-        postId?: components['schemas']['ID']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description CSV 文件流 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/csv': string
-        }
-      }
-    }
-  }
-  batchDeleteUsers: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BatchIdsRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  batchUpdateUserStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BatchStatusRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  getUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['User']
-          }
-        }
-      }
-      404: components['responses']['Error']
-    }
-  }
-  updateUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UserUpdate']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-      404: components['responses']['Error']
-    }
-  }
-  deleteUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-      404: components['responses']['Error']
-    }
-  }
-  resetUserPassword: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ResetPasswordRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  updateUserStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StatusUpdate']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  unlockUser: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listRoles: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['RolePage']
-          }
-        }
-      }
-    }
-  }
-  createRole: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['RoleSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-      409: components['responses']['Error']
-    }
-  }
-  listRoleOptions: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['RoleOption'][]
-          }
-        }
-      }
-    }
-  }
-  exportRoles: {
-    parameters: {
-      query?: {
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description CSV 文件流 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/csv': string
-        }
-      }
-    }
-  }
-  getRole: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['Role']
-          }
-        }
-      }
-    }
-  }
-  updateRole: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['RoleSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteRole: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  getRolePermissions: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['IdList']
-    }
-  }
-  updateRolePermissions: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['RolePermissionsUpdate']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  getRoleDataScope: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['RoleDataScope']
-          }
-        }
-      }
-    }
-  }
-  updateRoleDataScope: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['RoleDataScope']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listRoleUsers: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        assigned?: boolean
-      }
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['RoleUserPage']
-          }
-        }
-      }
-    }
-  }
-  assignRoleUsers: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BatchIdsRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  unassignRoleUsers: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BatchIdsRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listPermissions: {
-    parameters: {
-      query?: {
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['PermissionTree']
-    }
-  }
-  createPermission: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PermissionSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listAssignablePermissions: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['PermissionTree']
-    }
-  }
-  updatePermission: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PermissionSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deletePermission: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listDepts: {
-    parameters: {
-      query?: {
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['DeptTree']
-    }
-  }
-  createDept: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DeptSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listDeptOptions: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['DeptTree']
-    }
-  }
-  updateDept: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DeptSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteDept: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listPosts: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['PostPage']
-          }
-        }
-      }
-    }
-  }
-  createPost: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PostSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listPostOptions: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['PostOption'][]
-          }
-        }
-      }
-    }
-  }
-  getPost: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['Post']
-          }
-        }
-      }
-    }
-  }
-  updatePost: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PostSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deletePost: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listDictTypes: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['DictTypePage']
-          }
-        }
-      }
-    }
-  }
-  createDictType: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DictTypeSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  updateDictType: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DictTypeSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteDictType: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  overrideDictType: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listDictData: {
-    parameters: {
-      query: {
-        typeCode: string
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['DictDataPage']
-          }
-        }
-      }
-    }
-  }
-  createDictData: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DictDataSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  updateDictData: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DictDataSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteDictData: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  getDictOptions: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        typeCode: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['DictOption'][]
-          }
-        }
-      }
-    }
-  }
-  listConfigs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        groupName?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['SysConfigPage']
-          }
-        }
-      }
-    }
-  }
-  createConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SysConfigSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-      400: components['responses']['Error']
-      403: components['responses']['Error']
-      409: components['responses']['Error']
-    }
-  }
-  updateConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SysConfigSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-      403: components['responses']['Error']
-      404: components['responses']['Error']
-      409: components['responses']['Error']
-    }
-  }
-  deleteConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-      403: components['responses']['Error']
-      404: components['responses']['Error']
-    }
-  }
-  setTenantConfigOverride: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenantConfigOverrideRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-      400: components['responses']['Error']
-      404: components['responses']['Error']
-    }
-  }
-  resetTenantConfigOverride: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-      404: components['responses']['Error']
-    }
-  }
-  listOnlineSessions: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        username?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['OnlineSessionPage']
-          }
-        }
-      }
-    }
-  }
-  kickSession: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listLoginLogs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        username?: string
-        status?: components['parameters']['ResultStatus']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['LoginLogPage']
-          }
-        }
-      }
-    }
-  }
-  exportLoginLogs: {
-    parameters: {
-      query?: {
-        username?: string
-        status?: components['parameters']['ResultStatus']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description CSV 文件流 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/csv': string
-        }
-      }
-    }
-  }
-  batchDeleteLoginLogs: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BatchIdsRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  clearLoginLogs: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listOperationLogs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        username?: string
-        keyword?: components['parameters']['Keyword']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['OperationLogPage']
-          }
-        }
-      }
-    }
-  }
-  exportOperationLogs: {
-    parameters: {
-      query?: {
-        username?: string
-        keyword?: components['parameters']['Keyword']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description CSV 文件流 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/csv': string
-        }
-      }
-    }
-  }
-  batchDeleteOperationLogs: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BatchIdsRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  clearOperationLogs: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listJobs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['JobPage']
-          }
-        }
-      }
-    }
-  }
-  createJob: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['JobSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listJobHandlers: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['JobHandlerOption'][]
-          }
-        }
-      }
-    }
-  }
-  listJobLogs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        jobId?: components['schemas']['ID']
-        status?: components['parameters']['ResultStatus']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['JobLogPage']
-          }
-        }
-      }
-    }
-  }
-  updateJob: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['JobSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteJob: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  updateJobStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StatusUpdate']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  runJobNow: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['JobLog']
-          }
-        }
-      }
-    }
-  }
-  getServerStats: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['ServerStats']
-          }
-        }
-      }
-    }
-  }
-  getCacheStats: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['CacheStats']
-          }
-        }
-      }
-    }
-  }
-  listCacheKeys: {
-    parameters: {
-      query?: {
-        prefix?: string
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['CacheKeyItem'][]
-          }
-        }
-      }
-    }
-  }
-  deleteCacheKey: {
-    parameters: {
-      query: {
-        key: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listTenants: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['TenantPage']
-          }
-        }
-      }
-    }
-  }
-  createTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenantCreate']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-      409: components['responses']['Error']
-    }
-  }
-  getTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['Tenant']
-          }
-        }
-      }
-    }
-  }
-  updateTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenantUpdate']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listTenantPackages: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['TenantPackagePage']
-          }
-        }
-      }
-    }
-  }
-  createTenantPackage: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenantPackageSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listTenantPackageOptions: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['Option'][]
-          }
-        }
-      }
-    }
-  }
-  getTenantPackage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['TenantPackage']
-          }
-        }
-      }
-    }
-  }
-  updateTenantPackage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TenantPackageSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteTenantPackage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  downloadFileByTicket: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        token: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description 文件二进制流 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': string
-        }
-      }
-    }
-  }
-  listFiles: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        bizType?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['FilePage']
-          }
-        }
-      }
-    }
-  }
-  uploadFile: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-          bizType?: string
-        }
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['FileItem']
-          }
-        }
-      }
-    }
-  }
-  getFileDownloadUrl: {
-    parameters: {
-      query?: {
-        /** @description 是否强制附件下载 */
-        download?: boolean
-      }
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['FileDownloadUrl']
-          }
-        }
-      }
-    }
-  }
-  downloadFile: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description 文件二进制流 */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': string
-        }
-      }
-      /** @description 跳转至对象存储预签名链接 */
-      302: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  deleteFile: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listStorageConfigs: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['StorageConfig'][]
-          }
-        }
-      }
-    }
-  }
-  createStorageConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StorageConfigSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  updateStorageConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StorageConfigSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteStorageConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listNotices: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        noticeType?: components['schemas']['NoticeType']
-        status?: components['parameters']['Status']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['NoticePage']
-          }
-        }
-      }
-    }
-  }
-  createNotice: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NoticeSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  listPublishedNotices: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['PublishedNoticePage']
-          }
-        }
-      }
-    }
-  }
-  getNotice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['Notice']
-          }
-        }
-      }
-    }
-  }
-  updateNotice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NoticeSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteNotice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  markNoticeRead: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  getOpenAPIDocument: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['OpenAPIDocument']
-          }
-        }
-      }
-    }
-  }
-  listMessages: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        category?: 'system' | 'notice' | 'security'
-        unreadOnly?: boolean
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['MessagePage']
-          }
-        }
-      }
-    }
-  }
-  sendMessage: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['MessageSendRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['MessageSendResult']
-          }
-        }
-      }
-    }
-  }
-  getUnreadMessageCount: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['UnreadCountResult']
-          }
-        }
-      }
-    }
-  }
-  markAllMessagesRead: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  markMessageRead: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteMessage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  streamMessages: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Server-Sent Events stream */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/event-stream': string
-        }
-      }
-    }
-  }
-  listNotifyChannels: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['NotifyChannel'][]
-          }
-        }
-      }
-    }
-  }
-  createNotifyChannel: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NotifyChannelSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  updateNotifyChannel: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NotifyChannelSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteNotifyChannel: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listNotifyTemplates: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        channelType?: 'email' | 'sms'
-        locale?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['NotifyTemplatePage']
-          }
-        }
-      }
-    }
-  }
-  createNotifyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NotifyTemplateSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Created']
-    }
-  }
-  updateNotifyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NotifyTemplateSave']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  deleteNotifyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  listNotifyLogs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        channelType?: 'email' | 'sms'
-        status?: components['parameters']['ResultStatus']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['NotifyLogPage']
-          }
-        }
-      }
-    }
-  }
-  sendNotify: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NotifySendRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['NotifyLog']
-          }
-        }
-      }
-    }
-  }
-  listOAuthProviders: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['OAuthProviderBrief'][]
-          }
-        }
-      }
-    }
-  }
-  getOAuthAuthorizeUrl: {
-    parameters: {
-      query?: {
-        tenantCode?: string
-        redirectUri?: string
-      }
-      header?: never
-      path: {
-        provider: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['OAuthAuthorizeResult']
-          }
-        }
-      }
-    }
-  }
-  oauthCallback: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        provider: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['OAuthCallbackRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['TokenPair']
-    }
-  }
-  listMySocials: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['UserSocial'][]
-          }
-        }
-      }
-    }
-  }
-  bindMySocial: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        provider: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['OAuthCallbackRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  unbindMySocial: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  verifyMFALogin: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['MFAVerifyLoginRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['TokenPair']
-    }
-  }
-  getMyMFAStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['MFAStatus']
-          }
-        }
-      }
-    }
-  }
-  setupMyMFA: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['MFASetupResult']
-          }
-        }
-      }
-    }
-  }
-  enableMyMFA: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['MFACodeRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['MFAEnableResult']
-          }
-        }
-      }
-    }
-  }
-  disableMyMFA: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['MFACodeRequest']
-      }
-    }
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  resetUserMFA: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['Ok']
-    }
-  }
-  impersonateTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: components['parameters']['IdPath']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: components['responses']['TokenPair']
-    }
-  }
-  getDashboardStats: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['DashboardStats']
-          }
-        }
-      }
-    }
-  }
-  listApiLogs: {
-    parameters: {
-      query?: {
-        page?: components['parameters']['Page']
-        pageSize?: components['parameters']['PageSize']
-        keyword?: components['parameters']['Keyword']
-        method?: string
-        minStatus?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Envelope'] & {
-            data?: components['schemas']['APIAccessLogPage']
-          }
-        }
-      }
-    }
-  }
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    getPublicConfig: {
+        parameters: {
+            query?: {
+                /** @description 可选，用于登录前按子域名识别租户覆盖的公开参数 */
+                host?: string;
+                /** @description 可选，用于登录前按租户编码识别租户覆盖的公开参数 */
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PublicConfig"];
+                    };
+                };
+            };
+        };
+    };
+    resolveTenant: {
+        parameters: {
+            query?: {
+                host?: string;
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["TenantResolveResult"];
+                    };
+                };
+            };
+        };
+    };
+    getCaptcha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["CaptchaChallenge"];
+                    };
+                };
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["TokenPair"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    refreshToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["TokenPair"];
+            401: components["responses"]["Error"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    sendVerifyCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendVerifyCodeRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["TokenPair"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfResetPasswordRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    verifyPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPasswordRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    getCurrentUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["CurrentUser"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getCurrentMenus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MenuItem"][];
+                    };
+                };
+            };
+        };
+    };
+    updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+        };
+    };
+    uploadMyAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["AvatarUploadResult"];
+                    };
+                };
+            };
+        };
+    };
+    listMySessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OnlineSession"][];
+                    };
+                };
+            };
+        };
+    };
+    revokeMySession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listMyLoginLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["LoginLogPage"];
+                    };
+                };
+            };
+        };
+    };
+    listUsers: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+                /** @description 含下级部门 */
+                deptId?: components["schemas"]["ID"];
+                /** @description 按岗位筛选 */
+                postId?: components["schemas"]["ID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["UserPage"];
+                    };
+                };
+            };
+        };
+    };
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserCreate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+            400: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    downloadUserImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV 模板文件 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    importUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @description 可选，导入用户的默认部门 ID */
+                    deptId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["UserImportReport"];
+                    };
+                };
+            };
+        };
+    };
+    exportUsers: {
+        parameters: {
+            query?: {
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+                deptId?: components["schemas"]["ID"];
+                /** @description 按岗位筛选 */
+                postId?: components["schemas"]["ID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV 文件流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    batchDeleteUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIdsRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    batchUpdateUserStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchStatusRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    getUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["User"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    updateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Error"];
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    updateUserStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    unlockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listRoles: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RolePage"];
+                    };
+                };
+            };
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listRoleOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RoleOption"][];
+                    };
+                };
+            };
+        };
+    };
+    exportRoles: {
+        parameters: {
+            query?: {
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV 文件流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    getRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Role"];
+                    };
+                };
+            };
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    getRolePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["IdList"];
+        };
+    };
+    updateRolePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RolePermissionsUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    getRoleDataScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RoleDataScope"];
+                    };
+                };
+            };
+        };
+    };
+    updateRoleDataScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleDataScope"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listRoleUsers: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                assigned?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RoleUserPage"];
+                    };
+                };
+            };
+        };
+    };
+    assignRoleUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIdsRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    unassignRoleUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIdsRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listPermissions: {
+        parameters: {
+            query?: {
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PermissionTree"];
+        };
+    };
+    createPermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listAssignablePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PermissionTree"];
+        };
+    };
+    updatePermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deletePermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listDepts: {
+        parameters: {
+            query?: {
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["DeptTree"];
+        };
+    };
+    createDept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeptSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listDeptOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["DeptTree"];
+        };
+    };
+    updateDept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeptSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteDept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listPosts: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PostPage"];
+                    };
+                };
+            };
+        };
+    };
+    createPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listPostOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PostOption"][];
+                    };
+                };
+            };
+        };
+    };
+    getPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Post"];
+                    };
+                };
+            };
+        };
+    };
+    updatePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deletePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listDictTypes: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DictTypePage"];
+                    };
+                };
+            };
+        };
+    };
+    createDictType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictTypeSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    updateDictType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictTypeSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteDictType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    overrideDictType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listDictData: {
+        parameters: {
+            query: {
+                typeCode: string;
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DictDataPage"];
+                    };
+                };
+            };
+        };
+    };
+    createDictData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictDataSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    updateDictData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DictDataSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteDictData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    getDictOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                typeCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DictOption"][];
+                    };
+                };
+            };
+        };
+    };
+    listConfigs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                groupName?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["SysConfigPage"];
+                    };
+                };
+            };
+        };
+    };
+    createConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SysConfigSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    updateConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SysConfigSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    deleteConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setTenantConfigOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantConfigOverrideRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+            400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    resetTenantConfigOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listOnlineSessions: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OnlineSessionPage"];
+                    };
+                };
+            };
+        };
+    };
+    kickSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listLoginLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                username?: string;
+                status?: components["parameters"]["ResultStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["LoginLogPage"];
+                    };
+                };
+            };
+        };
+    };
+    exportLoginLogs: {
+        parameters: {
+            query?: {
+                username?: string;
+                status?: components["parameters"]["ResultStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV 文件流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    batchDeleteLoginLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIdsRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    clearLoginLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listOperationLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                username?: string;
+                keyword?: components["parameters"]["Keyword"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OperationLogPage"];
+                    };
+                };
+            };
+        };
+    };
+    exportOperationLogs: {
+        parameters: {
+            query?: {
+                username?: string;
+                keyword?: components["parameters"]["Keyword"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV 文件流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    batchDeleteOperationLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIdsRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    clearOperationLogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listJobs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["JobPage"];
+                    };
+                };
+            };
+        };
+    };
+    createJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listJobHandlers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["JobHandlerOption"][];
+                    };
+                };
+            };
+        };
+    };
+    listJobLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                jobId?: components["schemas"]["ID"];
+                status?: components["parameters"]["ResultStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["JobLogPage"];
+                    };
+                };
+            };
+        };
+    };
+    updateJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    updateJobStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    runJobNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["JobLog"];
+                    };
+                };
+            };
+        };
+    };
+    getServerStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["ServerStats"];
+                    };
+                };
+            };
+        };
+    };
+    getCacheStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["CacheStats"];
+                    };
+                };
+            };
+        };
+    };
+    listCacheKeys: {
+        parameters: {
+            query?: {
+                prefix?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["CacheKeyItem"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteCacheKey: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listTenants: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["TenantPage"];
+                    };
+                };
+            };
+        };
+    };
+    createTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantCreate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Tenant"];
+                    };
+                };
+            };
+        };
+    };
+    updateTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listTenantPackages: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["TenantPackagePage"];
+                    };
+                };
+            };
+        };
+    };
+    createTenantPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantPackageSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listTenantPackageOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Option"][];
+                    };
+                };
+            };
+        };
+    };
+    getTenantPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["TenantPackage"];
+                    };
+                };
+            };
+        };
+    };
+    updateTenantPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantPackageSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteTenantPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    downloadFileByTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 文件二进制流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    listFiles: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                bizType?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["FilePage"];
+                    };
+                };
+            };
+        };
+    };
+    uploadFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    bizType?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["FileItem"];
+                    };
+                };
+            };
+        };
+    };
+    getFileDownloadUrl: {
+        parameters: {
+            query?: {
+                /** @description 是否强制附件下载 */
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["FileDownloadUrl"];
+                    };
+                };
+            };
+        };
+    };
+    downloadFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 文件二进制流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description 跳转至对象存储预签名链接 */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listStorageConfigs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StorageConfig"][];
+                    };
+                };
+            };
+        };
+    };
+    createStorageConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageConfigSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    updateStorageConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageConfigSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteStorageConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listNotices: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                noticeType?: components["schemas"]["NoticeType"];
+                status?: components["parameters"]["Status"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["NoticePage"];
+                    };
+                };
+            };
+        };
+    };
+    createNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    listPublishedNotices: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PublishedNoticePage"];
+                    };
+                };
+            };
+        };
+    };
+    getNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Notice"];
+                    };
+                };
+            };
+        };
+    };
+    updateNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    markNoticeRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    getOpenAPIDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OpenAPIDocument"];
+                    };
+                };
+            };
+        };
+    };
+    listMessages: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                category?: "system" | "notice" | "security";
+                unreadOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MessagePage"];
+                    };
+                };
+            };
+        };
+    };
+    sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageSendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MessageSendResult"];
+                    };
+                };
+            };
+        };
+    };
+    getUnreadMessageCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["UnreadCountResult"];
+                    };
+                };
+            };
+        };
+    };
+    markAllMessagesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    markMessageRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    streamMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-Sent Events stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+        };
+    };
+    listNotifyChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["NotifyChannel"][];
+                    };
+                };
+            };
+        };
+    };
+    createNotifyChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyChannelSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    updateNotifyChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyChannelSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteNotifyChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listNotifyTemplates: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                channelType?: "email" | "sms";
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["NotifyTemplatePage"];
+                    };
+                };
+            };
+        };
+    };
+    createNotifyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyTemplateSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Created"];
+        };
+    };
+    updateNotifyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyTemplateSave"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    deleteNotifyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    listNotifyLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                channelType?: "email" | "sms";
+                status?: components["parameters"]["ResultStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["NotifyLogPage"];
+                    };
+                };
+            };
+        };
+    };
+    sendNotify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifySendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["NotifyLog"];
+                    };
+                };
+            };
+        };
+    };
+    listOAuthProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OAuthProviderBrief"][];
+                    };
+                };
+            };
+        };
+    };
+    getOAuthAuthorizeUrl: {
+        parameters: {
+            query?: {
+                tenantCode?: string;
+                redirectUri?: string;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OAuthAuthorizeResult"];
+                    };
+                };
+            };
+        };
+    };
+    oauthCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthCallbackRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["TokenPair"];
+        };
+    };
+    listMySocials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["UserSocial"][];
+                    };
+                };
+            };
+        };
+    };
+    bindMySocial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthCallbackRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    unbindMySocial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    verifyMFALogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFAVerifyLoginRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["TokenPair"];
+        };
+    };
+    getMyMFAStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MFAStatus"];
+                    };
+                };
+            };
+        };
+    };
+    setupMyMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MFASetupResult"];
+                    };
+                };
+            };
+        };
+    };
+    enableMyMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFACodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MFAEnableResult"];
+                    };
+                };
+            };
+        };
+    };
+    disableMyMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFACodeRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    resetUserMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Ok"];
+        };
+    };
+    impersonateTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TokenPair"];
+        };
+    };
+    getDashboardStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DashboardStats"];
+                    };
+                };
+            };
+        };
+    };
+    listApiLogs: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                keyword?: components["parameters"]["Keyword"];
+                method?: string;
+                minStatus?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["APIAccessLogPage"];
+                    };
+                };
+            };
+        };
+    };
 }

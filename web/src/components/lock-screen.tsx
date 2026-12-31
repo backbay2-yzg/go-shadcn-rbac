@@ -38,7 +38,8 @@ export function LockScreenOverlay() {
 
   if (!locked || !me) return null
 
-  const isImpersonating = hasImpersonateReturnTokens()
+  const hasReturnTokens = hasImpersonateReturnTokens()
+  const isImpersonating = Boolean(me.impersonated || hasReturnTokens)
 
   const unlock = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -112,18 +113,20 @@ export function LockScreenOverlay() {
         <CardContent className='space-y-3'>
           {isImpersonating ? (
             <div className='space-y-3'>
+              {hasReturnTokens && (
+                <Button
+                  type='button'
+                  className='w-full'
+                  disabled={exiting}
+                  onClick={() => void handleExitImpersonate()}
+                >
+                  <RotateCcw className='size-4' />
+                  {t('tenant.tenants.exitImpersonate')}
+                </Button>
+              )}
               <Button
                 type='button'
-                className='w-full'
-                disabled={exiting}
-                onClick={() => void handleExitImpersonate()}
-              >
-                <RotateCcw className='size-4' />
-                {t('tenant.tenants.exitImpersonate')}
-              </Button>
-              <Button
-                type='button'
-                variant='ghost'
+                variant={hasReturnTokens ? 'ghost' : 'default'}
                 className='w-full'
                 onClick={() => void signOut()}
               >
