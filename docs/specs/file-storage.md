@@ -21,12 +21,12 @@
 - `internal/pkg/storage.Driver`：
   - `LocalDriver`：默认零依赖实现，强制路径规范化与 `filepath.Rel` 越界检查，防路径穿越；支持 `APP_STORAGE_LOCAL_DIR` 覆盖默认根目录。
   - `S3Driver`：零第三方依赖纯 Go AWS SigV4 实现，兼容 AWS S3、MinIO、Cloudflare R2、Aliyun OSS、Tencent COS、Huawei OBS，支持 `forcePathStyle`、可选 `keyPrefix` 与 5 分钟 Query-String 预签名下载链接，所有端点经 `netguard` 校验防 SSRF。
-- 上传校验：扩展名白名单、大小限制（20 MiB）、`http.DetectContentType` 真实 MIME 嗅探防伪装（拦截 HTML / 可执行文件伪装为图片或 PDF）。
+- 上传校验：扩展名白名单、大小限制（20 MiB）、流式临时文件写入并边写边算 SHA-256、`http.DetectContentType` 真实 MIME 嗅探防伪装（拦截 HTML / 可执行文件伪装为图片或 PDF）；`bizType` 按 UTF-8 安全截断（64 字符），且 `bizType = "avatar"` 仅允许光栅图片（JPG/PNG/GIF/WebP）。
 - 下载安全：
-  - `GET /api/v1/files/:id/url`（登录即可，头像/公告附件本租户可读，普通文件受 DataScope 约束）：S3 返回预签名 URL，本地返回 5 分钟短时缓存票据 URL `/api/v1/public/files/ticket/:token`。
+  - `GET /api/v1/files/:id/url`（登录即可，仅对「头像 `biz_type = avatar`」「上传者本人」「具备 `files:file:download` 且命中 `DataScope`」「被已发布公告 `status = 1` 精确引用的附件（草稿不可见）」放行；未授权统一返回 `40400` 消除存在性侧信道）：S3 返回预签名 URL，本地返回 5 分钟短时缓存票据 URL `/api/v1/public/files/ticket/:token`（缓存键存储 `SHA-256(token)`，兑现时校验所属租户活跃状态）。
   - `GET /api/v1/files/:id/download`（`files:file:download`）：S3 返回 `302 Found`，本地直接流式响应。
   - 始终设置 `X-Content-Type-Options: nosniff`；SVG / HTML / XML 强制 `Content-Disposition: attachment` 与 `Content-Security-Policy: sandbox`。
-- 存储配置接口 `/api/v1/storages*` 严禁回显 `secretAccessKey`（仅返回 `hasSecret: boolean`），更新时留空保持原密钥不变。
+- 存储配置安全：`/api/v1/storages*` 严禁回显 `secretAccessKey`（仅返回 `hasSecret: boolean`），更新时留空保持原密钥不变；当该存储配置下已存在 `sys_file` 引用时，禁止修改 `driver`、`basePath`、`endpoint` 或 `bucket`（允许修改 `keyPrefix`，仅作用于新上传文件，不影响历史文件下载）。
 
 ## 3. 回归测试覆盖
 

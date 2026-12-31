@@ -20,7 +20,7 @@ internal/router/        唯一路由注册表 router.go + 契约一致性测试 
 
 ## 2. 模型基类、多租户回调与 GORM 避坑
 
-- **模型嵌入**：主键与时间戳嵌入 `model.Base`（自动雪花 `types.ID`）；软删除嵌入 `model.SoftDelete`（毫秒时间戳，`0` 为未删）；**租户表必嵌 `model.TenantScoped`**，全局表不嵌。
+- **模型嵌入**：带 `created_at`/`updated_at` 的业务表嵌入 `model.Base`（自动雪花 `types.ID`），无 `updated_at` 的日志与会话表嵌入 `model.IDField`（自动雪花 `types.ID`）；软删除嵌入 `model.SoftDelete`（毫秒时间戳，`0` 为未删）；**租户表必嵌 `model.TenantScoped`**，全局表不嵌。
 - **上下文取库**：一律用 `db.From(ctx)`（事务用 `db.Tx(ctx, func(tx *gorm.DB) error { ... })`）。
 - **禁止 `db.Table("...")`**：`tenant_plugin.go` 依赖 `tx.Statement.Schema` 识别 `TenantID`，任意 `Schema == nil && Table != ""` 且未 `ctxkit.SkipTenant(ctx)` 的调用均报错 `db.ErrTenantMissing`（失败关闭）。一律通过 `.Model(&model.X{})` 或模型结构体操作。
 - **`db.ErrTenantMissing`**：公开接口或异步 goroutine 访问租户表须先 `ctxkit.WithTenant(context.Background(), tid)`；平台跨租户查询显式用 `ctxkit.WithTenant` 或 `ctxkit.SkipTenant` 并注释原因。

@@ -12,7 +12,7 @@ package model
 import "rbac/server/internal/pkg/types"
 
 // Order 示例租户业务表（biz_order）。
-// 全局表（仅平台或跨租户共享字典）去掉 TenantScoped 即可。
+// 全局表（仅平台或全局配置，如 sys_config / sys_job）去掉 TenantScoped 即可。
 type Order struct {
 	Base               // ID (types.ID, BeforeCreate 自动雪花 ID), CreatedAt, UpdatedAt
 	SoftDelete         // DeletedAt (soft_delete.DeletedAt, 毫秒时间戳, default 0)

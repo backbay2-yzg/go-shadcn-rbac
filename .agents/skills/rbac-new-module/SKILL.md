@@ -47,7 +47,7 @@ Follow [rbac-contract-migration](../rbac-contract-migration/SKILL.md) to create 
 
 Verify before moving to Go code:
 - `BIGINT` Snowflake PKs (never `SERIAL` / `AUTO_INCREMENT`), `TIMESTAMPTZ` (PG) vs `DATETIME(3)` (MySQL, no `ON UPDATE`), `BOOLEAN` (PG) vs `TINYINT(1)` (MySQL), MySQL `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`.
-- Insert `sys_permission` rows (`10000+` for derived business modules, or the designated `1000..9999` block for base modules) and grant all non-`platform_only` IDs to standard package `1` in `sys_tenant_package_permission`.
+- Insert `sys_permission` rows (`10000+` for derived business modules, or the designated `1000..9999` block for base modules) and grant non-`platform_only` IDs to standard package `1` in `sys_tenant_package_permission` (except opt-in enterprise/add-on capabilities such as `4200..4203` `files:storage:*` that are intentionally omitted from standard package `1`).
 - `.down.sql` deletes from `sys_role_permission`, `sys_tenant_package_permission`, and `sys_permission`, then `DROP TABLE IF EXISTS`.
 - Quick parity check:
   ```bash
@@ -62,7 +62,7 @@ Follow the canonical idioms and full code skeleton in [go-module-pattern.md](./r
    - Add struct in `models.go` (or `<entity>.go`) embedding `Base`, `SoftDelete`, and `TenantScoped` (if tenant-scoped) with explicit `TableName() string`.
 2. **Module (`backends/go/internal/module/<x>/{dto,service,handler}.go`)**:
    - **`Routes(nil)` constructor safety**: `NewHandler(a *app.App)` and `NewService(a *app.App)` must **never** dereference `a` during construction because `TestRoutesMatchContract` calls `Routes(nil)`.
-   - **Tenant callback safety**: Always query through `db.From(ctx).Model(&model.X{})` or typed structs — **never** call `db.Table("...")` (which leaves `Statement.Schema == nil` and bypasses `tenant_plugin.go`).
+   - **Tenant callback safety**: Always query through `db.From(ctx).Model(&model.X{})` or typed structs — **never** call `db.Table("...")` (which leaves `Statement.Schema == nil` and causes `tenant_plugin.go` to fail closed with `db.ErrTenantMissing` unless `ctxkit.SkipTenant(ctx)` is explicitly set).
    - **DataScope consistency**: Apply table-qualified `perm.DataScope(ctx, "<tbl>.dept_id", "<tbl>.created_by")` on **both** `List` and single-record `load(ctx, id)` (`Get`/`Update`/`Delete`), and populate `CreatedBy: ctxkit.UserID(ctx)` on `Create`.
    - **GORM & JSON safety**: Use `.Updates(map[string]any{...})` for zero-value updates (`0`, `""`, `false`), initialize empty slices to `[]T{}` (never `nil`), use `httpx.*` / `query.*` / `errs.*` and custom `binding` validator tags (`code`, `lowercode`, `slug`), and call `s.app.Perm.Bump*` whenever role/permission/dept/package state mutates.
 3. **Router (`backends/go/internal/router/router.go`)**:

@@ -50,7 +50,7 @@
   - `src/routes/_authenticated/route.tsx` 调用 `useAuthStore.getState().canAccess(location.pathname)`，并统一执行 `mustChangePwd`（`40303`）与 `mfaSetupRequired`（`40304`）守卫：任一为 `true` 时非 `/profile` 路径均强制重定向至 `/profile`（同时 `client.ts` 运行时收到 `40303`/`40304` 会触发重载并跳转 `/profile`；`ProfilePage`、`NoticeBell` 与 `<InboxSSEStream />` 均需在受限态门控非白名单请求防弹窗风暴）。
   - 除白名单 `PUBLIC_AUTHED_PATHS`（`'/'`、`'/profile'`、`'/embed'`）外，**任何新路由若在 `sys_permission` 中没有对应启用且 `type = 'menu'`、`path` 匹配（或匹配父菜单前缀 `menuPath + '/'`）的菜单记录，即使 `super_admin` 访问也会被重定向到 `/403`**，且多标签栏（`tabs-bar.tsx`）无法解析标签标题。
   - 新增或重命名路由文件后，必须运行 `pnpm gen:routes`（或 `pnpm build`）刷新 `src/routeTree.gen.ts`。
-- **按钮权限、菜单图标、公共工具与双语规范**：所有写操作/敏感按钮必须用 `<Can perm="domain:res:act">`（`@/components/auth/can`）包裹；新增菜单使用的 Lucide 图标必须在 `src/lib/icons.ts` 的 `iconRegistry` 中注册；**所有新页面与文案必须通过 `useTranslation()` 接入 `src/i18n/locales/{zh-CN,en-US}.ts` 双语词典**，菜单/字典展示优先用 `translateMenu` / `translateDict`；日期/数字/文件大小/剪贴板统一走 `@/lib/format`（HTML date input 使用 `toDateInputValue` 与 `endOfDayToUTCISO` 对齐有效时区，文件大小用 `formatBytes`，复制用 `copyToClipboard`）；安全文件下载统一走 `src/lib/download.ts`（内置 `isSafeDownloadUrl` 放行站内相对路径与 `http(s)`）。
+- **按钮权限、菜单图标、浏览器存储键与双语规范**：所有写操作/敏感按钮必须用 `<Can perm="domain:res:act">`（`@/components/auth/can`）包裹；新增菜单使用的 Lucide 图标必须在 `src/lib/icons.ts` 的 `iconRegistry` 中注册；**所有新页面与文案必须通过 `useTranslation()` 接入 `src/i18n/locales/{zh-CN,en-US}.ts` 双语词典**，菜单/字典展示优先用 `translateMenu` / `translateDict`；日期/数字/文件大小/剪贴板统一走 `@/lib/format`（HTML date input 使用 `toDateInputValue` 与 `endOfDayToUTCISO` 对齐有效时区，数值列使用 `formatNumber`，文件大小用 `formatBytes`，复制用 `copyToClipboard`）；安全文件下载统一走 `src/lib/download.ts`（内置 `isSafeDownloadUrl` 放行站内相对路径与 `http(s)`）；浏览器持久化键集中在 `localStorage`（`rbac.accessToken`、`rbac.refreshToken`、`rbac.lastTenantCode`、`rbac.sessionIdentity`、`rbac.locale`、`rbac.uiPrefs`）与 `sessionStorage`（`rbac.tabs`、`rbac.impersonate.returnTokens`、`rbac.oauth.redirect`、`rbac.oauth.provider`、`rbac.oauth.mode`）。
 
 ## 6. 严格 ESLint 约束与校验命令
 
@@ -61,6 +61,7 @@
   pnpm gen:routes       # 生成 TanStack Router 路由树
   pnpm build            # tsr generate && tsc -b && vite build
   pnpm lint             # ESLint 检查
+  pnpm format:check     # Prettier 格式校验（CI 必跑；修复用 pnpm format）
   pnpm knip             # 死代码辅助巡检（仅核查本次新增文件/导出；基座预留组件与 schema.d.ts 会使退出码非 0，切勿误删基座预留导出）
   pnpm test             # Vitest Headless 浏览器测试（首次缺 Chromium 时先跑 pnpm test:browser:install）
   ```

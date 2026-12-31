@@ -39,7 +39,7 @@ node .agents/skills/rbac-verify/scripts/preflight.mjs --strict
 | **2. `sys_permission` 号段** | 顺序解析 `db/migrations/{postgres,mysql}/*.up.sql`（兼容 `DELETE` 与 `ON CONFLICT` / `ON DUPLICATE KEY` 幂等更新），校验双库权限 ID 集合一致、检测重复 ID，并推荐下一个 `10000+` 业务百位/千位可用号段（`1000..9999` 为基座保留） | 重复 ID 或双库不一致为硬错误；号段为信息输出 |
 | **3. 契约与前端类型同步** | 基于 `git status --porcelain=v1 -z -uall` 检查：当 `contracts/openapi.yaml` 有未提交改动/新增，且 `web/src/api/schema.d.ts` 未重新生成（支持仅修改 `x-permission` 等扩展元数据时通过 `pnpm gen:api` 刷新 `mtime` 解锁）时触发漂移提示；干净工作区不对比时间戳 | 硬错误（`--strict` 退出 `1`） |
 | **4. 活跃迭代任务进度** | 扫描 `docs/changes/`（排除 `archive` 与 `README.md`，目录不存在时优雅跳过），汇总未归档变更目录与 `plan.md` / `tasks.md` 中未勾选 `- [ ]` 数量 | 提醒（`warn`，`--strict` 仍退出 `0`） |
-| **5. Go `.Table(` 租户绕过扫描** | 跨行扫描 `backends/go/internal/**/*.go`（排除 `*_test.go`）中非注释、非字符串的 `.Table(` 调用（含多行链式调用）——GORM `tenant_plugin.go` 仅对 `Model(&X{})`/结构体生效，对租户表用 `db.Table(...)` 会绕过 `tenant_id` 自动隔离 | 提醒（`warn`，需人工确认非租户表） |
+| **5. Go `.Table(` 租户安全扫描** | 跨行扫描 `backends/go/internal/**/*.go`（排除 `*_test.go`）中非注释、非字符串的 `.Table(` 调用（含多行链式调用）——GORM `tenant_plugin.go` 仅对 `Model(&X{})`/结构体识别租户表，对无 `Schema` 的 `.Table(...)` 在未显式 `ctxkit.SkipTenant(ctx)` 时会失败关闭并返回 `db.ErrTenantMissing` | 提醒（`warn`，须改用 `.Model(&model.X{})`） |
 
 ---
 
