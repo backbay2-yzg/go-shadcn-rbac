@@ -1,8 +1,10 @@
 # 默认启动（PostgreSQL + Redis + Go 后端 + 前端 Nginx）
-#   docker compose -f deploy/docker-compose.yml up -d --build
+#   JWT_SECRET="replace-with-a-strong-secret-at-least-32-chars" \
+#     docker compose -f deploy/docker-compose.yml up -d --build
 #
 # 切换 MySQL 启动：
-#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.mysql.yml up -d --build
+#   JWT_SECRET="replace-with-a-strong-secret-at-least-32-chars" \
+#     docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.mysql.yml up -d --build
 
 services:
   postgres:
@@ -44,10 +46,16 @@ services:
       APP_DATABASE_AUTO_MIGRATE: "true"
       APP_REDIS_ADDR: "redis:6379"
       APP_JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET (>=32 chars)}"
+      # 信任 Docker 桥接网络与本机反向代理（Nginx）转发的 X-Forwarded-For，避免所有客户端 IP 折叠为 Nginx 容器 IP；生产可按需覆盖
+      APP_SERVER_TRUSTED_PROXIES: "${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}"
+      # 生产环境建议收敛为实际前端域名列表（逗号分隔，如 https://admin.example.com），避免通配符反射任意 Origin
+      APP_SERVER_CORS_ORIGINS: "${CORS_ORIGINS:-*}"
+      # 生产环境建议配置独立于 JWT_SECRET 的 32+ 字符敏感配置加密密钥（留空时由 JWT_SECRET 域隔离派生）
+      APP_SECURITY_ENCRYPTION_KEY: "${ENCRYPTION_KEY:-}"
       APP_TENANT_ENABLED: "${TENANT_ENABLED:-false}"
       APP_TENANT_BASE_DOMAIN: "${TENANT_BASE_DOMAIN:-}"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - rbac_uploads:/app/uploads
     depends_on:

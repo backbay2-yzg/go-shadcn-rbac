@@ -1,6 +1,9 @@
 .git
 **/node_modules
 web/dist
+web/.vitest-attachments
+web/.tanstack
+web/.env
 uploads
 backends/go/uploads
 backends/go/bin

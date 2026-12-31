@@ -33,7 +33,7 @@ jobs:
           MYSQL_DATABASE: rbac_test
         ports: ["3306:3306"]
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -prbac_password"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --protocol=tcp -uroot -prbac_password"
           --health-interval=5s
           --health-timeout=3s
           --health-retries=15
@@ -68,9 +68,15 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backends/go/go.mod
+          cache-dependency-path: backends/go/go.sum
       - name: Preflight (migration pairing, permission IDs, contract drift)
         run: node .agents/skills/rbac-verify/scripts/preflight.mjs --strict
-      - name: Codegen Unit Tests
+      - name: Codegen Unit & Go Contract Tests
+        env:
+          RBAC_CODEGEN_GO_TEST: "1"
         run: node --test tools/codegen/*.test.mjs
       - name: Install, Generate API Types, Build, Lint, Format & Test
         working-directory: web

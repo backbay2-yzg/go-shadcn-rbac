@@ -3,7 +3,6 @@ FROM node:22-alpine AS builder
 RUN corepack enable && corepack prepare pnpm@10 --activate
 WORKDIR /src
 
-COPY contracts/openapi.yaml ./contracts/openapi.yaml
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./web/
 WORKDIR /src/web
 RUN pnpm install --frozen-lockfile
