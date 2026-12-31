@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rbacGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+  <path d="M32 5L54 14V30C54 44.5 44.4 55.3 32 59C19.6 55.3 10 44.5 10 30V14L32 5Z" fill="url(#rbacGrad)" />
+  <circle cx="32" cy="24" r="6" fill="#ffffff" />
+  <circle cx="21" cy="39" r="4.5" fill="#dbeafe" />
+  <circle cx="43" cy="39" r="4.5" fill="#d1fae5" />
+  <path d="M32 30V35M32 35L24.5 37.5M32 35L39.5 37.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+</svg>

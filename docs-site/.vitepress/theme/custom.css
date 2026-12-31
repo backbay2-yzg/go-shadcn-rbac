@@ -1,0 +1,807 @@
+/* ==========================================================================
+   RBAC 管理系统基座 · Mintlify / shadcn 现代极简科技风主题
+   ========================================================================== */
+
+:root {
+  /* 品牌色：科技蓝靛渐变体系 */
+  --vp-c-brand-1: #2563eb;
+  --vp-c-brand-2: #1d4ed8;
+  --vp-c-brand-3: #3b82f6;
+  --vp-c-brand-soft: rgba(37, 99, 235, 0.09);
+
+  /* 浅色背景与精致 Slate 层次 */
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f8fafc;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #f8fafc;
+
+  /* 细腻描边 */
+  --vp-c-border: #e2e8f0;
+  --vp-c-divider: #e2e8f0;
+  --vp-c-gutter: #e2e8f0;
+
+  /* 高对比度石板文字 */
+  --vp-c-text-1: #0f172a;
+  --vp-c-text-2: #475569;
+  --vp-c-text-3: #64748b;
+
+  /* 语义色容器 */
+  --vp-c-tip-1: #1d4ed8;
+  --vp-c-tip-soft: #eff6ff;
+  --vp-c-warning-1: #b45309;
+  --vp-c-warning-soft: #fffbeb;
+  --vp-c-danger-1: #be123c;
+  --vp-c-danger-soft: #fff1f2;
+
+  /* 首页 Hero 视觉光晕 */
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #1d4ed8 10%, #4f46e5 55%, #06b6d4 100%);
+  --vp-home-hero-image-background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.35) 30%, rgba(99, 102, 241, 0.3) 65%, rgba(6, 182, 212, 0.3) 100%);
+  --vp-home-hero-image-filter: blur(56px);
+
+  /* 按钮与阴影（VitePress 使用 background-color 消费 --vp-button-brand-bg，必须为纯色，渐变单独叠在 .VPButton.brand 上） */
+  --vp-button-brand-bg: #2563eb;
+  --vp-button-brand-hover-bg: #1d4ed8;
+  --vp-button-brand-active-bg: #1e40af;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-border: transparent;
+  --vp-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+
+  /* 代码块浅色精致底 */
+  --vp-code-block-bg: #f8fafc;
+  --vp-code-tab-bg: #f1f5f9;
+  --vp-code-tab-divider: #e2e8f0;
+  --vp-code-line-highlight-color: rgba(37, 99, 235, 0.07);
+
+  /* 字体与版心 */
+  --vp-font-family-base: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --vp-layout-max-width: 1480px;
+}
+
+.dark {
+  --vp-c-brand-1: #60a5fa;
+  --vp-c-brand-2: #3b82f6;
+  --vp-c-brand-3: #93c5fd;
+  --vp-c-brand-soft: rgba(96, 165, 250, 0.14);
+
+  /* 深邃 shadcn Zinc 暗黑系 */
+  --vp-c-bg: #09090b;
+  --vp-c-bg-alt: #0d0e14;
+  --vp-c-bg-elv: #11131a;
+  --vp-c-bg-soft: #11131a;
+
+  --vp-c-border: #232634;
+  --vp-c-divider: #1f2230;
+  --vp-c-gutter: #1f2230;
+
+  --vp-c-text-1: #f4f4f5;
+  --vp-c-text-2: #a1a1aa;
+  --vp-c-text-3: #71717a;
+
+  --vp-c-tip-1: #93c5fd;
+  --vp-c-tip-soft: rgba(37, 99, 235, 0.13);
+  --vp-c-warning-1: #fcd34d;
+  --vp-c-warning-soft: rgba(217, 119, 6, 0.14);
+  --vp-c-danger-1: #fda4af;
+  --vp-c-danger-soft: rgba(225, 29, 72, 0.14);
+
+  --vp-code-block-bg: #0f111a;
+  --vp-code-tab-bg: #151826;
+  --vp-code-tab-divider: #23273a;
+  --vp-code-line-highlight-color: rgba(96, 165, 250, 0.12);
+  --vp-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ==========================================================================
+   1. 顶部渐变阅读进度条
+   ========================================================================== */
+.reading-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 999;
+  pointer-events: none;
+  background: transparent;
+}
+
+.reading-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb 0%, #6366f1 55%, #06b6d4 100%);
+  border-radius: 0 3px 3px 0;
+  transition: width 0.08s linear;
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.45);
+}
+
+/* ==========================================================================
+   2. 毛玻璃顶栏 (Frosted Glass Navbar)
+   ========================================================================== */
+.VPNavBar {
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  background-color: rgba(255, 255, 255, 0.82) !important;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.dark .VPNavBar {
+  background-color: rgba(9, 9, 11, 0.8) !important;
+}
+
+.VPNavBar.has-sidebar .content-body,
+.VPNavBar .content-body {
+  background-color: transparent !important;
+}
+
+.VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.VPNavBarMenuLink {
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  border-radius: 8px;
+  padding: 0 11px !important;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.VPNavBarMenuLink.active {
+  color: var(--vp-c-brand-1) !important;
+  font-weight: 600 !important;
+}
+
+.DocSearch-Button,
+.VPNavBarSearch .DocSearch-Button {
+  border-radius: 10px !important;
+  border: 1px solid var(--vp-c-border) !important;
+  background-color: var(--vp-c-bg-soft) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.VPNavBarSearch .DocSearch-Button:hover {
+  border-color: var(--vp-c-brand-1) !important;
+  box-shadow: 0 0 0 3px var(--vp-c-brand-soft) !important;
+}
+
+/* ==========================================================================
+   3. 胶囊高亮侧边栏 (Mintlify Pill Sidebar)
+   ========================================================================== */
+.VPSidebar {
+  background-color: var(--vp-c-bg-alt) !important;
+  border-right: 1px solid var(--vp-c-divider);
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+  color: var(--vp-c-text-2) !important;
+  padding: 6px 0 !important;
+}
+
+.VPSidebarItem.level-1 .item {
+  border-radius: 8px;
+  padding: 0 10px;
+  margin: 2px 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.VPSidebarItem.level-1 .item:hover {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.VPSidebarItem.level-1.is-active > .item {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.VPSidebarItem.level-1.is-active > .item > .link > .text {
+  color: var(--vp-c-brand-1) !important;
+  font-weight: 600 !important;
+}
+
+.VPSidebarItem.level-1 .text {
+  font-size: 0.86rem !important;
+  line-height: 1.45 !important;
+  padding: 6px 0 !important;
+}
+
+/* 右侧大纲激活指示线 */
+.VPDocAsideOutline .outline-marker {
+  width: 2.5px;
+  border-radius: 4px;
+  background-color: var(--vp-c-brand-1);
+}
+
+/* ==========================================================================
+   4. 首页光晕点阵 Hero & 悬停特性卡片
+   ========================================================================== */
+.VPHome {
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(37, 99, 235, 0.09), transparent 42%),
+    radial-gradient(circle at 82% 12%, rgba(6, 182, 212, 0.08), transparent 38%),
+    radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+}
+
+.dark .VPHome {
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(59, 130, 246, 0.16), transparent 42%),
+    radial-gradient(circle at 82% 12%, rgba(16, 185, 129, 0.11), transparent 38%),
+    radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+}
+
+.VPHero .name {
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+}
+
+.VPHero .text {
+  font-weight: 750 !important;
+  letter-spacing: -0.02em;
+}
+
+.VPHero .tagline {
+  color: var(--vp-c-text-2) !important;
+  line-height: 1.65 !important;
+}
+
+.VPButton.medium.brand {
+  border-radius: 10px !important;
+  background-color: #2563eb !important;
+  background-image: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.VPButton.medium.brand:hover {
+  background-image: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.36);
+}
+
+.VPButton.medium.alt {
+  border-radius: 10px !important;
+  border: 1px solid var(--vp-c-border) !important;
+  background-color: var(--vp-c-bg) !important;
+  transition: border-color 0.16s ease, transform 0.16s ease !important;
+}
+
+.VPButton.medium.alt:hover {
+  border-color: var(--vp-c-brand-1) !important;
+  transform: translateY(-1px);
+}
+
+.VPFeature {
+  border-radius: 14px !important;
+  border: 1px solid var(--vp-c-border) !important;
+  background-color: var(--vp-c-bg) !important;
+  box-shadow: var(--vp-shadow-card);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.dark .VPFeature {
+  background-color: var(--vp-c-bg-soft) !important;
+}
+
+.VPFeature:hover {
+  transform: translateY(-3px);
+  border-color: var(--vp-c-brand-1) !important;
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.1) !important;
+}
+
+.VPFeature .icon {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 44px !important;
+  height: 44px !important;
+  color: var(--vp-c-brand-1) !important;
+  background: var(--vp-c-brand-soft) !important;
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  border-radius: 11px !important;
+}
+
+.VPFeature .icon svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+
+/* ==========================================================================
+   5. 正文顶部面包屑与阅读时长信息条 (DocHeaderMeta)
+   ========================================================================== */
+.doc-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 1.15rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 0.8rem;
+}
+
+.doc-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--vp-c-text-2);
+  min-width: 0;
+}
+
+.doc-section-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background-color: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doc-icon {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.doc-breadcrumb-sep {
+  color: var(--vp-c-text-3);
+}
+
+.doc-breadcrumb-title {
+  color: var(--vp-c-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.doc-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--vp-c-border);
+  background-color: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.doc-stat-chip-accent {
+  border-color: rgba(37, 99, 235, 0.28);
+  color: var(--vp-c-brand-1);
+  background-color: var(--vp-c-brand-soft);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   6. 正文排版、引用导读、代码块、表格与自定义提示框
+   ========================================================================== */
+.vp-doc h1 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+.vp-doc h2 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 1.5rem;
+}
+
+.vp-doc p {
+  line-height: 1.78;
+}
+
+/* "一句话看懂" 顶部引用块视觉升级 */
+.vp-doc blockquote {
+  border-left: 3.5px solid var(--vp-c-brand-1);
+  border-radius: 0 10px 10px 0;
+  background: var(--vp-c-brand-soft);
+  padding: 0.85rem 1.15rem;
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc blockquote > p {
+  color: var(--vp-c-text-1);
+}
+
+/* 精致代码块与代码组 */
+.vp-doc div[class*='language-'],
+.vp-doc .vp-code-group {
+  border-radius: 12px !important;
+  border: 1px solid var(--vp-c-border);
+  box-shadow: var(--vp-shadow-card);
+  overflow: hidden;
+}
+
+.vp-doc .vp-code-group .tabs {
+  background-color: var(--vp-code-tab-bg) !important;
+  border-bottom: 1px solid var(--vp-code-tab-divider);
+  padding: 0 10px;
+}
+
+.vp-doc .vp-code-group div[class*='language-'] {
+  border: none;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+
+/* 行内代码胶囊 */
+.vp-doc :not(pre) > code {
+  border-radius: 6px;
+  padding: 0.16em 0.42em;
+  font-size: 0.85em;
+  border: 1px solid var(--vp-c-border);
+  background-color: var(--vp-c-bg-soft);
+  color: var(--vp-c-brand-2);
+}
+
+.dark .vp-doc :not(pre) > code {
+  color: #93c5fd;
+}
+
+/* 精致斑马纹圆角表格 */
+.vp-doc table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  box-shadow: var(--vp-shadow-card);
+}
+
+.vp-doc thead tr {
+  background-color: var(--vp-c-bg-soft);
+}
+
+.vp-doc th {
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--vp-c-text-1);
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 1px solid var(--vp-c-border) !important;
+  padding: 0.7rem 0.9rem;
+}
+
+.vp-doc td {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: 1px solid var(--vp-c-divider) !important;
+  padding: 0.65rem 0.9rem;
+  line-height: 1.65;
+}
+
+.vp-doc tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+.vp-doc tbody tr:nth-child(2n) {
+  background-color: var(--vp-c-bg-soft);
+}
+
+/* 现代化提示容器 & 小白名词小课堂折叠卡 */
+.vp-doc .custom-block {
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-border);
+  border-left-width: 4px;
+  padding: 0.9rem 1.1rem;
+  box-shadow: var(--vp-shadow-card);
+}
+
+.vp-doc .custom-block.tip {
+  border-left-color: var(--vp-c-brand-1);
+  background-color: var(--vp-c-tip-soft);
+}
+
+.vp-doc .custom-block.warning {
+  border-left-color: #f59e0b;
+  background-color: var(--vp-c-warning-soft);
+}
+
+.vp-doc .custom-block.danger {
+  border-left-color: #f43f5e;
+  background-color: var(--vp-c-danger-soft);
+}
+
+.vp-doc .custom-block.details {
+  border-left-color: #6366f1;
+  background: linear-gradient(135deg, var(--vp-c-bg-soft) 0%, var(--vp-c-brand-soft) 100%);
+}
+
+.vp-doc .custom-block.details summary {
+  font-weight: 650;
+  color: var(--vp-c-text-1);
+  cursor: pointer;
+}
+
+/* 上一篇/下一篇卡片微动效 */
+.VPDocFooter .pager-link {
+  border-radius: 12px !important;
+  border-color: var(--vp-c-border) !important;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.VPDocFooter .pager-link:hover {
+  border-color: var(--vp-c-brand-1) !important;
+  transform: translateY(-1px);
+  box-shadow: var(--vp-shadow-card);
+}
+
+/* ==========================================================================
+   7. Mermaid 现代科技感图表卡片与交互模态框
+   ========================================================================== */
+.mermaid-card {
+  position: relative;
+  margin: 1.4rem 0;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 14px;
+  background-color: var(--vp-c-bg);
+  box-shadow: var(--vp-shadow-card);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mermaid-card:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.mermaid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--vp-c-divider);
+  background-color: var(--vp-c-bg-soft);
+  font-size: 0.78rem;
+  color: var(--vp-c-text-2);
+}
+
+.mermaid-toolbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.mermaid-badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+  flex-shrink: 0;
+}
+
+.mermaid-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.mermaid-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22rem 0.58rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 7px;
+  background-color: var(--vp-c-bg);
+  color: var(--vp-c-text-2);
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mermaid-btn:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+  background-color: var(--vp-c-brand-soft);
+}
+
+.mermaid-btn-pct {
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+}
+
+.mermaid-btn-primary {
+  border-color: transparent;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.mermaid-btn-primary:hover {
+  background: var(--vp-c-brand-1);
+  color: #ffffff;
+}
+
+.mermaid-stage {
+  padding: 1.35rem 1rem;
+  overflow: auto;
+  text-align: center;
+  min-height: 110px;
+  background-color: var(--vp-c-bg);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .mermaid-stage {
+  background-color: #0c0d12;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+}
+
+.mermaid-svg-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  transform-origin: top center;
+  transition: transform 0.15s ease;
+}
+
+.mermaid-svg-wrap svg {
+  height: auto;
+  max-width: 100%;
+}
+
+/* 精致 Mermaid SVG 节点圆角与子图虚线框质感 */
+.mermaid-card svg .node rect,
+.mermaid-modal-canvas svg .node rect {
+  rx: 8px;
+  ry: 8px;
+  stroke-width: 1.4px;
+}
+
+.mermaid-card svg .cluster rect,
+.mermaid-modal-canvas svg .cluster rect {
+  rx: 12px;
+  ry: 12px;
+  stroke-dasharray: 5 3;
+  stroke-width: 1.3px;
+}
+
+.mermaid-card svg .actor,
+.mermaid-modal-canvas svg .actor {
+  rx: 8px;
+  ry: 8px;
+}
+
+/* 防止 VitePress .vp-doc p 默认外边距与行高撑破 Mermaid foreignObject 节点框 */
+.vp-doc .mermaid-card p,
+.mermaid-modal-backdrop p {
+  margin: 0 !important;
+  line-height: 1.45 !important;
+}
+
+.vp-doc .mermaid-card foreignObject div,
+.mermaid-modal-backdrop foreignObject div {
+  line-height: 1.45;
+}
+
+.mermaid-source {
+  margin: 0 !important;
+  padding: 1rem 1.2rem;
+  text-align: left;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  background-color: var(--vp-c-bg-alt);
+  color: var(--vp-c-text-1);
+}
+
+.mermaid-loading,
+.mermaid-error {
+  padding: 1.25rem;
+  font-size: 0.88rem;
+  color: var(--vp-c-text-2);
+}
+
+.mermaid-error {
+  color: var(--vp-c-danger-1);
+  text-align: left;
+}
+
+/* 全屏预览模态框 */
+.mermaid-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 9, 11, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.mermaid-modal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 1.25rem;
+  background: var(--vp-c-bg);
+  border-bottom: 1px solid var(--vp-c-border);
+  color: var(--vp-c-text-1);
+  font-size: 0.85rem;
+}
+
+.mermaid-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+}
+
+.mermaid-modal-hint {
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--vp-c-text-2);
+  margin-left: 0.25rem;
+}
+
+.mermaid-modal-body {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--vp-c-bg);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+  cursor: grab;
+  user-select: none;
+}
+
+.dark .mermaid-modal-body {
+  background-color: #0c0d12;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+}
+
+.mermaid-modal-body.is-dragging {
+  cursor: grabbing;
+}
+
+.mermaid-modal-canvas {
+  width: 90vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.mermaid-modal-canvas svg {
+  height: auto;
+  max-width: 100%;
+}

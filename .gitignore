@@ -26,6 +26,10 @@ web/.tanstack/
 # Codegen local history
 codegen/.history/
 
+# Docs site (VitePress)
+docs-site/.vitepress/cache/
+docs-site/.vitepress/dist/
+
 # Uploads
 uploads/
 backends/go/uploads/

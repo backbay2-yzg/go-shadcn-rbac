@@ -1,4 +1,4 @@
-.PHONY: preflight gen-api test-go test-go-pg build-go build-web dev-go dev-web up up-mysql down
+.PHONY: preflight gen-api test-go test-go-pg build-go build-web dev-go dev-web dev-docs build-docs up up-mysql down
 
 preflight:
 	node .agents/skills/rbac-verify/scripts/preflight.mjs
@@ -23,6 +23,12 @@ dev-go:
 
 dev-web:
 	cd web && pnpm dev
+
+dev-docs:
+	cd docs-site && pnpm dev
+
+build-docs:
+	cd docs-site && pnpm build
 
 # up / up-mysql 需要提供 >=32 字符的 JWT_SECRET，例如：
 #   JWT_SECRET="replace-with-a-strong-secret-at-least-32-chars" make up

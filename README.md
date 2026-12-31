@@ -60,7 +60,7 @@
 └─ docs-site/                 # 类若依零基础官方中文教程文档站（VitePress + 可缩放 Mermaid 架构/ER/时序图）
 ```
 
-> **新手教程文档站**：想从零基础图文并茂地学习本基座的架构设计、33 张表 ER 关系、18 大功能模块与二开实战？运行 `cd docs-site && pnpm install && pnpm dev`（或 `make dev-docs`）访问 `http://localhost:5174` 即可打开离线中文教程站！
+> **新手教程文档站**：想从零基础图文并茂地学习本基座的架构设计、33 张表 ER 关系、18 大功能模块与二开实战？直接访问在线教程 **[https://backbay2-yzg.github.io/go-shadcn-rbac/](https://backbay2-yzg.github.io/go-shadcn-rbac/)**，或本地运行 `cd docs-site && pnpm install && pnpm dev`（或 `make dev-docs`）打开 `http://localhost:5174`！
 
 ## 快速启动
 
