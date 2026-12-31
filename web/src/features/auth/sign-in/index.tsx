@@ -20,6 +20,9 @@ import {
 import { AuthLayout } from '../auth-layout'
 import { useDebouncedValue } from '../use-debounced-value'
 import { UserAuthForm } from './components/user-auth-form'
+import { WarmupStatusBanner } from './components/warmup-status-banner'
+import { isEnvDemoMode } from './demo-config'
+import { useBackendWarmup } from './use-backend-warmup'
 
 export function SignIn() {
   const { t } = useTranslation()
@@ -28,7 +31,19 @@ export function SignIn() {
     tokenStorage.getLastTenant()
   )
   const debouncedTenantCode = useDebouncedValue(activeTenantCode.trim())
-  const { data: publicConfig } = usePublicConfig(debouncedTenantCode)
+  const {
+    data: publicConfig,
+    isFetching: fetchingPublicConfig,
+    isError: publicConfigError,
+    refetch: refetchPublicConfig,
+  } = usePublicConfig(debouncedTenantCode, { silent: true, retry: 3 })
+  const warmup = useBackendWarmup({
+    hasData: Boolean(publicConfig),
+    isFetching: fetchingPublicConfig,
+    isError: publicConfigError,
+    refetch: refetchPublicConfig,
+  })
+  const demoMode = Boolean(publicConfig?.demoMode || isEnvDemoMode())
   const socialEnabled = hasFeature(publicConfig, 'social')
   const notifyEnabled = hasFeature(publicConfig, 'notify')
   const registerEnabled =
@@ -68,9 +83,15 @@ export function SignIn() {
           <CardDescription>{t('auth.signInDesc')}</CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
+          <WarmupStatusBanner
+            phase={warmup.phase}
+            elapsedSeconds={warmup.elapsedSeconds}
+            onRetry={warmup.retry}
+          />
           <UserAuthForm
             redirectTo={redirect}
             tenantCode={debouncedTenantCode}
+            demoMode={demoMode}
             onTenantCodeChange={setActiveTenantCode}
           />
           {socialEnabled && providers.length > 0 && (

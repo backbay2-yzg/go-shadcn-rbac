@@ -169,6 +169,7 @@ var exactEnMessages = map[string]string{
 	"账号已停用":                        "Account is disabled",
 	"需先修改密码后方可继续操作":                "Password change required before continuing",
 	"当前角色要求开启多因素认证（MFA），请先前往个人中心完成绑定": "Your role requires multi-factor authentication (MFA); please enable it in your profile first",
+	"演示模式已开启，禁止修改或删除数据":            "Demo mode is enabled; modifying or deleting data is disabled",
 	"密码必须同时包含大写字母、小写字母和数字":         "Password must include uppercase, lowercase letters, and digits",
 	"密码字节长度不能超过 72 字节":             "Password must not exceed 72 bytes",
 	"资源不存在":                        "Resource not found",

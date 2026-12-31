@@ -9,7 +9,7 @@ type AuthLayoutProps = {
 }
 
 export function AuthLayout({ children, tenantCode }: AuthLayoutProps) {
-  const { data: cfg } = usePublicConfig(tenantCode)
+  const { data: cfg } = usePublicConfig(tenantCode, { silent: true })
   const [failedLogoUrl, setFailedLogoUrl] = useState('')
   const logoUrl = cfg?.params?.['sys.app.logo']?.trim() || ''
   const showLogo = Boolean(logoUrl && logoUrl !== failedLogoUrl)

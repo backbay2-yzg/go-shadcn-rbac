@@ -5,6 +5,7 @@ app:
   name: RBAC Admin
   version: 1.0.0
   env: dev                      # dev | prod
+  demoMode: false               # 演示保护模式（APP_DEMO_MODE=true 时拦截非白名单写操作并暂停定时任务轮询）
 
 server:
   addr: ":8080"

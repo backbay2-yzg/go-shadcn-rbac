@@ -77,6 +77,7 @@ var (
 	ErrUserDisabled           = New(http.StatusForbidden, 40302, "账号已停用")
 	ErrPasswordChangeRequired = New(http.StatusForbidden, 40303, "需先修改密码后方可继续操作")
 	ErrMFASetupRequired       = New(http.StatusForbidden, 40304, "当前角色要求开启多因素认证（MFA），请先前往个人中心完成绑定")
+	ErrDemoMode               = New(http.StatusForbidden, 40305, "演示模式已开启，禁止修改或删除数据")
 	ErrNotFound               = New(http.StatusNotFound, 40400, "资源不存在")
 	ErrConflict         = New(http.StatusConflict, 40900, "数据已存在")
 	ErrTooManyRequests  = New(http.StatusTooManyRequests, 42900, "请求过于频繁，请稍后再试")

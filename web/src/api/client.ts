@@ -13,6 +13,14 @@ import type { Envelope, FieldError, TokenPair } from './types'
 export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
+const parsedTimeoutMs = Number(import.meta.env.VITE_API_TIMEOUT_MS)
+
+/** 默认请求超时时间（毫秒）；免费云主机冷启动演示环境可通过 VITE_API_TIMEOUT_MS 适当调大（如 65000） */
+export const API_TIMEOUT_MS: number =
+  Number.isFinite(parsedTimeoutMs) && parsedTimeoutMs >= 1_000
+    ? parsedTimeoutMs
+    : 20_000
+
 /** 业务错误码（与契约 x-error-codes 一致） */
 export const ErrorCode = {
   Validation: 40000,
@@ -28,6 +36,7 @@ export const ErrorCode = {
   UserDisabled: 40302,
   PasswordChangeRequired: 40303,
   MFASetupRequired: 40304,
+  DemoMode: 40305,
   NotFound: 40400,
   Conflict: 40900,
   TooManyRequests: 42900,
@@ -70,6 +79,8 @@ export function isSessionExpiredError(error: unknown): boolean {
 export interface RequestOptions {
   /** 为 true 时，收到 401 不触发全局登出与会话失效提示（由调用方自行处理） */
   skipUnauthorized?: boolean
+  /** 可选单次请求超时时间（毫秒），默认取 API_TIMEOUT_MS */
+  timeout?: number
 }
 
 type RetryConfig = AxiosRequestConfig &
@@ -78,7 +89,7 @@ type RetryConfig = AxiosRequestConfig &
     _sentAccessToken?: string
   }
 
-const http = axios.create({ baseURL: API_BASE_URL, timeout: 20_000 })
+const http = axios.create({ baseURL: API_BASE_URL, timeout: API_TIMEOUT_MS })
 
 http.interceptors.request.use((config) => {
   const retryConfig = config as RetryConfig
@@ -104,7 +115,7 @@ async function refreshAccessToken(refreshToken: string): Promise<string> {
     `${API_BASE_URL}/auth/refresh`,
     { refreshToken },
     {
-      timeout: 20_000,
+      timeout: API_TIMEOUT_MS,
       headers: { 'Accept-Language': getAppLocale() },
     }
   )

@@ -280,7 +280,7 @@ func Routes(a *app.App) []Route {
 // New 构建 gin 引擎并注册全部路由。
 //
 // 全局中间件顺序：RequestID -> Trace -> Locale -> Metrics -> Logger -> Recovery -> CORS -> IPBlacklist -> RateLimit
-// 受保护接口的中间件顺序：Feature -> Auth -> Audit -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> Handler
+// 受保护接口的中间件顺序：Feature -> Auth -> Audit -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> DemoGuard(非 GET) -> Handler
 func New(a *app.App) *gin.Engine {
 	if a.Cfg.IsProd() {
 		gin.SetMode(gin.ReleaseMode)
@@ -321,6 +321,9 @@ func New(a *app.App) *gin.Engine {
 				middleware.PasswordGuard(a, rt.OperationID),
 				middleware.MFAGuard(a, rt.OperationID),
 			)
+		}
+		if rt.Method != http.MethodGet {
+			chain = append(chain, middleware.DemoGuard(a, rt.Method, rt.OperationID))
 		}
 		chain = append(chain, rt.Handler)
 		api.Handle(rt.Method, rt.Path, chain...)

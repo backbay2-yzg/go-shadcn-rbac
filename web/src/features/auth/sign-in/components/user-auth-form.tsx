@@ -5,7 +5,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { authApi, publicApi } from '@/api'
-import { Building2, Loader2, LogIn, RefreshCw, ShieldCheck } from 'lucide-react'
+import {
+  Building2,
+  Loader2,
+  LogIn,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ApiError, ErrorCode } from '@/api/client'
@@ -28,6 +35,7 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import { useDebouncedValue } from '../../use-debounced-value'
 import { useResolvedTenant } from '../../use-resolved-tenant'
+import { getDemoCredentials, isEnvDemoMode } from '../demo-config'
 
 interface FormValues {
   tenantCode?: string
@@ -39,6 +47,7 @@ interface FormValues {
 interface UserAuthFormProps extends React.HTMLAttributes<HTMLFormElement> {
   redirectTo?: string
   tenantCode?: string
+  demoMode?: boolean
   onTenantCodeChange?: (tenantCode: string) => void
 }
 
@@ -51,6 +60,7 @@ export function UserAuthForm({
   className,
   redirectTo,
   tenantCode,
+  demoMode,
   onTenantCodeChange,
   ...props
 }: UserAuthFormProps) {
@@ -93,7 +103,13 @@ export function UserAuthForm({
   const effectiveTenantCode =
     tenantCode !== undefined ? tenantCode : localDebouncedTenantCode
 
-  const { data: publicConfig } = usePublicConfig(effectiveTenantCode)
+  const { data: publicConfig } = usePublicConfig(effectiveTenantCode, {
+    silent: true,
+  })
+  const showDemoCard = Boolean(
+    demoMode ?? (publicConfig?.demoMode || isEnvDemoMode())
+  )
+  const demoCreds = useMemo(() => getDemoCredentials(), [])
   const tenantEnabled = hasFeature(publicConfig, 'tenant')
   const { bySubdomain, subdomainCode, subdomainName } =
     useResolvedTenant(tenantEnabled)
@@ -112,6 +128,17 @@ export function UserAuthForm({
     staleTime: 0,
     refetchOnWindowFocus: false,
   })
+
+  function fillDemoAccount() {
+    if (tenantEnabled && !bySubdomain) {
+      form.setValue('tenantCode', demoCreds.tenantCode, {
+        shouldValidate: true,
+      })
+    }
+    form.setValue('username', demoCreds.username, { shouldValidate: true })
+    form.setValue('password', demoCreds.password, { shouldValidate: true })
+    form.clearErrors()
+  }
 
   async function refreshCaptcha() {
     form.setValue('captchaCode', '')
@@ -364,6 +391,50 @@ export function UserAuthForm({
           {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
           {t('auth.signInButton')}
         </Button>
+        {showDemoCard && (
+          <div className='mt-1 space-y-2 rounded-md border bg-muted/40 p-3 text-xs'>
+            <div className='flex items-center justify-between gap-2'>
+              <span className='flex items-center gap-1.5 font-medium text-foreground'>
+                <ShieldAlert className='size-3.5 text-sky-600 dark:text-sky-400' />
+                {t('auth.demoAccountTitle')}
+              </span>
+              <Button
+                type='button'
+                size='sm'
+                variant='secondary'
+                className='h-6 px-2 text-xs'
+                onClick={fillDemoAccount}
+              >
+                {t('auth.demoFillButton')}
+              </Button>
+            </div>
+            <div className='flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground'>
+              <span>
+                {t('auth.username')}:{' '}
+                <strong className='text-foreground'>
+                  {demoCreds.username}
+                </strong>
+              </span>
+              <span>
+                {t('auth.password')}:{' '}
+                <strong className='text-foreground'>
+                  {demoCreds.password}
+                </strong>
+              </span>
+              {tenantEnabled && !bySubdomain && demoCreds.tenantCode && (
+                <span>
+                  {t('auth.tenantCode')}:{' '}
+                  <strong className='text-foreground'>
+                    {demoCreds.tenantCode}
+                  </strong>
+                </span>
+              )}
+            </div>
+            <p className='text-[11px] leading-relaxed text-muted-foreground'>
+              {t('auth.demoAccountDesc')}
+            </p>
+          </div>
+        )}
       </form>
     </Form>
   )

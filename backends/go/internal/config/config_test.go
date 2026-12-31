@@ -162,3 +162,60 @@ func TestConfigProdHardeningAndEnvParsing(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigDemoModeAndCloudEnvFallbacks(t *testing.T) {
+	// 1. PORT and DATABASE_URL fallbacks + APP_DEMO_MODE
+	t.Run("cloud fallbacks and demo mode", func(t *testing.T) {
+		t.Setenv("PORT", "10000")
+		t.Setenv("DATABASE_URL", "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require")
+		t.Setenv("APP_JWT_SECRET", "real-demo-secret-0123456789abcdef")
+		t.Setenv("APP_DEMO_MODE", "true")
+
+		cfg, err := Load("")
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.Server.Addr != ":10000" {
+			t.Fatalf("expected Addr=:10000 from PORT, got %q", cfg.Server.Addr)
+		}
+		if cfg.Database.DSN != "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require" {
+			t.Fatalf("expected DSN from DATABASE_URL, got %q", cfg.Database.DSN)
+		}
+		if !cfg.IsDemo() {
+			t.Fatal("expected IsDemo()=true")
+		}
+	})
+
+	// 2. Explicit APP_SERVER_ADDR and APP_DATABASE_DSN take precedence over PORT / DATABASE_URL
+	t.Run("explicit APP_* overrides cloud fallbacks", func(t *testing.T) {
+		t.Setenv("PORT", "10000")
+		t.Setenv("APP_SERVER_ADDR", "127.0.0.1:9090")
+		t.Setenv("DATABASE_URL", "postgresql://fallback/db")
+		t.Setenv("APP_DATABASE_DSN", "host=127.0.0.1 dbname=explicit")
+		t.Setenv("APP_JWT_SECRET", "real-demo-secret-0123456789abcdef")
+
+		cfg, err := Load("")
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.Server.Addr != "127.0.0.1:9090" {
+			t.Fatalf("APP_SERVER_ADDR should win over PORT, got %q", cfg.Server.Addr)
+		}
+		if cfg.Database.DSN != "host=127.0.0.1 dbname=explicit" {
+			t.Fatalf("APP_DATABASE_DSN should win over DATABASE_URL, got %q", cfg.Database.DSN)
+		}
+		if cfg.IsDemo() {
+			t.Fatal("expected IsDemo()=false by default")
+		}
+	})
+
+	// 3. Invalid PORT fails fast
+	t.Run("invalid PORT rejected", func(t *testing.T) {
+		t.Setenv("PORT", "not-a-port")
+		t.Setenv("DATABASE_URL", "postgresql://user:pass@host/db")
+		t.Setenv("APP_JWT_SECRET", "real-demo-secret-0123456789abcdef")
+		if _, err := Load(""); err == nil {
+			t.Fatal("expected invalid PORT to fail")
+		}
+	})
+}

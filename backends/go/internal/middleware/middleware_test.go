@@ -276,3 +276,80 @@ func TestMaskSecretsForOpAndCORSAndRecovery(t *testing.T) {
 		t.Fatalf("expected case-insensitive bearer match, got %q, %v", tok, ok)
 	}
 }
+
+func TestDemoGuardMiddleware(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c := cache.NewMemory()
+	defer c.Close()
+
+	makeApp := func(demo bool) *app.App {
+		a := app.New(&config.Config{
+			App:    config.AppConfig{Env: "prod", DemoMode: demo},
+			Tenant: config.TenantConfig{DefaultTenantID: 1},
+			JWT:    config.JWTConfig{Secret: "real-prod-secret-0123456789abcdef"},
+		}, c)
+		t.Cleanup(func() { _ = a.Close() })
+		return a
+	}
+
+	run := func(a *app.App, method, op, lang string) (int, int, string) {
+		r := gin.New()
+		r.Use(Locale(), DemoGuard(a, method, op))
+		r.Handle(method, "/op", func(gc *gin.Context) { resp.OK(gc, nil) })
+		req := httptest.NewRequest(method, "/op", nil)
+		if lang != "" {
+			req.Header.Set("Accept-Language", lang)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		var body struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		}
+		_ = json.Unmarshal(w.Body.Bytes(), &body)
+		return w.Code, body.Code, body.Message
+	}
+
+	demoApp := makeApp(true)
+	normalApp := makeApp(false)
+
+	// Normal mode allows mutations
+	if status, code, _ := run(normalApp, http.MethodPost, "createUser", "zh-CN"); status != http.StatusOK || code != 0 {
+		t.Fatalf("normal mode should allow POST createUser, got %d/%d", status, code)
+	}
+
+	// Demo mode allows GET and exempt auth/impersonate ops
+	if status, code, _ := run(demoApp, http.MethodGet, "listUsers", "zh-CN"); status != http.StatusOK || code != 0 {
+		t.Fatalf("demo mode should allow GET, got %d/%d", status, code)
+	}
+	for _, op := range []string{"login", "refreshToken", "logout", "verifyPassword", "verifyMFALogin", "impersonateTenant"} {
+		if status, code, _ := run(demoApp, http.MethodPost, op, "zh-CN"); status != http.StatusOK || code != 0 {
+			t.Errorf("demo mode should allow exempt op %s, got %d/%d", op, status, code)
+		}
+	}
+
+	// Demo mode blocks mutating operations (POST/PUT/DELETE) with 403 / 40305 and bilingual messages
+	for _, tc := range []struct {
+		method string
+		op     string
+	}{
+		{http.MethodPost, "createUser"},
+		{http.MethodPut, "changePassword"},
+		{http.MethodDelete, "deleteRole"},
+		{http.MethodPost, "enableMyMFA"},
+		{http.MethodPost, "register"},
+		{http.MethodPost, "runJobNow"},
+	} {
+		status, code, msgZH := run(demoApp, tc.method, tc.op, "zh-CN")
+		if status != http.StatusForbidden || code != 40305 {
+			t.Errorf("%s %s: expected 403/40305, got %d/%d", tc.method, tc.op, status, code)
+		}
+		if !strings.Contains(msgZH, "演示模式") {
+			t.Errorf("%s %s zh-CN message unexpected: %q", tc.method, tc.op, msgZH)
+		}
+		_, _, msgEN := run(demoApp, tc.method, tc.op, "en-US")
+		if !strings.Contains(strings.ToLower(msgEN), "demo mode") {
+			t.Errorf("%s %s en-US message unexpected: %q", tc.method, tc.op, msgEN)
+		}
+	}
+}

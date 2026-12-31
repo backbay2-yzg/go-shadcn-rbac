@@ -31,6 +31,7 @@ x-error-codes:
   40302: 账号已停用
   40303: 需先修改密码后方可继续操作
   40304: 当前角色要求开启多因素认证（MFA），请先前往个人中心完成绑定
+  40305: 演示模式已开启，禁止修改或删除数据
   40400: 资源不存在
   40900: 数据冲突
   42900: 请求过于频繁
@@ -2704,6 +2705,7 @@ components:
         appName: { type: string }
         version: { type: string }
         tenantEnabled: { type: boolean, description: '是否开启多租户（与 features 中包含 "tenant" 等价，保留兼容）' }
+        demoMode: { type: boolean, description: '是否处于演示保护模式（开启时拦截非认证写操作并返回 40305）' }
         features:
           type: array
           items: { type: string }

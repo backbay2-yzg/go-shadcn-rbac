@@ -230,4 +230,30 @@ describe('api client unauthorized handling', () => {
     expect(restrictionSpy).toHaveBeenCalledWith(ErrorCode.MFASetupRequired)
     expect(unauthorizedSpy).not.toHaveBeenCalled()
   })
+
+  it('surfaces 40305 DemoMode error without triggering unauthorized or access restriction callbacks', async () => {
+    const restrictionSpy = vi.fn()
+    onAccessRestriction(restrictionSpy)
+    tokenStorage.set('active-token', 'active-refresh')
+
+    const adapter = vi.fn((config: InternalAxiosRequestConfig) =>
+      Promise.reject(
+        makeAxiosError(
+          config,
+          403,
+          ErrorCode.DemoMode,
+          '演示模式已开启，禁止修改或删除数据'
+        )
+      )
+    )
+
+    await expect(
+      request({ method: 'DELETE', url: '/system/users/1', adapter })
+    ).rejects.toMatchObject({
+      code: ErrorCode.DemoMode,
+      status: 403,
+    })
+    expect(restrictionSpy).not.toHaveBeenCalled()
+    expect(unauthorizedSpy).not.toHaveBeenCalled()
+  })
 })

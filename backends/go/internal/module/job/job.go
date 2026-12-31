@@ -466,8 +466,13 @@ func (s *Service) execute(ctx context.Context, j *model.SysJob, trigger string) 
 }
 
 // StartScheduler 启动后台 Cron 调度循环（按分钟触发，带 Cache SetNX 分布式防重锁与停机等待函数）。
+// 演示模式（app.demoMode=true）下自动跳过后台轮询，避免修改演示数据并确保免费云实例/Neon 闲置自动休眠。
 func StartScheduler(ctx context.Context, a *app.App) func() {
 	if a == nil || !a.Features.Enabled("job") {
+		return func() {}
+	}
+	if a.Cfg != nil && a.Cfg.IsDemo() {
+		slog.Info("job scheduler disabled in demo mode")
 		return func() {}
 	}
 	svc := NewService(a)

@@ -50,12 +50,17 @@
 ├─ tools/
 │  └─ codegen/                # 纯 Node 22+ 全栈代码生成引擎、模板、Vite 开发中间件与测试
 ├─ deploy/                    # Dockerfile、Nginx（含 SSE / 25m 上传配置）、Docker Compose（PG / MySQL）
-├─ .github/workflows/ci.yml   # GitHub Actions CI（PG/MySQL 双库 Go -race + Preflight + Codegen + Web 全检）
+├─ render.yaml / railway.toml # 免费云演示站后端部署配置（Render Blueprint / Railway Config-as-Code）
+├─ .github/workflows/         # CI（双库 Go -race + Preflight + Codegen + Web 全检）与 Deploy Demo（Cloudflare Pages + Railway/Render）
 └─ docs/
    ├─ decisions.md            # 架构决策记录（ADR）
+   ├─ deploy-demo.md          # 零成本在线演示站部署指南（Cloudflare Pages + Railway/Render + Neon）
    ├─ specs/                  # 12 份现行活规格库（core-rbac / i18n / sys-config / dict / file-storage / notice / job / codegen / message / notify / social / mfa）
    └─ changes/                # M/L 级迭代计划与历史归档（archive/）
+└─ docs-site/                 # 类若依零基础官方中文教程文档站（VitePress + 可缩放 Mermaid 架构/ER/时序图）
 ```
+
+> **新手教程文档站**：想从零基础图文并茂地学习本基座的架构设计、33 张表 ER 关系、18 大功能模块与二开实战？运行 `cd docs-site && pnpm install && pnpm dev`（或 `make dev-docs`）访问 `http://localhost:5174` 即可打开离线中文教程站！
 
 ## 快速启动
 
@@ -120,6 +125,10 @@ pnpm dev
 ```
 
 访问 `http://localhost:5173`（Vite 自动将 `/api` 代理到 `http://127.0.0.1:8080`；开发态按需开启 `features.devtools: true` 后可使用 API 文档与 Codegen Studio）。
+
+### 方式三：零成本在线演示站（Cloudflare Pages + Railway / Render + Neon）
+
+仓库内置演示保护模式（`APP_DEMO_MODE=true`，错误码 `40305`）、登录页冷启动预热提示、演示账号一键填入以及 [render.yaml](render.yaml)、[railway.toml](railway.toml)、[deploy-demo.yml](.github/workflows/deploy-demo.yml) 自动部署模板，详细步骤见 [docs/deploy-demo.md](docs/deploy-demo.md)。
 
 ## 验证与测试
 

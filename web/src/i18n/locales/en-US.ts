@@ -403,6 +403,19 @@ export const enUS = {
     signInButton: 'Sign In',
     welcomeBack: 'Welcome back, {{name}}',
     sessionExpired: 'Session expired, please sign in again',
+    backendWaking:
+      'Waking up backend service (free-tier cold start takes ~10–60s), {{seconds}}s elapsed…',
+    backendReady: 'Backend service is ready — you can sign in now',
+    backendWakeFailed:
+      'Unable to reach the backend service yet; free-tier instance may still be starting',
+    retryConnect: 'Retry',
+    demoAccountTitle: 'Demo Account (Read-Only)',
+    demoAccountDesc:
+      'Explore all modules and permissions freely; create, update, and delete operations are safely blocked.',
+    demoFillButton: 'Fill',
+    demoModeBanner:
+      'Demo mode (read-only protection): explore all features and permissions freely; write operations are safely blocked.',
+    dismissBanner: 'Dismiss',
   },
   dashboard: {
     morning: 'Good morning',

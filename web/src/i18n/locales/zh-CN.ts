@@ -397,6 +397,18 @@ export const zhCN = {
     signInButton: '登录',
     welcomeBack: '欢迎回来，{{name}}',
     sessionExpired: '登录已失效，请重新登录',
+    backendWaking:
+      '正在唤醒演示后端服务（免费云实例休眠唤醒约需 10–60 秒），已等待 {{seconds}} 秒…',
+    backendReady: '后端服务已就绪，现在可以登录',
+    backendWakeFailed: '暂未连接到后端服务，免费实例可能仍在启动中',
+    retryConnect: '重试连接',
+    demoAccountTitle: '在线演示账号（只读保护）',
+    demoAccountDesc:
+      '可完整浏览所有功能模块与权限配置，修改及删除操作将被演示保护模式拦截。',
+    demoFillButton: '一键填入',
+    demoModeBanner:
+      '当前处于在线演示模式（只读保护）：可完整浏览所有功能与权限配置，写操作将被安全拦截。',
+    dismissBanner: '关闭提示',
   },
   dashboard: {
     morning: '上午好',

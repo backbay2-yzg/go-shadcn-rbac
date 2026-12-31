@@ -56,7 +56,7 @@ internal/router/        唯一路由注册表 router.go + 契约一致性测试 
 
 ## 6. 路由契约护栏与测试命令
 
-- 受保护路由中间件顺序固定为：`Feature -> Auth -> [Audit (非 GET 且 !NoAudit)] -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> Handler`。
+- 受保护路由中间件顺序固定为：`Feature -> Auth -> [Audit (非 GET 且 !NoAudit)] -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> [DemoGuard (非 GET)] -> Handler`。
 - 新增/修改路由必须在 `internal/router/router.go` 登记并通过 `TestRoutesMatchContract`（校验 `Method+Path`、`OperationID`、`Public`/`security: []`、`Perm`/`x-permission`、`Feature`/`x-feature`、`NoAudit`/`x-audit: false`）。派生裁剪或多语言后端可在 `contract_test.go` 的 `unsupportedFeatures` 中显式声明未实现的可选 `x-feature` 模块（跳过一一对应校验，运行时须由 `NoRoute` 返回 `404 / 40400`）。
 - **常用测试命令（兼容 Windows `pwsh` 与 Bash）**：
   ```powershell

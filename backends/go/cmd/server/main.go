@@ -104,7 +104,7 @@ func serve(cfg *config.Config) error {
 	}
 
 	go func() {
-		slog.Info("server started", "addr", cfg.Server.Addr, "env", cfg.App.Env, "tenantEnabled", cfg.Tenant.Enabled, "features", a.Features.EnabledList(), "db", cfg.Database.Driver)
+		slog.Info("server started", "addr", cfg.Server.Addr, "env", cfg.App.Env, "demoMode", cfg.IsDemo(), "tenantEnabled", cfg.Tenant.Enabled, "features", a.Features.EnabledList(), "db", cfg.Database.Driver)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("listen failed", "error", err)
 			os.Exit(1)

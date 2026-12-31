@@ -1,0 +1,42 @@
+# Render Blueprint: Go RBAC Demo Backend (Free Tier + Neon PostgreSQL)
+# 文档参考: docs/deploy-demo.md
+version: "1"
+
+services:
+  - type: web
+    name: go-shadcn-rbac-demo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./deploy/Dockerfile.go
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: APP_DEMO_MODE
+        value: "true"
+      - key: APP_DATABASE_DRIVER
+        value: postgres
+      # 请填入 Neon 提供的 Direct connection string（含 ?sslmode=require，不要使用 -pooler 事务池连接串）
+      - key: APP_DATABASE_DSN
+        sync: false
+      - key: APP_DATABASE_AUTO_MIGRATE
+        value: "true"
+      - key: APP_JWT_SECRET
+        generateValue: true
+      - key: APP_SECURITY_ENCRYPTION_KEY
+        generateValue: true
+      - key: APP_OBSERVABILITY_METRICS_ENABLED
+        value: "false"
+      - key: APP_TENANT_ENABLED
+        value: "true"
+      - key: APP_FEATURES
+        value: notice=true,message=true,job=true,server-monitor=true
+      # 请填入 Cloudflare Pages 域名（多个域名用逗号分隔，如 https://go-shadcn-rbac.pages.dev）
+      - key: APP_SERVER_CORS_ORIGINS
+        sync: false
+      - key: APP_SERVER_TRUSTED_PROXIES
+        value: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1

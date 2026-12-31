@@ -1,0 +1,12 @@
+# Railway Config-as-Code: Go RBAC Demo Backend (Free Tier + Neon / Railway PostgreSQL)
+# 文档参考: docs/deploy-demo.md
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "deploy/Dockerfile.go"
+
+[deploy]
+healthcheckPath = "/api/v1/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

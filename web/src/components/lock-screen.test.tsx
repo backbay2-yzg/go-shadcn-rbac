@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
   getCurrentUser: vi.fn(),
   getCurrentMenus: vi.fn(),
+  demoMode: false,
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -54,6 +55,7 @@ vi.mock('@/hooks/use-public-config', () => ({
       appName: 'RBAC Admin',
       version: '1.0.0',
       tenantEnabled: true,
+      demoMode: mocks.demoMode,
       features: [],
       params: {},
     },
@@ -105,6 +107,7 @@ function makeMe(tenantName = 'Acme Tenant', isPlatform = false): CurrentUser {
 describe('LockScreenOverlay & AuthenticatedLayout lock/impersonation UX', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    mocks.demoMode = false
     await setAppLocale('en-US')
     sessionStorage.clear()
     localStorage.clear()
@@ -472,5 +475,32 @@ describe('LockScreenOverlay & AuthenticatedLayout lock/impersonation UX', () => 
       })
     )
     expect(useAuthStore.getState().me).toBeNull()
+  })
+
+  it('AuthenticatedLayout renders dismissible DemoModeBanner when publicConfig.demoMode is true', async () => {
+    mocks.demoMode = true
+    const qc = new QueryClient()
+
+    const screen = await render(
+      <QueryClientProvider client={qc}>
+        <ThemeProvider>
+          <DirectionProvider>
+            <AuthenticatedLayout>
+              <div>Demo Page</div>
+            </AuthenticatedLayout>
+          </DirectionProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    )
+
+    await expect
+      .element(screen.getByText(/Demo mode \(read-only protection\)/i))
+      .toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+
+    await expect
+      .element(screen.getByText(/Demo mode \(read-only protection\)/i))
+      .not.toBeInTheDocument()
   })
 })

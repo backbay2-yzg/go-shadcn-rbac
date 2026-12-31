@@ -58,7 +58,7 @@
 
 | Tag | 路由前缀 | 鉴权与特性控制 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `public` | `/health`, `/public/*` | `security: []`（公开） | 健康检查、公开启动配置（含 `features`/`params` 租户品牌覆盖）、登录前租户识别、图形验证码 |
+| `public` | `/health`, `/public/*` | `security: []`（公开） | 健康检查、公开启动配置（含 `demoMode`/`features`/`params` 租户品牌覆盖）、登录前租户识别、图形验证码 |
 | `auth` | `/auth/*` | 登录/刷新公开；自助注册与找回密码带 `x-feature: notify`；MFA 接口带 `x-feature: mfa`；其余仅登录（`x-permission: ""`） | 登录、刷新轮换、登出、锁屏密码校验（`POST /auth/verify-password`，错误返回 `40103`；前端锁屏状态经 `storage` 事件跨标签页同步，模拟租户期间隐藏锁屏入口并支持退出模拟，OAuth 无本地密码用户提示重登）、`/auth/me`、`/auth/menus`、个人资料/改密/头像、我的会话与登录记录、自助验证码注册与重置、MFA（详见 [mfa.md](./mfa.md)） |
 | `user` | `/system/users*` | `system:user:{list,query,create,update,delete,resetPwd,import,export,unlock,viewSensitive}`；MFA 重置需 `system:user:resetMfa` + `x-feature: mfa` | 用户 CRUD、状态启停、批量删除/启停、CSV 导入/导出（支持 `deptId`/`postId` 筛选）、解锁账号、敏感信息脱敏（无 `viewSensitive` 时手机号/邮箱脱敏）、接入 `DataScope` |
 | `role` | `/system/roles*` | `system:role:{list,query,create,update,delete,assign,export}`；`/options` 仅登录 | 角色 CRUD（含 `requireMfa`）、CSV 导出、功能权限分配、5 级数据范围、角色成员批量分配/取消 |
@@ -100,6 +100,7 @@
 | `40302` | 403 | `errs.ErrUserDisabled` | 当前用户账号 `status != 1`（已停用） |
 | `40303` | 403 | `errs.ErrPasswordChangeRequired` | 管理员重置密码或密码超期后尚未修改密码，除白名单接口与模拟会话外一律拦截 |
 | `40304` | 403 | `errs.ErrMFASetupRequired` | 当前角色要求开启 MFA 且用户尚未绑定（`mfa` 开关开启时由 `MFAGuard` 拦截，白名单接口与模拟会话豁免）；前端自动跳转 `/profile` 完成绑定 |
+| `40305` | 403 | `errs.ErrDemoMode` | 演示保护模式（`app.demoMode=true` / `APP_DEMO_MODE=true`）已开启，除登录、刷新、登出、锁屏密码校验、MFA 登录校验与租户模拟外的非 `GET` 写操作统一由 `DemoGuard` 拦截 |
 | `40400` | 404 | `errs.ErrNotFound` | 资源不存在、记录超出当前 `DataScope`、未知路由或 `x-feature` 功能开关已关闭 |
 | `40900` | 409 | `errs.ErrConflict` | 唯一键冲突（如用户名、角色编码、租户编码已存在） |
 | `42900` | 429 | `errs.ErrTooManyRequests` | 连续登录失败达到 `security.loginMaxFailures` 触发临时锁定 |
@@ -216,7 +217,7 @@ sequenceDiagram
 
 ```text
 RequestID -> Trace -> Locale -> Metrics -> Logger -> Recovery -> CORS -> IPBlacklist -> RateLimit
-  -> APIAccessLog -> [Feature] -> Auth -> [Audit (非 GET 且 !NoAudit)] -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> Handler
+  -> APIAccessLog -> [Feature] -> Auth -> [Audit (非 GET 且 !NoAudit)] -> TenantGuard -> Permission -> PasswordGuard -> MFAGuard -> [DemoGuard (非 GET)] -> Handler
 ```
 
 - **国际化（详见 [i18n.md](./i18n.md)）**：`Locale` 中间件解析 `Accept-Language` 写入 `ctxkit.Locale` 并回传 `Content-Language`；`validate` 与 `resp.Fail` 按语言输出 `zh-CN` / `en-US` 消息；菜单/字典表带 `i18n_key`，用户表带 `locale`/`timezone`；`GET /public/config` 暴露 `defaultLocale` 与 `supportedLocales`。

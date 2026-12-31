@@ -2216,6 +2216,8 @@ export interface components {
             version: string;
             /** @description 是否开启多租户（与 features 中包含 "tenant" 等价，保留兼容） */
             tenantEnabled: boolean;
+            /** @description 是否处于演示保护模式（开启时拦截非认证写操作并返回 40305） */
+            demoMode?: boolean;
             /** @description 当前已开启的功能开关列表（按字典序排序；未知开关默认关闭） */
             features: string[];
             /**

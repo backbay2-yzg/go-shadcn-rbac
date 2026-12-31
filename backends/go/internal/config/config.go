@@ -48,9 +48,10 @@ type OAuthProviderConfig struct {
 }
 
 type AppConfig struct {
-	Name    string `yaml:"name"`
-	Version string `yaml:"version"`
-	Env     string `yaml:"env"` // dev | prod
+	Name     string `yaml:"name"`
+	Version  string `yaml:"version"`
+	Env      string `yaml:"env"`      // dev | prod
+	DemoMode bool   `yaml:"demoMode"` // 演示保护模式：放行登录/只读浏览，拦截非白名单写操作（40305）
 }
 
 type ServerConfig struct {
@@ -160,8 +161,26 @@ func applyEnv(c *Config) error {
 	}
 	str("APP_ENV", &c.App.Env)
 	str("APP_SERVER_ADDR", &c.Server.Addr)
+	if _, hasAddr := os.LookupEnv("APP_SERVER_ADDR"); !hasAddr {
+		if rawPort, ok := os.LookupEnv("PORT"); ok {
+			if p := strings.TrimSpace(rawPort); p != "" {
+				n, err := strconv.Atoi(p)
+				if err != nil || n < 1 || n > 65535 {
+					return fmt.Errorf("invalid PORT %q", rawPort)
+				}
+				c.Server.Addr = ":" + strconv.Itoa(n)
+			}
+		}
+	}
 	str("APP_DATABASE_DRIVER", &c.Database.Driver)
 	str("APP_DATABASE_DSN", &c.Database.DSN)
+	if _, hasDSN := os.LookupEnv("APP_DATABASE_DSN"); !hasDSN {
+		if rawURL, ok := os.LookupEnv("DATABASE_URL"); ok {
+			if s := strings.TrimSpace(rawURL); s != "" {
+				c.Database.DSN = s
+			}
+		}
+	}
 	str("APP_DATABASE_MIGRATIONS_DIR", &c.Database.MigrationsDir)
 	str("APP_REDIS_ADDR", &c.Redis.Addr)
 	str("APP_REDIS_PASSWORD", &c.Redis.Password)
@@ -195,6 +214,9 @@ func applyEnv(c *Config) error {
 	}
 	if v, ok := os.LookupEnv("APP_OBSERVABILITY_METRICS_ENABLED"); ok {
 		c.Observability.MetricsEnabled, _ = strconv.ParseBool(v)
+	}
+	if v, ok := os.LookupEnv("APP_DEMO_MODE"); ok {
+		c.App.DemoMode, _ = strconv.ParseBool(strings.TrimSpace(v))
 	}
 	if v, ok := os.LookupEnv("APP_TENANT_ENABLED"); ok {
 		c.Tenant.Enabled, _ = strconv.ParseBool(v)
@@ -290,6 +312,9 @@ func (c *Config) Validate() error {
 
 // IsProd 是否生产环境。
 func (c *Config) IsProd() bool { return strings.EqualFold(strings.TrimSpace(c.App.Env), "prod") }
+
+// IsDemo 是否处于演示保护模式。
+func (c *Config) IsDemo() bool { return c.App.DemoMode }
 
 // EffectiveEncryptionKey 返回敏感数据加密密钥（优先 security.encryptionKey，否则基于 jwt.secret 域隔离派生）。
 func (c *Config) EffectiveEncryptionKey() string {

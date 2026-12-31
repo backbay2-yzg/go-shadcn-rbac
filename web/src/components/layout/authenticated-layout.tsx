@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { authApi } from '@/api'
 import { translateMenu } from '@/i18n'
-import { Lock, Maximize2, Minimize2 } from 'lucide-react'
+import { Lock, Maximize2, Minimize2, ShieldAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
@@ -155,6 +155,33 @@ function FullscreenToggle() {
         <Maximize2 className='size-4' />
       )}
     </Button>
+  )
+}
+
+function DemoModeBanner({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation()
+  const [dismissed, setDismissed] = useState(false)
+  if (!enabled || dismissed) return null
+  return (
+    <div
+      role='status'
+      className='flex items-center justify-between gap-2 bg-sky-500/15 px-4 py-1.5 text-xs text-sky-900 dark:text-sky-200'
+    >
+      <span className='flex items-center gap-1.5'>
+        <ShieldAlert className='size-3.5 shrink-0' />
+        <span>{t('auth.demoModeBanner')}</span>
+      </span>
+      <Button
+        size='icon'
+        variant='ghost'
+        className='size-6 shrink-0 text-current hover:bg-sky-500/15'
+        title={t('auth.dismissBanner')}
+        aria-label={t('auth.dismissBanner')}
+        onClick={() => setDismissed(true)}
+      >
+        <X className='size-3.5' />
+      </Button>
+    </div>
   )
 }
 
@@ -373,6 +400,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
                     <ProfileDropdown />
                   </div>
                 </Header>
+                <DemoModeBanner enabled={Boolean(publicConfig?.demoMode)} />
                 <ImpersonateBanner />
                 <TabsBar />
                 {children ?? <PageOutlet />}

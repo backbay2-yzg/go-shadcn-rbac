@@ -293,6 +293,30 @@ func MFAGuard(a *app.App, operationID string) gin.HandlerFunc {
 	}
 }
 
+var demoExemptOps = map[string]bool{
+	"login":             true,
+	"refreshToken":      true,
+	"logout":            true,
+	"verifyPassword":    true,
+	"verifyMFALogin":    true,
+	"impersonateTenant": true,
+}
+
+// DemoGuard 演示保护模式（app.demoMode=true）：放行只读请求与基础认证/模拟视角切换操作，
+// 拦截其余非 GET 写操作并返回 403 / 40305，防止公开演示环境数据被篡改或破坏。
+func DemoGuard(a *app.App, method, operationID string) gin.HandlerFunc {
+	if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions || demoExemptOps[operationID] {
+		return func(c *gin.Context) { c.Next() }
+	}
+	return func(c *gin.Context) {
+		if a != nil && a.Cfg != nil && a.Cfg.IsDemo() {
+			resp.Fail(c, errs.ErrDemoMode)
+			return
+		}
+		c.Next()
+	}
+}
+
 // AuditMeta 审计所需的路由信息。
 type AuditMeta struct {
 	OperationID string

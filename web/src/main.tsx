@@ -43,7 +43,8 @@ const queryClient = new QueryClient({
     },
   },
   queryCache: new QueryCache({
-    onError: (error) => {
+    onError: (error, query) => {
+      if (query.meta?.silent) return
       if (error instanceof ApiError && error.status !== 401) {
         toast.error(error.message)
       }
@@ -117,6 +118,7 @@ declare module '@tanstack/react-router' {
 
 declare module '@tanstack/react-query' {
   interface Register {
+    queryMeta: { silent?: boolean }
     mutationMeta: { silent?: boolean }
   }
 }

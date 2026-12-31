@@ -25,6 +25,7 @@ type PublicConfig struct {
 	AppName          string            `json:"appName"`
 	Version          string            `json:"version"`
 	TenantEnabled    bool              `json:"tenantEnabled"`
+	DemoMode         bool              `json:"demoMode"`
 	Features         []string          `json:"features"`
 	DefaultLocale    string            `json:"defaultLocale"`
 	SupportedLocales []string          `json:"supportedLocales"`
@@ -95,6 +96,7 @@ func (s *Service) Config(ctx context.Context, host, code, authHeader string) *Pu
 		AppName:          appName,
 		Version:          s.app.Cfg.App.Version,
 		TenantEnabled:    s.app.Tenants.Enabled(),
+		DemoMode:         s.app.Cfg.IsDemo(),
 		Features:         s.app.Features.EnabledList(),
 		DefaultLocale:    i18n.DefaultLocale,
 		SupportedLocales: i18n.SupportedLocales(),
