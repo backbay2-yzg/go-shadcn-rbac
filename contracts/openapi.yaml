@@ -2799,6 +2799,7 @@ components:
         roles: { type: array, items: { type: string }, description: 角色编码 }
         permissions: { type: array, items: { type: string }, description: '权限码；超级管理员为 ["*"]' }
         isSuperAdmin: { type: boolean }
+        impersonated: { type: boolean, description: 当前会话是否为平台管理员模拟租户视角 }
     MenuItem:
       type: object
       required: [id, parentId, type, title, i18nKey, path, icon, sort, visible, keepAlive, children]
