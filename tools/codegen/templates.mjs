@@ -1157,7 +1157,7 @@ function renderWebFormDialog(spec, entity, apiVar, opCreate, opUpdate, opList) {
             ? `        ${f.name}: z.string().min(1, t('validation.requiredName')),`
             : `        ${f.name}: z.string(),`
         )
-        defaultVals.push(`      ${f.name}: toDateInputValue(item?.${f.name}),`)
+        defaultVals.push(`      ${f.name}: toDateInputValue(item?.${f.name}, 'UTC'),`)
         bodyAssign.push(
           `        ${f.name}: v.${f.name}.trim() ? \`\${v.${f.name}.trim()}T00:00:00Z\` : null,`
         )
@@ -1185,7 +1185,7 @@ function renderWebFormDialog(spec, entity, apiVar, opCreate, opUpdate, opList) {
         defaultVals.push(
           f.required
             ? `      ${f.name}: item?.${f.name} ?? '${def}',`
-            : `      ${f.name}: item?.${f.name} || '${def || '__none__'}',`
+            : `      ${f.name}: item ? (item.${f.name} || '__none__') : '${def || '__none__'}',`
         )
         bodyAssign.push(
           f.required
@@ -1396,7 +1396,7 @@ function renderWebPage(spec, entity, slug, apiVar, opList, opDelete, permCreate,
       return `    { key: '${f.name}', title: t('${spec.module}.fields.${f.name}'), render: (r) => (r.${f.name} ? t('common.yes') : t('common.no')) },`
     }
     if (f.type === 'date') {
-      return `    { key: '${f.name}', title: t('${spec.module}.fields.${f.name}'), render: (r) => (r.${f.name} ? formatDate(r.${f.name}) : '-') },`
+      return `    { key: '${f.name}', title: t('${spec.module}.fields.${f.name}'), render: (r) => (r.${f.name} ? formatDate(r.${f.name}, 'UTC') : '-') },`
     }
     if (f.type === 'datetime') {
       return `    { key: '${f.name}', title: t('${spec.module}.fields.${f.name}'), render: (r) => (r.${f.name} ? formatDateTime(r.${f.name}) : '-') },`
@@ -1545,7 +1545,7 @@ ${spec.hasStatus ? "  const [status, setStatus] = useState('all')\n" : ''}${eqSt
 
 ${
   isTree
-    ? `  const { data = [], isLoading } = useQuery({
+    ? `  const { data = [], isFetching } = useQuery({
     queryKey: [QUERY_KEY, appliedKeyword${spec.hasStatus ? ', status' : ''}${eqTreeKeyDeps}],
     queryFn: () =>
       ${apiVar}.${opList}({
@@ -1658,7 +1658,7 @@ ${spec.hasStatus ? "            setStatus('all')\n" : ''}${eqResetStateLines ? `
         columns={columns}
         data={${isTree ? 'data' : 'list.data?.items ?? []'}}
         rowKey={(r) => r.id}
-        loading={${isTree ? 'isLoading' : 'list.isLoading'}}
+        loading={${isTree ? 'isFetching' : 'list.isFetching'}}
         ${isTree ? 'getChildren={(r) => r.children}' : 'pagination={list.pagination}'}
       />
 

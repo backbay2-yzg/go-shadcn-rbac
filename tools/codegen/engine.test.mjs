@@ -74,6 +74,7 @@ const richTypedSpec = {
     { name: 'parentRef', type: 'ref', required: false, queryMode: 'none', labelZh: '关联引用', labelEn: 'Parent Ref' },
     { name: 'orderDate', type: 'date', required: true, queryMode: 'eq', labelZh: '下单日期', labelEn: 'Order Date' },
     { name: 'paidAt', type: 'datetime', required: false, queryMode: 'eq', labelZh: '支付时间', labelEn: 'Paid At' },
+    { name: 'priority', type: 'dict', dictType: 'sys_common_status', required: false, defaultValue: '1', queryMode: 'eq', labelZh: '优先级', labelEn: 'Priority' },
   ],
 }
 
@@ -290,6 +291,8 @@ test('templates emit valid tree TreeOption, dict controls, eq filters, httpx han
     assert.ok(webPage.content.includes("<DictBadge type='sys_common_status'"))
     assert.ok(webPage.content.includes('levelFilter'))
     assert.ok(webPage.content.includes('vipFilter'))
+    assert.ok(webPage.content.includes('loading={list.isFetching}'))
+    assert.ok(!webPage.content.includes('list.isLoading'))
 
     // 2. Tree template uses TreeOption { id, label }, httpx.Query/httpx.Data, scoped parent lookup, and aligned queryKey
     const treePlan = plan(tmpRoot, treeSpec)
@@ -308,6 +311,10 @@ test('templates emit valid tree TreeOption, dict controls, eq filters, httpx han
     assert.ok(!treeDialog.content.includes('value: x.id,'))
     assert.ok(treeDialog.content.includes("parentId: item?.parentId || '0',"))
     assert.ok(treeDialog.content.includes("queryKey: ['demo_category', 'tree-options']"))
+    const treePage = treePlan.files.find((f) => f.path.endsWith('/index.tsx'))
+    assert.ok(treePage.content.includes('const { data = [], isFetching } = useQuery('))
+    assert.ok(treePage.content.includes('loading={isFetching}'))
+    assert.ok(!treePage.content.includes('isLoading'))
 
     // 3. Tree + !hasStatus + non-string/non-query fields omits unused query import in Go (minimalTree stays valid)
     const minimalTree = {
@@ -370,7 +377,8 @@ test('templates escape special chars and properly generate bigint/ref/date/datet
     assert.ok(formDialog.content.includes('/^\\d+$/'))
     assert.ok(formDialog.content.includes("parentRef: z.string().trim().refine((val) => val === '' || /^\\d+$/.test(val)"))
     assert.ok(formDialog.content.includes("import { toDateInputValue } from '@/lib/format'"))
-    assert.ok(formDialog.content.includes('orderDate: toDateInputValue(item?.orderDate)'))
+    assert.ok(formDialog.content.includes("orderDate: toDateInputValue(item?.orderDate, 'UTC')"))
+    assert.ok(formDialog.content.includes("priority: item ? (item.priority || '__none__') : '1',"))
     assert.ok(formDialog.content.includes('T00:00:00Z'))
     assert.ok(formDialog.content.includes("type='date' required"))
     assert.ok(formDialog.content.includes("type='datetime-local'"))
@@ -380,8 +388,10 @@ test('templates escape special chars and properly generate bigint/ref/date/datet
 
     const page = res.files.find((f) => f.path.endsWith('/index.tsx'))
     assert.ok(page.content.includes("import { formatDate, formatDateTime } from '@/lib/format'"))
-    assert.ok(page.content.includes('formatDate(r.orderDate)'))
+    assert.ok(page.content.includes("formatDate(r.orderDate, 'UTC')"))
     assert.ok(page.content.includes('formatDateTime(r.paidAt)'))
+    assert.ok(page.content.includes('loading={list.isFetching}'))
+    assert.ok(!page.content.includes('list.isLoading'))
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }
