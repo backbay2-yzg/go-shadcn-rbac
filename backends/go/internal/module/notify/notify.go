@@ -19,7 +19,6 @@ import (
 	"rbac/server/internal/pkg/errs"
 	"rbac/server/internal/pkg/httpx"
 	"rbac/server/internal/pkg/i18n"
-	"rbac/server/internal/pkg/idgen"
 	pkgnotify "rbac/server/internal/pkg/notify"
 	"rbac/server/internal/pkg/query"
 	"rbac/server/internal/pkg/security"
@@ -852,7 +851,6 @@ func (s *Service) SendTemplate(ctx context.Context, req *SendRequest) (*LogDTO, 
 	}
 	cCopy := logContent
 	logRec := &model.NotifyLog{
-		ID:           idgen.Next(),
 		ChannelType:  tpl.ChannelType,
 		Driver:       driverName,
 		TemplateCode: tpl.Code,

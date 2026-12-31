@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/mail"
-	"strconv"
 	"strings"
 	"time"
 
@@ -350,9 +349,7 @@ func (s *Service) BatchUpdateStatus(ctx context.Context, ids []types.ID, status 
 
 func (h *Handler) ImportTemplate(c *gin.Context) {
 	data := h.svc.ImportTemplate(c.Request.Context())
-	c.Header("Content-Disposition", `attachment; filename="users-import-template.csv"`)
-	c.Header("Content-Length", strconv.Itoa(len(data)))
-	c.Data(http.StatusOK, "text/csv; charset=utf-8", data)
+	httpx.CSV(c, "users-import-template.csv", data, nil)
 }
 
 func (h *Handler) Import(c *gin.Context) {

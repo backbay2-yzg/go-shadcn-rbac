@@ -21,7 +21,6 @@ import (
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
 	"rbac/server/internal/pkg/httpx"
-	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/security"
 	"rbac/server/internal/pkg/types"
 	"rbac/server/internal/pkg/validate"
@@ -318,7 +317,7 @@ func (s *Service) Register(ctx context.Context, req *RegisterRequest, ip, ua str
 			return err
 		}
 		if err := tx.Create(&model.UserPasswordHistory{
-			ID: idgen.Next(), UserID: u.ID, PasswordHash: hash, CreatedAt: now,
+			UserID: u.ID, PasswordHash: hash, CreatedAt: now,
 		}).Error; err != nil {
 			return err
 		}
@@ -417,7 +416,7 @@ func (s *Service) ResetPassword(ctx context.Context, req *ResetPasswordRequest) 
 			return err
 		}
 		return tx.Create(&model.UserPasswordHistory{
-			ID: idgen.Next(), UserID: u.ID, PasswordHash: hash, CreatedAt: now,
+			UserID: u.ID, PasswordHash: hash, CreatedAt: now,
 		}).Error
 	})
 	if err != nil {

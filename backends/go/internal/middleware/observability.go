@@ -22,7 +22,6 @@ import (
 	"rbac/server/internal/model"
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
-	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/resp"
 	"rbac/server/internal/pkg/strx"
 	"rbac/server/internal/pkg/types"
@@ -246,7 +245,6 @@ func APIAccessLog(a *app.App) gin.HandlerFunc {
 			errMsg = c.Errors.String()
 		}
 		rec := &model.APIAccessLog{
-			ID:           idgen.Next(),
 			UserID:       uid,
 			Username:     uname,
 			Method:       strx.TruncateUTF8(c.Request.Method, 10),

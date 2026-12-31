@@ -19,7 +19,6 @@ import (
 	"rbac/server/internal/module/user"
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
-	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/query"
 	"rbac/server/internal/pkg/security"
 	"rbac/server/internal/pkg/strx"
@@ -442,7 +441,6 @@ func (s *Service) ChangePassword(ctx context.Context, req *ChangePasswordRequest
 			return err
 		}
 		return tx.Create(&model.UserPasswordHistory{
-			ID:           idgen.Next(),
 			UserID:       u.ID,
 			PasswordHash: hash,
 			CreatedAt:    now,
@@ -461,7 +459,7 @@ func (s *Service) loginLog(ctx context.Context, uid types.ID, username, ip, ua s
 		status = model.StatusDisabled
 	}
 	log := &model.LoginLog{
-		ID: idgen.Next(), UserID: uid, Username: username, IP: ip, UserAgent: strx.TruncateUTF8(ua, 500),
+		UserID: uid, Username: username, IP: ip, UserAgent: strx.TruncateUTF8(ua, 500),
 		Status: status, Message: msg, CreatedAt: time.Now().UTC(),
 	}
 	_ = db.From(ctx).Create(log).Error

@@ -142,12 +142,18 @@ func TestTenantEnhancementsAndMasking(t *testing.T) {
 		t.Fatalf("real contact info corrupted after masked edit: %+v", verifyIntact)
 	}
 
-	// 3c. 无 viewSensitive 试图篡改他人 email/phone -> 40300
+	// 3c. 无 viewSensitive 试图篡改或显式清空他人非空 email/phone -> 40300
 	viewer.fail("PUT", "/system/users/"+targetUser.ID, map[string]any{
 		"nickname": "VIP Tamper", "email": "evil@example.com", "status": 1, "roleIds": []string{},
 	}, 403, 40300)
 	viewer.fail("PUT", "/system/users/"+targetUser.ID, map[string]any{
 		"nickname": "VIP Tamper", "phone": "+14155559999", "status": 1, "roleIds": []string{},
+	}, 403, 40300)
+	viewer.fail("PUT", "/system/users/"+targetUser.ID, map[string]any{
+		"nickname": "VIP Clear Email", "email": "", "status": 1, "roleIds": []string{},
+	}, 403, 40300)
+	viewer.fail("PUT", "/system/users/"+targetUser.ID, map[string]any{
+		"nickname": "VIP Clear Phone", "phone": "", "status": 1, "roleIds": []string{},
 	}, 403, 40300)
 
 	// 3d. 租户内非空邮箱（大小写不敏感）与手机号唯一性强制校验，空值允许多个

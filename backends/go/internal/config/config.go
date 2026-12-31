@@ -249,6 +249,7 @@ func applyEnv(c *Config) error {
 var placeholderJWTSecrets = map[string]bool{
 	"change-me-in-production-at-least-32-chars!!":        true,
 	"replace-this-secret-with-at-least-32-chars-in-prod!": true,
+	"replace-with-a-strong-secret-at-least-32-chars":     true,
 }
 
 func (c *Config) Validate() error {

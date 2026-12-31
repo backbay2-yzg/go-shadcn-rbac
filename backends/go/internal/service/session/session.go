@@ -12,7 +12,6 @@ import (
 	"rbac/server/internal/model"
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
-	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/security"
 	"rbac/server/internal/pkg/strx"
 	"rbac/server/internal/pkg/types"
@@ -62,7 +61,6 @@ func (s *Service) create(ctx context.Context, u *model.User, ip, ua string, impe
 	}
 	now := time.Now().UTC()
 	sess := &model.UserSession{
-		ID:               idgen.Next(),
 		UserID:           u.ID,
 		Username:         u.Username,
 		RefreshTokenHash: security.SHA256Hex(refresh),

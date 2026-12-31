@@ -16,7 +16,6 @@ import (
 	"rbac/server/internal/module/file"
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
-	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/query"
 	"rbac/server/internal/pkg/security"
 	"rbac/server/internal/pkg/types"
@@ -223,7 +222,7 @@ func (s *Service) createInternal(ctx context.Context, req *CreateRequest, skipBu
 			return err
 		}
 		if err := tx.Create(&model.UserPasswordHistory{
-			ID: idgen.Next(), UserID: u.ID, PasswordHash: hash, CreatedAt: now,
+			UserID: u.ID, PasswordHash: hash, CreatedAt: now,
 		}).Error; err != nil {
 			return err
 		}
@@ -278,13 +277,13 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *UpdateRequest) e
 	if !canViewSensitive {
 		if req.Email != nil {
 			v := strings.TrimSpace(*req.Email)
-			if v != "" && v != security.MaskEmail(u.Email) {
+			if v != security.MaskEmail(u.Email) {
 				return errs.ErrForbidden.WithMsg("无权修改该用户的敏感联系方式")
 			}
 		}
 		if req.Phone != nil {
 			v := strings.TrimSpace(*req.Phone)
-			if v != "" && v != security.MaskPhone(u.Phone) {
+			if v != security.MaskPhone(u.Phone) {
 				return errs.ErrForbidden.WithMsg("无权修改该用户的敏感联系方式")
 			}
 		}
@@ -397,7 +396,7 @@ func (s *Service) ResetPassword(ctx context.Context, id types.ID, pw string) err
 			return err
 		}
 		return tx.Create(&model.UserPasswordHistory{
-			ID: idgen.Next(), UserID: id, PasswordHash: hash, CreatedAt: now,
+			UserID: id, PasswordHash: hash, CreatedAt: now,
 		}).Error
 	})
 	if err != nil {

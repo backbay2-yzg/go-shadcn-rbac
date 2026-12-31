@@ -66,6 +66,7 @@ func TestTranslateMessage(t *testing.T) {
 		{LocaleEnUS, "任务正在执行中，请稍后再试", "Job is currently running; please try again later"},
 		{LocaleEnUS, "无权修改已分配给数据范围之外用户的角色", "Not authorized to modify a role assigned to users outside your data scope"},
 		{LocaleEnUS, "不能停用或取消自身持有的强制 MFA 角色", "You cannot disable or remove required MFA from a role assigned to yourself"},
+		{LocaleEnUS, "长度不能超过 1000", "must be at most 1000 characters"},
 		{LocaleEnUS, "Custom English message", "Custom English message"},
 	}
 	for _, tc := range cases {

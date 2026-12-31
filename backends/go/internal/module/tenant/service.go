@@ -123,7 +123,7 @@ func (s *Service) Create(ctx context.Context, req *CreateRequest) (types.ID, err
 			return err
 		}
 		if err := ttx.Create(&model.UserPasswordHistory{
-			ID: idgen.Next(), UserID: admin.ID, PasswordHash: hash, CreatedAt: now,
+			UserID: admin.ID, PasswordHash: hash, CreatedAt: now,
 		}).Error; err != nil {
 			return err
 		}
@@ -254,7 +254,6 @@ func (s *Service) Impersonate(ctx context.Context, targetTenantID types.ID, ip, 
 	tokens.MustChangePwd = false
 	tokens.MFASetupRequired = false
 	_ = db.From(tctx).Create(&model.LoginLog{
-		ID:        idgen.Next(),
 		UserID:    adminUser.ID,
 		Username:  adminUser.Username,
 		IP:        ip,

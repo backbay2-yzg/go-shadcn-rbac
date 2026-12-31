@@ -121,14 +121,12 @@ func CORS(origins []string) gin.HandlerFunc {
 		set[o] = struct{}{}
 	}
 	return func(c *gin.Context) {
-		if !allowAll {
-			c.Header("Vary", "Origin")
-		}
+		// 即使允许通配来源，响应仍按请求 Origin 动态回显 ACAO，因此始终输出 Vary: Origin 防缓存污染
+		c.Header("Vary", "Origin")
 		origin := c.GetHeader("Origin")
 		if origin != "" {
 			if _, ok := set[origin]; ok || allowAll {
 				c.Header("Access-Control-Allow-Origin", origin)
-				c.Header("Vary", "Origin")
 				c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
 				c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Request-ID,X-Trace-ID,traceparent,Accept-Language")
 				c.Header("Access-Control-Expose-Headers", "X-Request-ID,X-Trace-ID,Content-Disposition,Retry-After")
@@ -342,7 +340,6 @@ func Audit(a *app.App, meta AuditMeta) gin.HandlerFunc {
 		}
 		bizCode := c.GetInt(resp.ContextKeyBizCode)
 		log := &model.OperationLog{
-			ID:           idgen.Next(),
 			UserID:       id.UserID,
 			Username:     id.Username,
 			Method:       strx.TruncateUTF8(c.Request.Method, 10),

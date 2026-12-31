@@ -221,23 +221,28 @@ func TestMaskSecretsForOpAndCORSAndRecovery(t *testing.T) {
 		t.Fatalf("role code should stay visible while verifyCode masked: %s", roleMasked)
 	}
 
-	// CORS exposes Content-Disposition,Retry-After and always emits Vary: Origin when !allowAll
+	// CORS exposes Content-Disposition,Retry-After and always emits Vary: Origin (both allowlist and "*")
 	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.Use(CORS([]string{"https://app.example.com"}))
-	r.GET("/ping", func(c *gin.Context) { c.Status(http.StatusOK) })
-	wNoOrigin := httptest.NewRecorder()
-	r.ServeHTTP(wNoOrigin, httptest.NewRequest(http.MethodGet, "/ping", nil))
-	if wNoOrigin.Header().Get("Vary") != "Origin" {
-		t.Fatalf("expected Vary: Origin even without Origin header when !allowAll, got %q", wNoOrigin.Header().Get("Vary"))
-	}
-	reqCORS := httptest.NewRequest(http.MethodGet, "/ping", nil)
-	reqCORS.Header.Set("Origin", "https://app.example.com")
-	wCORS := httptest.NewRecorder()
-	r.ServeHTTP(wCORS, reqCORS)
-	expose := wCORS.Header().Get("Access-Control-Expose-Headers")
-	if !strings.Contains(expose, "Content-Disposition") || !strings.Contains(expose, "Retry-After") {
-		t.Fatalf("unexpected Expose-Headers: %q", expose)
+	for _, origins := range [][]string{{"https://app.example.com"}, {"*"}} {
+		r := gin.New()
+		r.Use(CORS(origins))
+		r.GET("/ping", func(c *gin.Context) { c.Status(http.StatusOK) })
+		wNoOrigin := httptest.NewRecorder()
+		r.ServeHTTP(wNoOrigin, httptest.NewRequest(http.MethodGet, "/ping", nil))
+		if wNoOrigin.Header().Get("Vary") != "Origin" {
+			t.Fatalf("expected Vary: Origin even without Origin header for origins=%v, got %q", origins, wNoOrigin.Header().Get("Vary"))
+		}
+		reqCORS := httptest.NewRequest(http.MethodGet, "/ping", nil)
+		reqCORS.Header.Set("Origin", "https://app.example.com")
+		wCORS := httptest.NewRecorder()
+		r.ServeHTTP(wCORS, reqCORS)
+		if wCORS.Header().Get("Vary") != "Origin" {
+			t.Fatalf("expected Vary: Origin on CORS response for origins=%v, got %q", origins, wCORS.Header().Get("Vary"))
+		}
+		expose := wCORS.Header().Get("Access-Control-Expose-Headers")
+		if !strings.Contains(expose, "Content-Disposition") || !strings.Contains(expose, "Retry-After") {
+			t.Fatalf("unexpected Expose-Headers: %q", expose)
+		}
 	}
 
 	// Recovery re-panics http.ErrAbortHandler and does not corrupt already-written stream

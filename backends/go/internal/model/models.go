@@ -3,8 +3,6 @@ package model
 import (
 	"time"
 
-	"gorm.io/gorm"
-
 	"rbac/server/internal/pkg/types"
 )
 
@@ -111,7 +109,7 @@ type SysJob struct {
 func (SysJob) TableName() string { return "sys_job" }
 
 type SysJobLog struct {
-	ID          types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	JobID       types.ID
 	JobName     string
 	Handler     string
@@ -124,8 +122,7 @@ type SysJobLog struct {
 	FinishedAt  *time.Time
 }
 
-func (SysJobLog) TableName() string            { return "sys_job_log" }
-func (m *SysJobLog) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (SysJobLog) TableName() string { return "sys_job_log" }
 
 // @rbac-gen:global-models
 
@@ -285,7 +282,7 @@ type NotifyTemplate struct {
 func (NotifyTemplate) TableName() string { return "sys_notify_template" }
 
 type NotifyLog struct {
-	ID           types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	TenantScoped
 	ChannelType  string
 	Driver       string
@@ -299,8 +296,7 @@ type NotifyLog struct {
 	CreatedAt    time.Time
 }
 
-func (NotifyLog) TableName() string              { return "sys_notify_log" }
-func (m *NotifyLog) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (NotifyLog) TableName() string { return "sys_notify_log" }
 
 type UserSocial struct {
 	Base
@@ -329,7 +325,7 @@ type UserMFA struct {
 func (UserMFA) TableName() string { return "sys_user_mfa" }
 
 type APIAccessLog struct {
-	ID           types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	TenantScoped
 	UserID       types.ID
 	Username     string
@@ -345,8 +341,7 @@ type APIAccessLog struct {
 	CreatedAt    time.Time
 }
 
-func (APIAccessLog) TableName() string              { return "sys_api_log" }
-func (m *APIAccessLog) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (APIAccessLog) TableName() string { return "sys_api_log" }
 
 // @rbac-gen:tenant-models
 
@@ -415,15 +410,14 @@ type User struct {
 func (User) TableName() string { return "sys_user" }
 
 type UserPasswordHistory struct {
-	ID           types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	TenantScoped
 	UserID       types.ID
 	PasswordHash string `json:"-"`
 	CreatedAt    time.Time
 }
 
-func (UserPasswordHistory) TableName() string              { return "sys_user_password_history" }
-func (m *UserPasswordHistory) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (UserPasswordHistory) TableName() string { return "sys_user_password_history" }
 
 type Role struct {
 	Base
@@ -467,7 +461,7 @@ type RoleDept struct {
 func (RoleDept) TableName() string { return "sys_role_dept" }
 
 type UserSession struct {
-	ID               types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	TenantScoped
 	UserID           types.ID
 	Username         string
@@ -481,11 +475,10 @@ type UserSession struct {
 	CreatedAt        time.Time
 }
 
-func (UserSession) TableName() string              { return "sys_user_session" }
-func (m *UserSession) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (UserSession) TableName() string { return "sys_user_session" }
 
 type LoginLog struct {
-	ID        types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	TenantScoped
 	UserID    types.ID
 	Username  string
@@ -496,11 +489,10 @@ type LoginLog struct {
 	CreatedAt time.Time
 }
 
-func (LoginLog) TableName() string              { return "sys_login_log" }
-func (m *LoginLog) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (LoginLog) TableName() string { return "sys_login_log" }
 
 type OperationLog struct {
-	ID           types.ID `gorm:"primaryKey;autoIncrement:false"`
+	IDField
 	TenantScoped
 	UserID       types.ID
 	Username     string
@@ -518,5 +510,4 @@ type OperationLog struct {
 	CreatedAt    time.Time
 }
 
-func (OperationLog) TableName() string              { return "sys_operation_log" }
-func (m *OperationLog) BeforeCreate(*gorm.DB) error { return ensureID(&m.ID) }
+func (OperationLog) TableName() string { return "sys_operation_log" }

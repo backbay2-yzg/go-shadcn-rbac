@@ -24,7 +24,6 @@ import (
 	"rbac/server/internal/pkg/ctxkit"
 	"rbac/server/internal/pkg/errs"
 	"rbac/server/internal/pkg/httpx"
-	"rbac/server/internal/pkg/idgen"
 	"rbac/server/internal/pkg/query"
 	"rbac/server/internal/pkg/types"
 )
@@ -447,7 +446,6 @@ func (s *Service) execute(ctx context.Context, j *model.SysJob, trigger string) 
 	}
 	end := time.Now().UTC()
 	logRow := &model.SysJobLog{
-		ID:          idgen.Next(),
 		JobID:       j.ID,
 		JobName:     j.Name,
 		Handler:     j.Handler,

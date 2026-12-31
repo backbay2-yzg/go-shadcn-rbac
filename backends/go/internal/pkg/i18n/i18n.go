@@ -411,6 +411,7 @@ var (
 	reNoAssignRole      = regexp.MustCompile(`^无权分配角色：(.+)$`)
 	rePwdMinLen         = regexp.MustCompile(`^密码长度不能少于\s+(\d+)\s+位$`)
 	rePwdHistory        = regexp.MustCompile(`^新密码不能与最近\s+(\d+)\s+次使用过的密码(?:相同|重复)$`)
+	reMaxLen            = regexp.MustCompile(`^长度不能超过\s+(\d+)$`)
 )
 
 // TranslateMessage 根据语言翻译错误与业务消息；zh-CN 或未命中时原样返回。
@@ -492,6 +493,9 @@ func TranslateMessage(locale, msg string) string {
 	}
 	if m := rePwdHistory.FindStringSubmatch(msg); len(m) == 2 {
 		return fmt.Sprintf("New password cannot reuse any of your last %s passwords", m[1])
+	}
+	if m := reMaxLen.FindStringSubmatch(msg); len(m) == 2 {
+		return fmt.Sprintf("must be at most %s characters", m[1])
 	}
 	return msg
 }

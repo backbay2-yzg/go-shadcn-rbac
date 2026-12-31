@@ -169,7 +169,7 @@ func TestAuthorizationAndDataScopeHardening(t *testing.T) {
 	mgr.fail("POST", "/system/roles/"+targetRole.ID+"/users", map[string]any{"ids": []string{"1"}}, 403, 40300)
 	mgr.fail("POST", "/system/roles/"+targetRole.ID+"/users/unassign", map[string]any{"ids": []string{"1"}}, 403, 40300)
 
-	// 4. file: admin 上传普通文件；mgr 虽具 DataScope:all 但缺少 files:file:download，调用 GET /files/:id/url 必须被 40300 拒绝
+	// 4. file: admin 上传普通文件；mgr 虽具 DataScope:all 但缺少 files:file:download，调用 GET /files/:id/url 必须统一返回 40400（消除存在性侧信道）
 	uploadFile := func(c *client, filename string, data []byte, bizType string) string {
 		t.Helper()
 		var buf bytes.Buffer
