@@ -392,6 +392,18 @@ test('templates escape special chars and properly generate bigint/ref/date/datet
     assert.ok(page.content.includes('formatDateTime(r.paidAt)'))
     assert.ok(page.content.includes('loading={list.isFetching}'))
     assert.ok(!page.content.includes('list.isLoading'))
+    assert.ok(page.content.includes('StatusFilterSelect'))
+    assert.ok(page.content.includes('<StatusFilterSelect value={status} onChange={setStatus} />'))
+
+    // String defaultValue exceeding column length must be rejected
+    const badDefaultRes = plan(tmpRoot, {
+      ...singleSpec,
+      fields: [
+        { name: 'code', labelZh: '编码', labelEn: 'Code', type: 'string', length: 4, required: true, defaultValue: 'TOOLONG' },
+      ],
+    })
+    assert.equal(badDefaultRes.valid, false)
+    assert.ok(badDefaultRes.errors.some((e) => e.field === 'fields.0.defaultValue' && e.message.includes('exceeds column length')))
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }

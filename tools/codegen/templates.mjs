@@ -1385,7 +1385,7 @@ function renderWebPage(spec, entity, slug, apiVar, opList, opDelete, permCreate,
   const hasVisibleDict = visibleFields.some((f) => f.type === 'dict')
   const hasVisibleDate = visibleFields.some((f) => f.type === 'date')
   const formatImports = hasVisibleDate ? 'formatDate, formatDateTime' : 'formatDateTime'
-  const needsSelect = spec.hasStatus || eqFields.some((f) => f.type === 'dict' || f.type === 'bool')
+  const needsSelect = eqFields.some((f) => f.type === 'dict' || f.type === 'bool')
   const badgeImports = [
     ...(hasVisibleDict ? ['DictBadge'] : []),
     ...(spec.hasStatus ? ['StatusBadge'] : []),
@@ -1532,7 +1532,7 @@ ${
 import { Main } from '@/components/layout/main'
 ${badgeImports.length ? `import { ${badgeImports.join(', ')} } from '@/components/pro/badges'\n` : ''}import { DataTable, type Column } from '@/components/pro/data-table'
 import { ConfirmButton } from '@/components/pro/dialogs'
-import { FilterBar, PageHeader } from '@/components/pro/page-header'
+import { FilterBar, PageHeader${spec.hasStatus ? ', StatusFilterSelect' : ''} } from '@/components/pro/page-header'
 import { ${entity}FormDialog } from './${slug}-form-dialog'
 
 const QUERY_KEY = '${spec.module}'
@@ -1630,17 +1630,7 @@ ${colDefs.join('\n')}
         </div>
 ${
   spec.hasStatus
-    ? `        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className='w-32'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>{t('common.allStatus')}</SelectItem>
-            <SelectItem value='1'>{t('common.enabled')}</SelectItem>
-            <SelectItem value='2'>{t('common.disabled')}</SelectItem>
-          </SelectContent>
-        </Select>
-`
+    ? `        <StatusFilterSelect value={status} onChange={setStatus} />\n`
     : ''
 }${eqFilterElements ? `${eqFilterElements}\n` : ''}        <Button onClick={apply}>{t('common.search')}</Button>
         <Button

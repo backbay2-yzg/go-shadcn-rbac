@@ -394,6 +394,21 @@ export function validateSpec(raw, meta) {
         }
       }
     }
+    if (
+      (f.type === 'string' || f.type === 'dict') &&
+      f.length > 0 &&
+      f.defaultValue !== '' &&
+      f.defaultValue !== undefined &&
+      f.defaultValue !== null
+    ) {
+      const defLen = Array.from(String(f.defaultValue)).length
+      if (defLen > f.length) {
+        errors.push({
+          field: `fields.${i}.defaultValue`,
+          message: `Field "${f.name}" defaultValue length (${defLen}) exceeds column length (${f.length})`,
+        })
+      }
+    }
     if (f.unique) {
       if (!UNIQUE_ALLOWED_TYPES.has(f.type)) {
         errors.push({

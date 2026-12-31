@@ -338,7 +338,7 @@ export function scanRepoMeta(repoRoot) {
   if (fs.existsSync(goModuleDir)) {
     for (const ent of fs.readdirSync(goModuleDir, { withFileTypes: true })) {
       if (ent.isDirectory()) {
-        existingGoModules.add(ent.name.toLowerCase())
+        existingGoModules.add(ent.name.toLowerCase().replace(/[^a-z0-9]/g, ''))
       }
     }
   }
