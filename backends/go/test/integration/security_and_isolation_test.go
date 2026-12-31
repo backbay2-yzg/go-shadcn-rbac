@@ -405,7 +405,8 @@ func TestRoleEscalationAndCacheMonitorSecurity(t *testing.T) {
 	var cacheKeys []struct {
 		Key string `json:"key"`
 	}
-	plat.ok("GET", "/monitor/cache/keys?limit=500", nil, &cacheKeys)
+	plat.fail("GET", "/monitor/cache/keys?limit=201", nil, 400, 40000)
+	plat.ok("GET", "/monitor/cache/keys?limit=200", nil, &cacheKeys)
 	for _, k := range cacheKeys {
 		for _, forbidden := range []string{"file:ticket:", "mfa:", "oauth:state:", "captcha:", "auth:vcode:"} {
 			if strings.HasPrefix(k.Key, forbidden) {
@@ -511,4 +512,113 @@ func TestRoleEscalationAndCacheMonitorSecurity(t *testing.T) {
 	tAdmin.fail("PUT", "/system/roles/"+tenantAdminRoleID, map[string]any{
 		"code": "tenant_admin", "name": "租户管理员", "status": 1, "requireMfa": false,
 	}, 403, 40300)
+
+	// (e) 租户管理员持有非内置 requireMfa=true 角色时，同样禁止通过停用（status=2）或关闭 requireMfa 绕过强制 MFA
+	var taMfaRole, taUser2 idResult
+	tAdmin.ok("POST", "/system/roles", map[string]any{
+		"code": "ta_mfa_extra", "name": "TA MFA Extra", "status": 1, "requireMfa": true,
+	}, &taMfaRole)
+	tAdmin.ok("POST", "/system/users", map[string]any{
+		"username": "sadmin2", "password": "Password1", "nickname": "Sec Admin 2",
+		"deptId": rootDeptID, "status": 1, "roleIds": []string{tenantAdminRoleID, taMfaRole.ID},
+	}, &taUser2)
+	tAdmin2 := newClient(t, srv)
+	tAdmin2.login("secorg", "sadmin2", "Password1")
+	tAdmin2.fail("PUT", "/system/roles/"+taMfaRole.ID, map[string]any{
+		"code": "ta_mfa_extra", "name": "TA MFA Extra", "status": 2, "requireMfa": true,
+	}, 403, 40300)
+	tAdmin2.fail("PUT", "/system/roles/"+taMfaRole.ID, map[string]any{
+		"code": "ta_mfa_extra", "name": "TA MFA Extra", "status": 1, "requireMfa": false,
+	}, 403, 40300)
+	// 保持启用且 requireMfa=true 修改名称仍允许
+	tAdmin2.ok("PUT", "/system/roles/"+taMfaRole.ID, map[string]any{
+		"code": "ta_mfa_extra", "name": "TA MFA Extra Renamed", "status": 1, "requireMfa": true,
+	}, nil)
+
+	// (f) DataScope 子集防越权（叶子部门 dept -> dept_and_child、custom -> dept、跨部门共享角色修改）、
+	//     GuardTargetUsers 自定义高权角色防护、以及停用自身角色禁止自启
+	var deptA, deptB idResult
+	tAdmin.ok("POST", "/system/depts", map[string]any{"parentId": rootDeptID, "name": "Leaf Dept A", "status": 1}, &deptA)
+	tAdmin.ok("POST", "/system/depts", map[string]any{"parentId": rootDeptID, "name": "Leaf Dept B", "status": 1}, &deptB)
+
+	var leafMgrRole, customMgrRole, sharedRole, deptARole, dormantSelfRole idResult
+	tAdmin.ok("POST", "/system/roles", map[string]any{"code": "leaf_mgr", "name": "Leaf Mgr", "status": 1}, &leafMgrRole)
+	tAdmin.ok("PUT", "/system/roles/"+leafMgrRole.ID+"/permissions", map[string]any{
+		"permissionIds": []string{"1000", "1100", "1101", "1102", "1103", "1105", "1200", "1201", "1203", "1205"},
+	}, nil)
+	tAdmin.ok("PUT", "/system/roles/"+leafMgrRole.ID+"/data-scope", map[string]any{"dataScope": "dept"}, nil)
+
+	tAdmin.ok("POST", "/system/roles", map[string]any{"code": "custom_mgr", "name": "Custom Mgr", "status": 1}, &customMgrRole)
+	tAdmin.ok("PUT", "/system/roles/"+customMgrRole.ID+"/permissions", map[string]any{
+		"permissionIds": []string{"1000", "1100", "1200", "1201", "1203", "1205"},
+	}, nil)
+	tAdmin.ok("PUT", "/system/roles/"+customMgrRole.ID+"/data-scope", map[string]any{
+		"dataScope": "custom", "deptIds": []string{deptA.ID},
+	}, nil)
+
+	tAdmin.ok("POST", "/system/roles", map[string]any{"code": "shared_low", "name": "Shared Low", "status": 1}, &sharedRole)
+	tAdmin.ok("POST", "/system/roles", map[string]any{"code": "depta_low", "name": "DeptA Low", "status": 1}, &deptARole)
+	tAdmin.ok("POST", "/system/roles", map[string]any{"code": "dormant_self", "name": "Dormant Self", "status": 1}, &dormantSelfRole)
+
+	var leafMgrUser, customMgrUser, peerA, peerB, highPeerA idResult
+	tAdmin.ok("POST", "/system/users", map[string]any{
+		"username": "leafmgr", "password": "Password1", "nickname": "Leaf Mgr",
+		"deptId": deptA.ID, "status": 1, "roleIds": []string{leafMgrRole.ID, dormantSelfRole.ID},
+	}, &leafMgrUser)
+	// 停用 leafMgrUser 持有的 dormantSelfRole（该角色留在 sys_user_role 中，但不在 snap.RoleCodes 中）
+	tAdmin.ok("PUT", "/system/roles/"+dormantSelfRole.ID, map[string]any{
+		"code": "dormant_self", "name": "Dormant Self", "status": 2,
+	}, nil)
+
+	tAdmin.ok("POST", "/system/users", map[string]any{
+		"username": "custommgr", "password": "Password1", "nickname": "Custom Mgr",
+		"deptId": deptA.ID, "status": 1, "roleIds": []string{customMgrRole.ID},
+	}, &customMgrUser)
+	tAdmin.ok("POST", "/system/users", map[string]any{
+		"username": "peera", "password": "Password1", "nickname": "Peer A",
+		"deptId": deptA.ID, "status": 1, "roleIds": []string{deptARole.ID},
+	}, &peerA)
+	tAdmin.ok("POST", "/system/users", map[string]any{
+		"username": "peerb", "password": "Password1", "nickname": "Peer B",
+		"deptId": deptB.ID, "status": 1, "roleIds": []string{sharedRole.ID},
+	}, &peerB)
+	tAdmin.ok("POST", "/system/users", map[string]any{
+		"username": "highpeera", "password": "Password1", "nickname": "High Peer A",
+		"deptId": deptA.ID, "status": 1, "roleIds": []string{highRole.ID},
+	}, &highPeerA)
+
+	leafCli := newClient(t, srv)
+	leafCli.login("secorg", "leafmgr", "Password1")
+	customCli := newClient(t, srv)
+	customCli.login("secorg", "custommgr", "Password1")
+
+	// (f1) 叶子部门 dept 角色无 child 也不允许升格为 dept_and_child
+	leafCli.fail("PUT", "/system/roles/"+deptARole.ID+"/data-scope", map[string]any{"dataScope": "dept_and_child"}, 403, 40300)
+	// 同部门角色设为 dept 允许
+	leafCli.ok("PUT", "/system/roles/"+deptARole.ID+"/data-scope", map[string]any{"dataScope": "dept"}, nil)
+
+	// (f2) custom 范围操作者不允许升格为 dept 或 dept_and_child
+	customCli.fail("PUT", "/system/roles/"+deptARole.ID+"/data-scope", map[string]any{"dataScope": "dept"}, 403, 40300)
+	customCli.fail("PUT", "/system/roles/"+deptARole.ID+"/data-scope", map[string]any{"dataScope": "dept_and_child"}, 403, 40300)
+
+	// (f3) 跨部门共享角色（已分配给 Dept B 的 peerb）禁止被 Dept A 子管理员修改数据范围、权限或基础信息
+	leafCli.fail("PUT", "/system/roles/"+sharedRole.ID+"/data-scope", map[string]any{"dataScope": "dept"}, 403, 40300)
+	leafCli.fail("PUT", "/system/roles/"+sharedRole.ID+"/permissions", map[string]any{"permissionIds": []string{"1000", "1100"}}, 403, 40300)
+	leafCli.fail("PUT", "/system/roles/"+sharedRole.ID, map[string]any{"code": "shared_low", "name": "Tampered", "status": 2}, 403, 40300)
+
+	// (f4) GuardTargetUsers：禁止低权子管理员重置/修改/停用同部门持有更高自定义角色（highRole）的同伴
+	leafCli.fail("PUT", "/system/users/"+highPeerA.ID+"/password", map[string]any{"password": "NewPassword1"}, 403, 40300)
+	leafCli.fail("PUT", "/system/users/"+highPeerA.ID, map[string]any{
+		"nickname": "Pwned", "deptId": deptA.ID, "status": 1, "roleIds": []string{deptARole.ID},
+	}, 403, 40300)
+	leafCli.fail("PUT", "/system/users/"+highPeerA.ID+"/status", map[string]any{"status": 2}, 403, 40300)
+	// 而同部门低权同伴 peerA 可以正常重置密码
+	leafCli.ok("PUT", "/system/users/"+peerA.ID+"/password", map[string]any{"password": "PeerNewPwd1"}, nil)
+
+	// (f5) 禁止通过 role.Update 重新启用或修改自己持有的已停用角色（sys_user_role 存在但不在 snap.RoleCodes 中）
+	leafCli.fail("PUT", "/system/roles/"+dormantSelfRole.ID, map[string]any{
+		"code": "dormant_self", "name": "Dormant Self", "status": 1,
+	}, 403, 40300)
+	leafCli.fail("PUT", "/system/roles/"+dormantSelfRole.ID+"/permissions", map[string]any{"permissionIds": []string{"1000"}}, 403, 40300)
+	leafCli.fail("PUT", "/system/roles/"+dormantSelfRole.ID+"/data-scope", map[string]any{"dataScope": "dept"}, 403, 40300)
 }

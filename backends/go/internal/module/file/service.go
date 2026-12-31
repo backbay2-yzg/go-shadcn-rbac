@@ -546,6 +546,9 @@ func (s *Service) loadForRead(ctx context.Context, id types.ID) (*model.SysFile,
 }
 
 func (s *Service) isReferencedByPublishedNotice(ctx context.Context, fileID types.ID) (bool, error) {
+	if s.app != nil && s.app.Features != nil && !s.app.Features.Enabled("notice") {
+		return false, nil
+	}
 	pattern := `%"` + fileID.String() + `"%`
 	var notices []model.Notice
 	if err := db.From(ctx).Select("id", "attachment_ids").

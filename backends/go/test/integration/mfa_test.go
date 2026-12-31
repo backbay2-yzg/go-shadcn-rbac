@@ -208,7 +208,14 @@ func TestMFAHardeningAndImpersonation(t *testing.T) {
 		"code": "tenant_admin", "name": "租户管理员", "status": 1, "requireMfa": true,
 	}, nil)
 
-	// 1. 租户管理员本人未绑定 MFA 时被 MFAGuard (40304) 拦截
+	// 1. 租户管理员本人未绑定 MFA 时被 MFAGuard (40304) 拦截，且 /auth/me 返回 impersonated 省略/false
+	var normalMe struct {
+		Impersonated bool `json:"impersonated"`
+	}
+	tAdmin.ok("GET", "/auth/me", nil, &normalMe)
+	if normalMe.Impersonated {
+		t.Fatal("normal session /auth/me must not set impersonated=true")
+	}
 	tAdmin.fail("GET", "/system/users", nil, 403, 40304)
 
 	// 2. 平台管理员切换视角进入 mfacorp：豁免 MFAGuard（可正常访问业务接口），但禁止操作 MFA 设置，且刷新后仍保持模拟态
@@ -227,20 +234,31 @@ func TestMFAHardeningAndImpersonation(t *testing.T) {
 		User struct {
 			MFASetupRequired bool `json:"mfaSetupRequired"`
 		} `json:"user"`
+		Impersonated bool `json:"impersonated"`
 	}
 	imp.ok("GET", "/auth/me", nil, &impMe)
 	if impMe.User.MFASetupRequired {
 		t.Fatal("impersonated /auth/me must have mfaSetupRequired=false")
+	}
+	if !impMe.Impersonated {
+		t.Fatal("impersonated /auth/me must return impersonated=true")
 	}
 	imp.ok("GET", "/system/users", nil, nil)
 	imp.fail("POST", "/auth/me/mfa/setup", nil, 403, 40300)
 	imp.fail("POST", "/auth/me/mfa/enable", map[string]any{"code": "123456"}, 403, 40300)
 	imp.fail("POST", "/auth/me/mfa/disable", map[string]any{"code": "123456"}, 403, 40300)
 
-	// 刷新模拟会话令牌后仍保持 Impersonated 豁免与禁止 MFA 变更
+	// 刷新模拟会话令牌后仍保持 Impersonated 豁免、/auth/me impersonated=true 与禁止 MFA 变更
 	var refreshed tokenPair
 	newClient(t, srv).ok("POST", "/auth/refresh", map[string]any{"refreshToken": impRes.RefreshToken}, &refreshed)
 	imp.token = refreshed.AccessToken
+	var impMeAfterRefresh struct {
+		Impersonated bool `json:"impersonated"`
+	}
+	imp.ok("GET", "/auth/me", nil, &impMeAfterRefresh)
+	if !impMeAfterRefresh.Impersonated {
+		t.Fatal("refreshed impersonated /auth/me must keep impersonated=true")
+	}
 	imp.ok("GET", "/system/users", nil, nil)
 	imp.fail("POST", "/auth/me/mfa/setup", nil, 403, 40300)
 

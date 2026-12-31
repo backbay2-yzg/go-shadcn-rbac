@@ -402,6 +402,7 @@ var codeSensitiveOps = map[string]bool{
 	"verifyMFALogin": true,
 	"register":       true,
 	"resetPassword":  true,
+	"bindMySocial":   true,
 }
 
 func isSensitiveKey(k string, maskCode bool) bool {

@@ -311,6 +311,9 @@ func (s *Service) Register(ctx context.Context, req *RegisterRequest, ip, ua str
 		if err := s.app.Tenants.CheckAndLockUserQuotaTx(ctx, tx, t.ID); err != nil {
 			return err
 		}
+		if err := user.CheckContactUniqueTx(tx, email, phone, 0); err != nil {
+			return err
+		}
 		if err := tx.Create(u).Error; err != nil {
 			return err
 		}

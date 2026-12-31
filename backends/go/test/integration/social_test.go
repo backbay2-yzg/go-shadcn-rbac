@@ -50,8 +50,9 @@ func TestSocialOIDC(t *testing.T) {
 		"tok-bind": {
 			"sub":            "oidc-sub-bind-123",
 			"name":           "Bound Alice",
-			"email":          "bound@example.com",
+			"email":          "  Bound.Upper@Example.COM ",
 			"email_verified": true,
+			"picture":        "javascript:alert(1)",
 		},
 		"tok-disabled-user": {
 			"sub":            "oidc-sub-disabled-user",
@@ -225,7 +226,7 @@ func TestSocialOIDC(t *testing.T) {
 	badAuthCli.token = "invalid.jwt.token"
 	badAuthCli.fail("GET", "/public/oauth/google/authorize?redirectUri="+allowedRedirect, nil, 401, 40100)
 
-	// (6d) 正常 bind 态 state 绑定成功
+	// (6d) 正常 bind 态 state 绑定成功，非 http(s) 头像被清洗且邮箱规范为小写，同时审计日志脱敏 OAuth code
 	bindState := getState(alice)
 	alice.ok("POST", "/auth/me/socials/google/bind", map[string]any{
 		"code":  "code:tok-bind",
@@ -236,11 +237,48 @@ func TestSocialOIDC(t *testing.T) {
 		ID       string `json:"id"`
 		Provider string `json:"provider"`
 		OpenID   string `json:"openId"`
+		Email    string `json:"email"`
+		Avatar   string `json:"avatar"`
 	}
 	alice.ok("GET", "/auth/me/socials", nil, &socials)
 	if len(socials) != 2 {
 		t.Fatalf("expected 2 bound socials, got %+v", socials)
 	}
+	for _, s := range socials {
+		switch s.OpenID {
+		case "oidc-sub-bind-123":
+			if s.Avatar != "" {
+				t.Fatalf("BindMine must strip non-http(s) avatar, got %q", s.Avatar)
+			}
+			if s.Email != "bound.upper@example.com" {
+				t.Fatalf("BindMine must normalize email to lowercase, got %q", s.Email)
+			}
+		case "oidc-sub-999":
+			if s.Avatar != "https://example.com/a.png" {
+				t.Fatalf("valid https avatar should be preserved, got %q", s.Avatar)
+			}
+		}
+	}
+	pollUntil(t, 3*time.Second, func() bool {
+		var opLogs struct {
+			Items []struct {
+				Operation   string  `json:"operation"`
+				RequestBody *string `json:"requestBody"`
+			} `json:"items"`
+		}
+		admin.ok("GET", "/monitor/operation-logs?keyword=bindMySocial", nil, &opLogs)
+		for _, item := range opLogs.Items {
+			if item.Operation == "bindMySocial" && item.RequestBody != nil {
+				if strings.Contains(*item.RequestBody, "tok-bind") {
+					t.Fatalf("bindMySocial OAuth code leaked in sys_operation_log: %s", *item.RequestBody)
+				}
+				if strings.Contains(*item.RequestBody, `"code":"******"`) {
+					return true
+				}
+			}
+		}
+		return false
+	})
 	for _, s := range socials {
 		alice.ok("DELETE", "/auth/me/socials/"+s.ID, nil, nil)
 	}

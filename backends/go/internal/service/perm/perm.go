@@ -38,9 +38,11 @@ type Snapshot struct {
 	PermIDs       []types.ID `json:"permIds"`
 	Codes         []string   `json:"codes"`
 	// 数据权限：DataAll 为真时不过滤；否则可见 = dept_id IN DataDeptIDs 或（DataSelf 且属于本人）
-	DataAll     bool       `json:"dataAll"`
-	DataDeptIDs []types.ID `json:"dataDeptIds"`
-	DataSelf    bool       `json:"dataSelf"`
+	DataAll              bool       `json:"dataAll"`
+	DataDeptIDs          []types.ID `json:"dataDeptIds"`
+	DataSelf             bool       `json:"dataSelf"`
+	HasDeptScope         bool       `json:"hasDeptScope,omitempty"`
+	HasDeptAndChildScope bool       `json:"hasDeptAndChildScope,omitempty"`
 
 	codeSet map[string]struct{}
 }
@@ -397,10 +399,12 @@ func (s *Service) computeDataScope(ctx context.Context, snap *Snapshot, roles []
 			snap.DataAll = true
 			return nil
 		case model.DataScopeDept:
+			snap.HasDeptScope = true
 			if snap.DeptID != 0 {
 				depts[snap.DeptID] = struct{}{}
 			}
 		case model.DataScopeDeptAndChild:
+			snap.HasDeptAndChildScope = true
 			if snap.DeptID != 0 {
 				ids, err := DeptAndChildren(ctx, snap.DeptID)
 				if err != nil {
@@ -448,7 +452,7 @@ func DeptAndChildren(ctx context.Context, deptID types.ID) ([]types.ID, error) {
 	return ids, err
 }
 
-// GuardTargetUsers 防止越权操作持有更高权限内置角色的用户（供 user / role / auth / monitor 复用）。
+// GuardTargetUsers 防止越权操作持有更高权限角色（内置角色或超出操作者范围的启用自定义角色）的用户（供 user / role / auth / monitor 复用）。
 func GuardTargetUsers(ctx context.Context, userIDs ...types.ID) error {
 	ids := types.Unique(userIDs)
 	if len(ids) == 0 {
@@ -472,6 +476,32 @@ func GuardTargetUsers(ctx context.Context, userIDs ...types.ID) error {
 	for _, c := range codes {
 		if !held[c] {
 			return errs.ErrForbidden.WithMsg("无权操作拥有更高权限角色的用户")
+		}
+	}
+	if !snap.IsTenantAdmin() {
+		otherIDs := make([]types.ID, 0, len(ids))
+		for _, uid := range ids {
+			if uid != snap.UserID {
+				otherIDs = append(otherIDs, uid)
+			}
+		}
+		if len(otherIDs) == 0 {
+			return nil
+		}
+		var roles []model.Role
+		if err := db.From(ctx).Model(&model.Role{}).
+			Where("status = ? AND id IN (?)", model.StatusEnabled,
+				db.From(ctx).Model(&model.UserRole{}).Select("role_id").Where("user_id IN ?", otherIDs),
+			).Find(&roles).Error; err != nil {
+			return err
+		}
+		for i := range roles {
+			if err := CanAssignRole(ctx, &roles[i]); err != nil {
+				if errors.Is(err, errs.ErrForbidden) {
+					return errs.ErrForbidden.WithMsg("无权操作拥有更高权限角色的用户")
+				}
+				return err
+			}
 		}
 	}
 	return nil
@@ -508,12 +538,12 @@ func CheckDataScopeSubset(ctx context.Context, snap *Snapshot, targetScope strin
 		}
 		return errs.ErrForbidden.WithMsg("不能设置超出自身范围的数据权限")
 	case model.DataScopeDept:
-		if len(snap.DataDeptIDs) > 0 {
+		if (snap.HasDeptScope || snap.HasDeptAndChildScope) && len(snap.DataDeptIDs) > 0 {
 			return nil
 		}
 		return errs.ErrForbidden.WithMsg("不能设置超出自身范围的数据权限")
 	case model.DataScopeDeptAndChild:
-		if len(snap.DataDeptIDs) == 0 {
+		if !snap.HasDeptAndChildScope || len(snap.DataDeptIDs) == 0 {
 			return errs.ErrForbidden.WithMsg("不能设置超出自身范围的数据权限")
 		}
 		if db.Ready() {

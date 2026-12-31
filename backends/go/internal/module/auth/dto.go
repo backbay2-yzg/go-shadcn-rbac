@@ -67,6 +67,7 @@ type CurrentUser struct {
 	Roles        []string    `json:"roles"`
 	Permissions  []string    `json:"permissions"`
 	IsSuperAdmin bool        `json:"isSuperAdmin"`
+	Impersonated bool        `json:"impersonated,omitempty"`
 }
 
 type MenuItem struct {

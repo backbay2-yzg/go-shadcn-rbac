@@ -63,6 +63,45 @@ func TestSnapshotMFASetupAndSubsetGuards(t *testing.T) {
 	if err := CheckDataScopeSubset(ctx, selfOnly, model.DataScopeDeptAndChild, nil); err == nil {
 		t.Fatal("self-only operator must not grant DataScopeDeptAndChild")
 	}
+
+	// Custom-only operator (HasDeptScope=false, HasDeptAndChildScope=false) must NOT escalate to dept or dept_and_child
+	customOnly := &Snapshot{UserID: 21, DeptID: 100, DataDeptIDs: []types.ID{200}}
+	if err := CheckDataScopeSubset(ctx, customOnly, model.DataScopeDept, nil); err == nil {
+		t.Fatal("custom-only operator must not grant DataScopeDept")
+	}
+	if err := CheckDataScopeSubset(ctx, customOnly, model.DataScopeDeptAndChild, nil); err == nil {
+		t.Fatal("custom-only operator must not grant DataScopeDeptAndChild")
+	}
+	if err := CheckDataScopeSubset(ctx, customOnly, model.DataScopeCustom, []types.ID{200}); err != nil {
+		t.Fatalf("custom-only operator should grant subset custom dept: %v", err)
+	}
+
+	// Dept-only operator (HasDeptScope=true, HasDeptAndChildScope=false) can grant dept, NOT dept_and_child
+	deptOnly := &Snapshot{UserID: 22, DeptID: 100, DataDeptIDs: []types.ID{100}, HasDeptScope: true}
+	if err := CheckDataScopeSubset(ctx, deptOnly, model.DataScopeDept, nil); err != nil {
+		t.Fatalf("dept-only operator should grant DataScopeDept: %v", err)
+	}
+	if err := CheckDataScopeSubset(ctx, deptOnly, model.DataScopeDeptAndChild, nil); err == nil {
+		t.Fatal("dept-only operator must not escalate to DataScopeDeptAndChild")
+	}
+
+	// DeptAndChild operator can grant both dept and dept_and_child
+	deptAndChild := &Snapshot{UserID: 23, DeptID: 100, DataDeptIDs: []types.ID{100, 101}, HasDeptAndChildScope: true}
+	if err := CheckDataScopeSubset(ctx, deptAndChild, model.DataScopeDept, nil); err != nil {
+		t.Fatalf("dept_and_child operator should grant DataScopeDept: %v", err)
+	}
+	if err := CheckDataScopeSubset(ctx, deptAndChild, model.DataScopeDeptAndChild, nil); err != nil {
+		t.Fatalf("dept_and_child operator should grant DataScopeDeptAndChild: %v", err)
+	}
+
+	// Dept flag without any resolved DataDeptIDs (e.g. DeptID=0) must still be rejected
+	noDeptAssigned := &Snapshot{UserID: 24, DeptID: 0, HasDeptScope: true, HasDeptAndChildScope: true}
+	if err := CheckDataScopeSubset(ctx, noDeptAssigned, model.DataScopeDept, nil); err == nil {
+		t.Fatal("operator with empty DataDeptIDs must not grant DataScopeDept")
+	}
+	if err := CheckDataScopeSubset(ctx, noDeptAssigned, model.DataScopeDeptAndChild, nil); err == nil {
+		t.Fatal("operator with empty DataDeptIDs must not grant DataScopeDeptAndChild")
+	}
 }
 
 func TestHasActiveAncestorChainAndBumpAllO1(t *testing.T) {

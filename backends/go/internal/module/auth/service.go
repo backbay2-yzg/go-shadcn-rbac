@@ -234,6 +234,7 @@ func (s *Service) Me(ctx context.Context, snap *perm.Snapshot) (*CurrentUser, er
 		Roles:        roles,
 		Permissions:  perms,
 		IsSuperAdmin: snap.SuperAdmin,
+		Impersonated: ctxkit.IsImpersonated(ctx),
 	}, nil
 }
 
@@ -281,9 +282,6 @@ func (s *Service) Menus(ctx context.Context, snap *perm.Snapshot) ([]*MenuItem, 
 func (s *Service) UpdateProfile(ctx context.Context, req *UpdateProfileRequest) error {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	phone := strings.TrimSpace(req.Phone)
-	if err := user.CheckContactUnique(ctx, email, phone, ctxkit.UserID(ctx)); err != nil {
-		return err
-	}
 	updates := map[string]any{
 		"nickname": req.Nickname, "email": email, "phone": phone, "gender": req.Gender,
 	}
@@ -303,7 +301,13 @@ func (s *Service) UpdateProfile(ctx context.Context, req *UpdateProfileRequest) 
 	if req.Timezone != nil {
 		updates["timezone"] = *req.Timezone
 	}
-	return db.From(ctx).Model(&model.User{}).Where("id = ?", ctxkit.UserID(ctx)).Updates(updates).Error
+	uid := ctxkit.UserID(ctx)
+	return db.Tx(ctx, func(tx *gorm.DB) error {
+		if err := user.CheckContactUniqueTx(tx, email, phone, uid); err != nil {
+			return err
+		}
+		return tx.Model(&model.User{}).Where("id = ?", uid).Updates(updates).Error
+	})
 }
 
 // UploadAvatar 上传本人头像（仅允许光栅图片），存储 file:<id> 并返回实时短时预览链接。

@@ -62,6 +62,10 @@ func TestTranslateMessage(t *testing.T) {
 		{LocaleEnUS, "twilio 驱动仅支持 sms 渠道类型", "Driver twilio only supports the sms channel type"},
 		{LocaleEnUS, "无权操作内置角色：租户管理员", "Not authorized to manage built-in role: 租户管理员"},
 		{LocaleEnUS, "发送失败：connection refused", "Send failed: connection refused"},
+		{LocaleEnUS, "创建用户失败，请检查数据格式", "Failed to create user; please check the data format"},
+		{LocaleEnUS, "任务正在执行中，请稍后再试", "Job is currently running; please try again later"},
+		{LocaleEnUS, "无权修改已分配给数据范围之外用户的角色", "Not authorized to modify a role assigned to users outside your data scope"},
+		{LocaleEnUS, "不能停用或取消自身持有的强制 MFA 角色", "You cannot disable or remove required MFA from a role assigned to yourself"},
 		{LocaleEnUS, "Custom English message", "Custom English message"},
 	}
 	for _, tc := range cases {

@@ -46,7 +46,7 @@ var (
 
 type CacheKeysQuery struct {
 	Prefix string `form:"prefix" binding:"max=128"`
-	Limit  int    `form:"limit" binding:"omitempty,min=1,max=500"`
+	Limit  int    `form:"limit" binding:"omitempty,min=1,max=200"`
 }
 
 type CacheKeyDeleteQuery struct {
@@ -140,6 +140,8 @@ func (s *Service) ListCacheKeys(ctx context.Context, prefix string, limit int) (
 	}
 	if limit <= 0 {
 		limit = 100
+	} else if limit > 200 {
+		limit = 200
 	}
 	items, err := s.app.Cache.Keys(ctx, strings.TrimSpace(prefix), limit)
 	if err != nil {

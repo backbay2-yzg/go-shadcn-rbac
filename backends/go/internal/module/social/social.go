@@ -177,6 +177,17 @@ func isValidHTTPAvatar(raw string) bool {
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
+func sanitizeSocialProfile(ext *pkgoauth.ExternalUser) (email, avatar string) {
+	if ext == nil {
+		return "", ""
+	}
+	email = strings.ToLower(strings.TrimSpace(ext.Email))
+	if av := strings.TrimSpace(ext.Avatar); av != "" && isValidHTTPAvatar(av) {
+		avatar = av
+	}
+	return email, avatar
+}
+
 func (s *Service) Authorize(ctx context.Context, providerKey, tenantCode, redirectURI, authHeader string) (*AuthorizeResultDTO, error) {
 	p, err := s.provider(providerKey)
 	if err != nil {
@@ -284,7 +295,7 @@ func (s *Service) Callback(ctx context.Context, providerKey string, req *Callbac
 		return nil, errs.Biz("三方登录认证失败：%s", err.Error())
 	}
 
-	extEmail := strings.ToLower(strings.TrimSpace(ext.Email))
+	extEmail, extAvatar := sanitizeSocialProfile(ext)
 	var u model.User
 	var link model.UserSocial
 	err = db.From(ctx).Where("provider = ? AND open_id = ?", providerKey, ext.OpenID).First(&link).Error
@@ -326,7 +337,7 @@ func (s *Service) Callback(ctx context.Context, providerKey string, req *Callbac
 				UnionID:  ext.UnionID,
 				Nickname: ext.Nickname,
 				Email:    extEmail,
-				Avatar:   ext.Avatar,
+				Avatar:   extAvatar,
 			}
 			if err := db.From(ctx).Create(newLink).Error; err != nil {
 				return nil, err
@@ -370,15 +381,12 @@ func (s *Service) provisionUserWithSocial(ctx context.Context, t *model.Tenant, 
 	if nick == "" {
 		nick = uname
 	}
+	extEmail, userAvatar := sanitizeSocialProfile(ext)
 	userEmail := ""
-	if extEmail := strings.ToLower(strings.TrimSpace(ext.Email)); ext.EmailVerified && extEmail != "" {
+	if ext.EmailVerified && extEmail != "" {
 		if user.CheckContactUnique(ctx, extEmail, "", 0) == nil {
 			userEmail = extEmail
 		}
-	}
-	userAvatar := ""
-	if av := strings.TrimSpace(ext.Avatar); av != "" && isValidHTTPAvatar(av) {
-		userAvatar = av
 	}
 	u := &model.User{
 		DeptID:       dept.ID,
@@ -396,6 +404,9 @@ func (s *Service) provisionUserWithSocial(ctx context.Context, t *model.Tenant, 
 		if err := s.app.Tenants.CheckAndLockUserQuotaTx(ctx, tx, t.ID); err != nil {
 			return err
 		}
+		if u.Email != "" && user.CheckContactUniqueTx(tx, u.Email, "", 0) != nil {
+			u.Email = ""
+		}
 		if err := tx.Create(u).Error; err != nil {
 			return err
 		}
@@ -410,7 +421,7 @@ func (s *Service) provisionUserWithSocial(ctx context.Context, t *model.Tenant, 
 			OpenID:   ext.OpenID,
 			UnionID:  ext.UnionID,
 			Nickname: ext.Nickname,
-			Email:    strings.ToLower(strings.TrimSpace(ext.Email)),
+			Email:    extEmail,
 			Avatar:   userAvatar,
 		}).Error
 	})
@@ -470,14 +481,15 @@ func (s *Service) BindMine(ctx context.Context, providerKey string, req *Callbac
 	if !errors.Is(findErr, gorm.ErrRecordNotFound) {
 		return findErr
 	}
+	extEmail, extAvatar := sanitizeSocialProfile(ext)
 	return db.From(ctx).Create(&model.UserSocial{
 		UserID:   ctxkit.UserID(ctx),
 		Provider: providerKey,
 		OpenID:   ext.OpenID,
 		UnionID:  ext.UnionID,
 		Nickname: ext.Nickname,
-		Email:    ext.Email,
-		Avatar:   ext.Avatar,
+		Email:    extEmail,
+		Avatar:   extAvatar,
 	}).Error
 }
 

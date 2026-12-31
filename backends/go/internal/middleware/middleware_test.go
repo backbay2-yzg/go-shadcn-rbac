@@ -207,10 +207,14 @@ func TestMFAGuardAndImpersonationExemption(t *testing.T) {
 }
 
 func TestMaskSecretsForOpAndCORSAndRecovery(t *testing.T) {
-	// MFA code masked on enableMyMFA, but normal role code stays visible on createRole
+	// MFA code masked on enableMyMFA, OAuth code masked on bindMySocial, normal role code stays visible on createRole
 	mfaMasked := maskSecretsForOp([]byte(`{"code":"123456","verifyCode":"654321"}`), "enableMyMFA")
 	if strings.Contains(mfaMasked, "123456") || strings.Contains(mfaMasked, "654321") {
 		t.Fatalf("MFA code leaked: %s", mfaMasked)
+	}
+	socialBindMasked := maskSecretsForOp([]byte(`{"code":"oauth-auth-code-secret","state":"st-public"}`), "bindMySocial")
+	if strings.Contains(socialBindMasked, "oauth-auth-code-secret") || !strings.Contains(socialBindMasked, `"st-public"`) {
+		t.Fatalf("bindMySocial OAuth code should be masked while state remains visible: %s", socialBindMasked)
 	}
 	roleMasked := maskSecretsForOp([]byte(`{"code":"editor","verifyCode":"654321"}`), "createRole")
 	if !strings.Contains(roleMasked, `"editor"`) || strings.Contains(roleMasked, "654321") {

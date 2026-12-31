@@ -262,6 +262,8 @@ var exactEnMessages = map[string]string{
 	"不能操作自己的角色分配":                        "You cannot assign or unassign roles for yourself",
 	"不能修改自己所属角色":                         "You cannot modify a role assigned to yourself",
 	"不能关闭自己所属角色的强制 MFA 要求":               "You cannot disable required MFA on a role assigned to yourself",
+	"不能停用或取消自身持有的强制 MFA 角色":              "You cannot disable or remove required MFA from a role assigned to yourself",
+	"无权修改已分配给数据范围之外用户的角色":                "Not authorized to modify a role assigned to users outside your data scope",
 	"不能分配超出自身权限范围的权限":                    "Cannot grant permissions outside your own permission scope",
 	"不能设置超出自身范围的数据权限":                    "Cannot set data scope exceeding your own data scope",
 	"无权操作超出自身权限或数据范围的角色":                 "Not authorized to manage roles exceeding your own permissions or data scope",
@@ -285,6 +287,7 @@ var exactEnMessages = map[string]string{
 	"状态仅支持 1(启用) 或 2(停用)":               "Status must be 1 (enabled) or 2 (disabled)",
 	"邮箱长度不能超过 128 位":                     "Email must not exceed 128 characters",
 	"备注长度不能超过 255 位":                     "Remark must not exceed 255 characters",
+	"创建用户失败，请检查数据格式":                     "Failed to create user; please check the data format",
 
 	// 租户、配置、文件、通知、消息、监控、定时任务
 	"平台租户不能停用或设置过期时间":                    "Platform tenant cannot be disabled or given an expiration date",
@@ -335,6 +338,7 @@ var exactEnMessages = map[string]string{
 	"该消息模板已停用":                           "This notification template is disabled",
 	"模板变量数量超过限制":                         "Too many template variables",
 	"未注册的任务处理器":                           "Unregistered job handler",
+	"任务正在执行中，请稍后再试":                      "Job is currently running; please try again later",
 	"Cron 表达式格式不正确":                      "Invalid cron expression",
 	"IP 地址已被限制访问":                        "Access denied from this IP address",
 }

@@ -148,8 +148,10 @@ func escapeRedisGlob(s string) string {
 }
 
 func (r *redisCache) Keys(ctx context.Context, prefix string, limit int) ([]KeyMeta, error) {
-	if limit <= 0 || limit > 200 {
+	if limit <= 0 {
 		limit = 100
+	} else if limit > 200 {
+		limit = 200
 	}
 	pattern := r.prefix + escapeRedisGlob(prefix) + "*"
 	var cursor uint64
@@ -478,8 +480,10 @@ func (m *memoryCache) Incr(_ context.Context, key string, ttl time.Duration) (in
 }
 
 func (m *memoryCache) Keys(_ context.Context, prefix string, limit int) ([]KeyMeta, error) {
-	if limit <= 0 || limit > 200 {
+	if limit <= 0 {
 		limit = 100
+	} else if limit > 200 {
+		limit = 200
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()

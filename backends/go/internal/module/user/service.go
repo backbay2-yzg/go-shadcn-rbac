@@ -44,15 +44,20 @@ func keywordScope(ctx context.Context, keyword string) func(*gorm.DB) *gorm.DB {
 
 // CheckContactUnique 校验当前租户内非空邮箱（规范化小写）与非空手机号唯一性（供 user 与 auth 模块复用）。
 func CheckContactUnique(ctx context.Context, email, phone string, exceptUserID types.ID) error {
+	return CheckContactUniqueTx(db.From(ctx), email, phone, exceptUserID)
+}
+
+// CheckContactUniqueTx 在指定 DB/事务句柄上校验当前租户内非空邮箱与非空手机号唯一性，消除并发 TOCTOU 竞态。
+func CheckContactUniqueTx(tx *gorm.DB, email, phone string, exceptUserID types.ID) error {
 	email = strings.ToLower(strings.TrimSpace(email))
 	phone = strings.TrimSpace(phone)
 	if email != "" {
-		tx := db.From(ctx).Model(&model.User{}).Where("email = ?", email)
+		q := tx.Session(&gorm.Session{}).Model(&model.User{}).Where("email = ?", email)
 		if exceptUserID != 0 {
-			tx = tx.Where("id <> ?", exceptUserID)
+			q = q.Where("id <> ?", exceptUserID)
 		}
 		var n int64
-		if err := tx.Count(&n).Error; err != nil {
+		if err := q.Count(&n).Error; err != nil {
 			return err
 		}
 		if n > 0 {
@@ -60,12 +65,12 @@ func CheckContactUnique(ctx context.Context, email, phone string, exceptUserID t
 		}
 	}
 	if phone != "" {
-		tx := db.From(ctx).Model(&model.User{}).Where("phone = ?", phone)
+		q := tx.Session(&gorm.Session{}).Model(&model.User{}).Where("phone = ?", phone)
 		if exceptUserID != 0 {
-			tx = tx.Where("id <> ?", exceptUserID)
+			q = q.Where("id <> ?", exceptUserID)
 		}
 		var n int64
-		if err := tx.Count(&n).Error; err != nil {
+		if err := q.Count(&n).Error; err != nil {
 			return err
 		}
 		if n > 0 {
@@ -211,6 +216,9 @@ func (s *Service) createInternal(ctx context.Context, req *CreateRequest, skipBu
 		if err := s.app.Tenants.CheckAndLockUserQuotaTx(ctx, tx, tid); err != nil {
 			return err
 		}
+		if err := CheckContactUniqueTx(tx, email, phone, 0); err != nil {
+			return err
+		}
 		if err := tx.Create(u).Error; err != nil {
 			return err
 		}
@@ -266,6 +274,7 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *UpdateRequest) e
 		"nickname": req.Nickname, "dept_id": req.DeptID,
 		"gender": req.Gender, "status": req.Status, "remark": req.Remark,
 	}
+	var checkEmail, checkPhone string
 	if !canViewSensitive {
 		if req.Email != nil {
 			v := strings.TrimSpace(*req.Email)
@@ -280,7 +289,6 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *UpdateRequest) e
 			}
 		}
 	} else {
-		var checkEmail, checkPhone string
 		if req.Email != nil {
 			em, err := normalizeAndValidateEmail(*req.Email)
 			if err != nil {
@@ -297,11 +305,6 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *UpdateRequest) e
 			updates["phone"] = ph
 			checkPhone = ph
 		}
-		if checkEmail != "" || checkPhone != "" {
-			if err := CheckContactUnique(ctx, checkEmail, checkPhone, id); err != nil {
-				return err
-			}
-		}
 	}
 	if req.Locale != nil {
 		updates["locale"] = *req.Locale
@@ -310,6 +313,11 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *UpdateRequest) e
 		updates["timezone"] = *req.Timezone
 	}
 	err = db.Tx(ctx, func(tx *gorm.DB) error {
+		if checkEmail != "" || checkPhone != "" {
+			if err := CheckContactUniqueTx(tx, checkEmail, checkPhone, id); err != nil {
+				return err
+			}
+		}
 		if err := tx.Model(&model.User{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 			return err
 		}

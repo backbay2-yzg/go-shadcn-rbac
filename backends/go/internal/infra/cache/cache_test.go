@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -49,6 +50,16 @@ func TestMemoryCacheKeysAndClose(t *testing.T) {
 	}
 	if keys[0].TTLSeconds != -1 {
 		t.Fatalf("expected -1 TTL for permanent key, got %d", keys[0].TTLSeconds)
+	}
+	// Limit clamping: <=0 defaults to 100; >200 clamps to 200 (not 100)
+	for i := 0; i < 205; i++ {
+		_ = c.Set(ctx, fmt.Sprintf("clamp:%03d", i), "v", time.Minute)
+	}
+	if defKeys, err := c.Keys(ctx, "clamp:", 0); err != nil || len(defKeys) != 100 {
+		t.Fatalf("expected 100 keys for limit=0, got len=%d err=%v", len(defKeys), err)
+	}
+	if maxKeys, err := c.Keys(ctx, "clamp:", 500); err != nil || len(maxKeys) != 200 {
+		t.Fatalf("expected 200 keys for limit=500, got len=%d err=%v", len(maxKeys), err)
 	}
 	if err := c.Close(); err != nil {
 		t.Fatalf("Close: %v", err)

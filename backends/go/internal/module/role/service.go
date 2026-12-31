@@ -90,11 +90,19 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *SaveRequest) err
 		return err
 	}
 	snap := perm.SnapshotFrom(ctx)
-	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() && snap.HasRole(r.Code) {
-		return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
-	}
-	if snap != nil && !snap.SuperAdmin && r.RequireMFA && !req.RequireMFA && snap.HasRole(r.Code) {
-		return errs.ErrForbidden.WithMsg("不能关闭自己所属角色的强制 MFA 要求")
+	if snap != nil && !snap.SuperAdmin {
+		holds, err := s.userHoldsRole(ctx, ctxkit.UserID(ctx), r.ID)
+		if err != nil {
+			return err
+		}
+		if holds {
+			if !snap.IsTenantAdmin() {
+				return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
+			}
+			if r.RequireMFA && (!req.RequireMFA || req.Status != model.StatusEnabled) {
+				return errs.ErrForbidden.WithMsg("不能停用或取消自身持有的强制 MFA 角色")
+			}
+		}
 	}
 	if r.Builtin {
 		if err := s.guardRoleAssign(ctx, r); err != nil {
@@ -112,6 +120,9 @@ func (s *Service) Update(ctx context.Context, id types.ID, req *SaveRequest) err
 				if errors.Is(err, errs.ErrForbidden) {
 					return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
 				}
+				return err
+			}
+			if err := s.guardRoleAssigneesInScope(ctx, snap, r.ID); err != nil {
 				return err
 			}
 		}
@@ -141,7 +152,11 @@ func (s *Service) Delete(ctx context.Context, id types.ID) error {
 	}
 	snap := perm.SnapshotFrom(ctx)
 	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
-		if snap.HasRole(r.Code) {
+		holds, err := s.userHoldsRole(ctx, ctxkit.UserID(ctx), r.ID)
+		if err != nil {
+			return err
+		}
+		if holds {
 			return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
 		}
 		if err := perm.CanAssignRole(ctx, r); err != nil {
@@ -197,13 +212,20 @@ func (s *Service) UpdatePermissions(ctx context.Context, id types.ID, permIDs []
 	}
 	snap := perm.SnapshotFrom(ctx)
 	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
-		if snap.HasRole(r.Code) {
+		holds, err := s.userHoldsRole(ctx, ctxkit.UserID(ctx), r.ID)
+		if err != nil {
+			return err
+		}
+		if holds {
 			return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
 		}
 		if err := perm.CanAssignRole(ctx, r); err != nil {
 			if errors.Is(err, errs.ErrForbidden) {
 				return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
 			}
+			return err
+		}
+		if err := s.guardRoleAssigneesInScope(ctx, snap, r.ID); err != nil {
 			return err
 		}
 	}
@@ -271,13 +293,20 @@ func (s *Service) UpdateDataScope(ctx context.Context, id types.ID, req *DataSco
 	}
 	snap := perm.SnapshotFrom(ctx)
 	if snap != nil && !snap.SuperAdmin && !snap.IsTenantAdmin() {
-		if snap.HasRole(r.Code) {
+		holds, err := s.userHoldsRole(ctx, ctxkit.UserID(ctx), r.ID)
+		if err != nil {
+			return err
+		}
+		if holds {
 			return errs.ErrForbidden.WithMsg("不能修改自己所属角色")
 		}
 		if err := perm.CanAssignRole(ctx, r); err != nil {
 			if errors.Is(err, errs.ErrForbidden) {
 				return errs.ErrForbidden.WithMsg("无权操作超出自身权限或数据范围的角色")
 			}
+			return err
+		}
+		if err := s.guardRoleAssigneesInScope(ctx, snap, r.ID); err != nil {
 			return err
 		}
 	}
@@ -317,6 +346,36 @@ func (s *Service) UpdateDataScope(ctx context.Context, id types.ID, req *DataSco
 		return err
 	}
 	s.app.Perm.BumpCurrent(ctx)
+	return nil
+}
+
+func (s *Service) userHoldsRole(ctx context.Context, uid, roleID types.ID) (bool, error) {
+	if uid == 0 || roleID == 0 {
+		return false, nil
+	}
+	var cnt int64
+	err := db.From(ctx).Model(&model.UserRole{}).
+		Where("user_id = ? AND role_id = ?", uid, roleID).
+		Count(&cnt).Error
+	return cnt > 0, err
+}
+
+func (s *Service) guardRoleAssigneesInScope(ctx context.Context, snap *perm.Snapshot, roleID types.ID) error {
+	if snap == nil || snap.SuperAdmin || snap.IsTenantAdmin() || snap.DataAll {
+		return nil
+	}
+	sub := db.From(ctx).Model(&model.UserRole{}).Select("user_id").Where("role_id = ?", roleID)
+	tx := db.From(ctx).Model(&model.User{}).Where("id IN (?)", sub)
+	if len(snap.DataDeptIDs) > 0 {
+		tx = tx.Where("(dept_id = 0 OR dept_id NOT IN ?)", snap.DataDeptIDs)
+	}
+	var outside int64
+	if err := tx.Count(&outside).Error; err != nil {
+		return err
+	}
+	if outside > 0 {
+		return errs.ErrForbidden.WithMsg("无权修改已分配给数据范围之外用户的角色")
+	}
 	return nil
 }
 
